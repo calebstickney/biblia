@@ -327,9 +327,12 @@
       const n = VNUM[`${code}.${c}.${v}`];
       const el = n !== undefined && document.getElementById('v' + n);
       if (el) {
-        $('#reader').style.scrollBehavior = 'auto';
-        el.scrollIntoView({ block: 'center' });
-        $('#reader').style.scrollBehavior = '';
+        // Scroll only the reading pane (scrollIntoView would also scroll the page and hide the toolbar).
+        const rd = $('#reader'), er = el.getBoundingClientRect(), rr = rd.getBoundingClientRect();
+        rd.style.scrollBehavior = 'auto';
+        rd.scrollTop += er.top - rr.top - Math.max(0, (rd.clientHeight - er.height) / 2);
+        rd.style.scrollBehavior = '';
+        document.scrollingElement.scrollTop = 0;
         el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       }
     }
@@ -959,7 +962,8 @@
     try { await loadParadigms(); } catch (e) { $('#paraBody').innerHTML = '<div class="none">Could not load the tables. If you are offline, open the app once while connected so they are saved.</div>'; return; }
     $('#paraBody').className = '';
     $('#paraBody').innerHTML = kind === 'g' ? greekParadigm(key, extra) : latinParadigm(+key, extra && decodeURIComponent(extra));
-    $('#paraBody .hit')?.scrollIntoView({ block: 'center' });
+    const hit = $("#paraBody .hit"), dlg = $("#dialog");
+    if (hit) dlg.scrollTop += hit.getBoundingClientRect().top - dlg.getBoundingClientRect().top - dlg.clientHeight / 2;
   }
 
   // ------------------------------------------------------------------ vocabulary flashcards (spaced repetition)
