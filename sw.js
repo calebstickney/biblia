@@ -3,14 +3,14 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js whenever data/ is rebuilt.
  * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-1';
-const DATA_CACHE = 'nt-data-1';
+const SHELL_CACHE = 'nt-shell-2';
+const DATA_CACHE = 'nt-data-2';
 const FONT_CACHE = 'nt-fonts-1';
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'data/lexicon.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
 
   // Data: cache first (lexicon.js lives in the shell cache, everything else in the data cache).
   if (url.pathname.includes('/data/')) {
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(DATA_CACHE).then(c => c.put(req, copy)); }
       return r;
     })));

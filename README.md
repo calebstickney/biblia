@@ -45,6 +45,7 @@ Keep the `app` and `data` folders next to `index.html`.
 ## How the word links were made
 
 - **BSB ↔ Greek:** taken directly from the Berean interlinear tables, which were made by hand.
+- **Verse numbering:** the Vulgate (and the Douay-Rheims) number some verses differently from the Greek and English Bibles, for example Mark 8:39 = 9:1, John 6:52 = 6:51b, and Matthew 5:4 and 5:5 in the opposite order. The build lines the verses up by content, so every Latin and Douay-Rheims verse sits beside the Greek it translates. Where one Vulgate verse covers two Greek verses, the second shows a short note instead of text.
 - **Vulgate ↔ Greek** and **Douay-Rheims ↔ Vulgate:** computed with statistical word alignment (IBM Model 1, trained in both directions over the whole New Testament). Rare words are then matched by comparing the Latin dictionary meaning with the Greek definition. About 91% of Latin words are linked to a Greek word.
 - These links are machine-made. They are reliable for most words, but an occasional link may be wrong.
 - The Vulgate sometimes follows a different manuscript tradition from the modern Greek text. Luke 1:28, "blessed art thou among women", is one example. In such places the Latin and Douay-Rheims words have no Greek counterpart, and the app says so.

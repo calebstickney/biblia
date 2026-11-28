@@ -37,6 +37,11 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { height: 100vh; height: 100dvh; }
+#panelExpand { display: none; }
+.panel-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.panel-btns { display: flex; gap: 4px; flex: none; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
@@ -223,7 +228,7 @@ p.ca-p { font-family: var(--font-text); font-size: 15.5px; line-height: 1.55; ma
 .para-head { margin-bottom: 8px; }
 #paraBody h3 { font-family: var(--font-text); color: var(--accent); font-size: 17px; margin: 16px 0 4px; }
 #paraBody h4 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 10px 0 3px; }
-.para-wrap, #paraBody { overflow-x: auto; }
+.para-wrap { overflow-x: auto; max-width: 100%; }
 table.para { border-collapse: collapse; font-size: 14px; margin-bottom: 4px; }
 table.para th, table.para td { border: 1px solid var(--faint); padding: 3px 9px; text-align: left; white-space: nowrap; }
 table.para thead th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--panel); }
@@ -295,6 +300,28 @@ table.para .nf { color: var(--line); }
   html, body { overflow-x: hidden; max-width: 100vw; }
   #locHint { display: none; }
   #content { padding: 10px 16px 140px; }
-  #panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 58vh; border-left: none; border-top: 1px solid var(--line); box-shadow: var(--shadow); z-index: 10; border-radius: 14px 14px 0 0; }
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 42vh; height: 42dvh; border-left: none; border-top: 1px solid var(--line); box-shadow: 0 -4px 18px rgba(40, 25, 5, .18); z-index: 10; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  #panel.expanded { height: 86vh; height: 86dvh; }
+  #panelExpand { display: inline-block; }
+  .panel-head { padding: 6px 10px; }
+  #panelTitle { font-size: 13px; }
+  #panelBody { padding: 8px 12px 24px; }
+  .card { padding: 10px 12px; margin-bottom: 10px; }
+  .big { font-size: 22px; }
+  body.panel-open #content { padding-bottom: 46vh; }
+  /* iPhones zoom the page when a field under 16px is tapped; keep fields at 16px */
+  input, select, textarea { font-size: 16px; }
+  #topbar { padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); }
+  #overlay { padding: calc(10px + env(safe-area-inset-top)) 8px 10px; }
+  #dialog { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px - env(safe-area-inset-top)); padding: 14px 14px; }
+  .set-grid { grid-template-columns: 1fr; gap: 4px 0; }
+  .set-grid > label { margin-top: 8px; font-weight: 600; }
+  .fc-btns button { min-width: 0; flex: 1; padding: 8px 4px; font-size: 14px; }
+  .fc-word { font-size: 34px; }
+  .fc-stats b { font-size: 22px; }
+  .srow input[type=text] { min-width: 0; width: 100%; }
+  table.para th, table.para td { padding: 2px 6px; }
+  table.para td { font-size: 15px; }
+  table.para tbody th { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 var(--faint); }
   .ptable td { padding: 6px 4px; }
 }

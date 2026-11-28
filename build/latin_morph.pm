@@ -241,7 +241,7 @@ sub analyze {
 sub _form_for {
   my ($self, $e, $pos, $test) = @_;
   my $best;
-  for my $end (keys %{ $self->{infl} }) {
+  for my $end (sort keys %{ $self->{infl} }) {   # sorted: the same citation form on every build
     for my $inf (@{ $self->{infl}{$end} }) {
       next unless $inf->{pos} eq $pos;
       next unless _match($e, $inf);
@@ -292,7 +292,9 @@ sub citation {
     $c = $self->_form_for($e, 'PRON', sub { $_[0][2] eq 'NOM' && $_[0][3] eq 'S' }) // $e->{stems}[0];
   }
   elsif ($e->{pos} eq 'NUM') {
-    $c = $self->_form_for($e, 'NUM', sub { $_[0][2] eq 'NOM' }) // $e->{stems}[0];
+    # numerals are cited in the masculine (ambo, duo, tres)
+    $c = $self->_form_for($e, 'NUM', sub { $_[0][2] eq 'NOM' && $_[0][4] =~ /^[MXC]$/ })
+      // $self->_form_for($e, 'NUM', sub { $_[0][2] eq 'NOM' }) // $e->{stems}[0];
   }
   else { $c = $e->{stems}[0]; }
   $c = $e->{stems}[0] if !defined $c || $c eq '';

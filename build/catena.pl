@@ -10,7 +10,13 @@ binmode STDOUT, ':utf8';
 my ($src, $out) = @ARGV;
 die "usage: catena.pl <html folder> data\n" unless $src && $out;
 my %FILES = (MAT => 'CAMatthew.htm', MRK => 'CAMark.htm', LUK => 'CALuke.htm', JHN => 'CAJohn.htm');
-my %MAXV;  # verses per chapter, Vulgate numbering, to sanity-check verse headers
+my %MAXV;  # "MAT 5" => verses in the chapter (from the app's own book files), to catch typos in verse headers
+for my $code (keys %FILES) {
+  open my $bf, "<", "$out/book_$code.js" or next;
+  local $/; my $s = <$bf>; $s =~ s/^NTDATA\.addBook\(//; $s =~ s/\);\s*$//;
+  my $bk = JSON::PP->new->decode($s);
+  $MAXV{"$code " . ($_ + 1)} = scalar @{ $bk->{chapters}[$_] } for 0 .. $#{ $bk->{chapters} };
+}
 
 sub clean {
   my $s = shift;
@@ -69,6 +75,8 @@ for my $code (sort keys %FILES) {
     $t =~ s/^(Ver\.\s*)?l\. /1. /;                   # OCR: "l." for "1."
     if ($t =~ /^(?:Ver\.\s*)?(\d+)[a-z]?(?:\s*[-–]\s*(\d+)[a-z]?)?[.:]\s+(\S.*)$/) {
       my ($v1, $v2, $body) = ($1, $2 // $1, $3);
+      # a typo such as "61" for "51": a number past the end of the chapter that fits ten lower
+      if (my $mx = $MAXV{"$code $c"}) { for ($v1, $v2) { $_ -= 10 if $_ > $mx + 1 && $_ - 10 >= $last && $_ - 10 <= $mx; } }
       my $num = defined $2 ? "$v1–$v2" : $v1;
       my $looks = $red || ($v1 > $last && $r =~ /^\s*(?:<\/?a[^>]*>\s*)*<span/i);
       if ($looks && $v1 >= $last && $v1 <= $last + 25 && $v2 >= $v1 && $v2 < $v1 + 25) {

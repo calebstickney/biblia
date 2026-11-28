@@ -212,35 +212,109 @@ for my $vid (@vorder) {
   $VD{$vid} = { G => \@G, E => \@E, hdg => $hdg, xref => $xref };
 }
 
-# ---------------------------------------------------------------- Vulgate
-my %vulg;    # "MAT 1 1" => text
-{
-  open my $fh, '<:utf8', "$SRC/vuc/latVUC_vpl.txt" or die $!;
+# ---------------------------------------------------------------- Vulgate and Douay-Rheims texts
+my %vulg;    # "MAT 1 1" => Latin text
+my %dra;     # "MAT 1 1" => Douay-Rheims text (same verse numbering as the Vulgate)
+for my $src (["vuc/latVUC_vpl.txt", \%vulg], ["dra/engDRA_vpl.txt", \%dra]) {
+  open my $fh, '<:utf8', "$SRC/$src->[0]" or die "$src->[0]: $!";
   while (my $l = <$fh>) {
     $l =~ s/\r?\n$//;
     my ($b, $c, $v, $t) = $l =~ /^(\S+) (\d+):(\d+) (.*)$/ or next;
     my $code = $VULG{$b} or next;
-    $vulg{"$code $c $v"} = $t;
+    $src->[1]{"$code $c $v"} = $t;
   }
 }
-# assign Latin to BSB verses; Vulgate-only verses are appended to the preceding verse
-my %bsbkey = map { ("$verse{$_}{book} $verse{$_}{ch} $verse{$_}{v}" => $_) } @vorder;
-my %latin_of;   # vid => [ [vnum_label_or_undef, text] ]
-my ($nomatch, $extra) = (0, 0);
-for my $vid (@vorder) {
-  my $k = "$verse{$vid}{book} $verse{$vid}{ch} $verse{$vid}{v}";
-  if (exists $vulg{$k}) { push @{ $latin_of{$vid} }, [undef, $vulg{$k}]; } else { $nomatch++; }
+
+# ---------------------------------------------------------------- Vulgate verses -> BSB verses
+# The Vulgate numbers some verses differently from the Greek and English Bibles (Mark 8:39 = 9:1,
+# John 6:52 = 6:51b, Acts 14:6 = 14:6-7, ...). Align the two verse sequences of each book by content:
+# Douay-Rheims English against BSB English, allowing one Vulgate verse to cover two BSB verses and
+# two Vulgate verses to fall in one BSB verse. A small bonus for equal numbers settles short verses.
+my %latin_of;   # vid => [ [label_or_undef, Vulgate ref "c v"] ]
+my %vg_inprev;  # vid => 1 when the Vulgate has this verse's text inside the previous verse
+my %vg_stat;
+{
+  my %stop = map { $_ => 1 } qw(the and that unto them they this with which shall have from were their there when said what came after into upon then also hath been your thou thee thy for him his you not but are was who all one will had she her its our out has did may let say says saith);
+  # Douay-Rheims English is archaic and the BSB modern: map common pairs so they count as the same word.
+  my %arch = (brethren => 'brothers', brother => 'brothers', asleep => 'sleep', begot => 'fathered', begat => 'fathered', ghost => 'spirit',
+    saith => 'says', charity => 'love', pasch => 'passover', chief => 'leading', ancients => 'elders', ancient => 'elder', hearken => 'listen',
+    behold => 'look', wherefore => 'therefore', iniquity => 'lawless', justice => 'righteousness', just => 'righteous', seduce => 'deceive',
+    seduced => 'deceived', seduction => 'deception', sepulchre => 'tomb', amen => 'truly', verily => 'truly', raiment => 'clothes',
+    wroth => 'angry', ye => 'you', publicans => 'tax', penance => 'repent');
+  my $wset = sub { my %w; for (split /[^a-z]+/, lc($_[0] // '')) { next if length($_) < 3 || $stop{$_}; $_ = $arch{$_} // $_; $w{ substr($_, 0, 4) } = 1; } \%w };
+  my $dice = sub { my ($a, $b) = @_; my $na = keys %$a; my $nb = keys %$b; return 0 unless $na && $nb; my $h = grep { $b->{$_} } keys %$a; 2 * $h / ($na + $nb) };
+  my $uni = sub { my %u = (%{ $_[0] }, %{ $_[1] }); \%u };
+  for my $bk (@BOOKS) {
+    my $code = $bk->[0];
+    my @B = @{ $book_verses{$code} };
+    # Every verse in either file: the Vulgate file folds a few verses (John 11:57, 2 Cor 1:24) into the one before,
+    # and the Douay-Rheims file a few others (1 Thess 4:18, 2 Thess 2:17).
+    my %refs = map { $_ => 1 } grep { /^\Q$code\E / } (keys %vulg, keys %dra);
+    my @Vg = sort { $a->[0] <=> $b->[0] || $a->[1] <=> $b->[1] } map { [ (split " ", $_)[1, 2] ] } keys %refs;
+    my @bw = map { $wset->(join ' ', map { $_->{t} } @{ $VD{$_}{E} }) } @B;
+    my @bl = map { length(join ' ', map { $_->{t} } @{ $VD{$_}{E} }) } @B;
+    my @vw = map { $wset->($dra{"$code $_->[0] $_->[1]"}) } @Vg;
+    my @vl = map { length($dra{"$code $_->[0] $_->[1]"} // '') } @Vg;
+    my $lp = sub { -0.3 * abs(log(($_[0] + 30) / ($_[1] * 1.1 + 30))) };   # do the verse lengths agree?
+    my ($n, $m) = (scalar @Vg, scalar @B);
+    my (%S, %P);
+    $S{"0,0"} = 0;
+    for my $i (0 .. $n) {
+      for my $j (0 .. $m) {
+        next if ($i == 0 && $j == 0) || abs($i - $j) > 15;
+        my ($best, $bp);
+        my $try = sub {
+          my ($pi, $pj, $sc, $op) = @_;
+          return if $pi < 0 || $pj < 0;
+          my $p = $S{"$pi,$pj"};
+          return unless defined $p;
+          if (!defined $best || $p + $sc > $best) { $best = $p + $sc; $bp = [$pi, $pj, $op]; }
+        };
+        my $same = sub { my ($a, $b) = @_; ($Vg[$a][0] == $verse{ $B[$b] }{ch} && $Vg[$a][1] == $verse{ $B[$b] }{v}) ? 0.15 : 0 };
+        if ($i >= 1 && $j >= 1) {
+          if (!$bl[$j - 1]) {
+            # a verse the critical Greek text omits (empty in the BSB): the Vulgate verse with (nearly) its number fills it
+            my ($vg, $bv) = ($Vg[$i - 1], $verse{ $B[$j - 1] });
+            $try->($i - 1, $j - 1, ($vg->[0] == $bv->{ch} && abs($vg->[1] - $bv->{v}) <= 1) ? 0.4 + $same->($i - 1, $j - 1) : -1, '11');
+          } else {
+            $try->($i - 1, $j - 1, $dice->($vw[$i - 1], $bw[$j - 1]) + $same->($i - 1, $j - 1) + $lp->($vl[$i - 1], $bl[$j - 1]), '11');
+          }
+        }
+        $try->($i - 1, $j - 2, 2 * $dice->($vw[$i - 1], $uni->($bw[$j - 2], $bw[$j - 1])) - 0.6 + 2 * $lp->($vl[$i - 1], $bl[$j - 2] + $bl[$j - 1]), '12') if $i >= 1 && $j >= 2;
+        $try->($i - 2, $j - 1, 2 * $dice->($uni->($vw[$i - 2], $vw[$i - 1]), $bw[$j - 1]) - 0.6 + 2 * $lp->($vl[$i - 2] + $vl[$i - 1], $bl[$j - 1]), '21') if $i >= 2 && $j >= 1;
+        # two verses in the opposite order (Vulgate Matthew 5:4-5: the meek before the mourners)
+        $try->($i - 2, $j - 2, $dice->($vw[$i - 2], $bw[$j - 1]) + $dice->($vw[$i - 1], $bw[$j - 2]) - 0.4, 'X') if $i >= 2 && $j >= 2;
+        $try->($i, $j - 1, -0.9, '01') if $j >= 1;    # BSB verse with no Vulgate counterpart (rare)
+        if (defined $best) { $S{"$i,$j"} = $best; $P{"$i,$j"} = $bp; }
+      }
+    }
+    die "Vulgate alignment failed for $code\n" unless defined $S{"$n,$m"};
+    my ($i, $j) = ($n, $m);
+    while ($i > 0 || $j > 0) {
+      my ($pi, $pj, $op) = @{ $P{"$i,$j"} };
+      $vg_stat{$op}++;
+      my $label = sub { my ($vg, $vid) = @_; $vg->[0] == $verse{$vid}{ch} ? $vg->[1] : "$vg->[0]:$vg->[1]" };
+      if ($op eq '11') {
+        my $vid = $B[$j - 1]; my $vg = $Vg[$i - 1];
+        my $renum = !($vg->[0] == $verse{$vid}{ch} && $vg->[1] == $verse{$vid}{v});
+        $vg_stat{renumbered}++ if $renum;
+        unshift @{ $latin_of{$vid} }, [undef, "$vg->[0] $vg->[1]"];
+      } elsif ($op eq '12') {
+        my $vid = $B[$j - 2]; my $vg = $Vg[$i - 1];
+        unshift @{ $latin_of{$vid} }, [undef, "$vg->[0] $vg->[1]"];
+        $vg_inprev{ $B[$j - 1] } = 1;
+      } elsif ($op eq 'X') {
+        unshift @{ $latin_of{ $B[$j - 1] } }, [undef, "$Vg[$i - 2][0] $Vg[$i - 2][1]"];
+        unshift @{ $latin_of{ $B[$j - 2] } }, [undef, "$Vg[$i - 1][0] $Vg[$i - 1][1]"];
+      } elsif ($op eq '21') {
+        my $vid = $B[$j - 1];
+        unshift @{ $latin_of{$vid} }, [undef, "$Vg[$i - 2][0] $Vg[$i - 2][1]"], [$label->($Vg[$i - 1], $vid), "$Vg[$i - 1][0] $Vg[$i - 1][1]"];
+      }
+      ($i, $j) = ($pi, $pj);
+    }
+  }
+  print STDERR "Vulgate -> BSB verses: ", join(', ', map { "$_ $vg_stat{$_}" } sort keys %vg_stat), "\n";
 }
-for my $k (sort keys %vulg) {
-  next if $bsbkey{$k};
-  my ($b, $c, $v) = split ' ', $k;
-  my $pv = $v - 1;
-  $pv-- while $pv > 0 && !$bsbkey{"$b $c $pv"};
-  my $target = $bsbkey{"$b $c $pv"};
-  if ($target) { push @{ $latin_of{$target} }, [$v, $vulg{$k}]; $extra++; }
-  else { print STDERR "unplaced Vulgate verse $k\n"; }
-}
-print STDERR "BSB verses without Vulgate verse: $nomatch; Vulgate-only verses merged: $extra\n";
 
 # ---------------------------------------------------------------- Latin morphology
 print STDERR "Loading Whitaker's WORDS data...\n";
@@ -250,7 +324,8 @@ my %LT;                   # vid => [ items ]  item: string (punct) or [surface, 
 for my $vid (@vorder) {
   my @items;
   for my $part (@{ $latin_of{$vid} // [] }) {
-    my ($label, $text) = @$part;
+    my ($label, $ref) = @$part;
+    my $text = $vulg{"$verse{$vid}{book} $ref"} // "";   # empty where the Vulgate file folds this verse into the previous one
     push @items, " ⁽$label⁾ " if defined $label;
     while ($text =~ /(\p{L}+)|([^\p{L}]+)/g) {
       if (defined $1) {
@@ -367,26 +442,10 @@ my ($LAT_ALIGN, $GRK_ALIGN) = align_pairs(\@pairs, 'Latin <-> Greek', 0.04);
 my %LAT_ALIGN = %$LAT_ALIGN; my %GRK_ALIGN = %$GRK_ALIGN;
 
 # ---------------------------------------------------------------- Douay-Rheims (Challoner), aligned to the Vulgate
-my %dra;
-{
-  open my $fh, '<:utf8', "$SRC/dra/engDRA_vpl.txt" or die $!;
-  while (my $l = <$fh>) {
-    $l =~ s/\r?\n$//;
-    my ($b, $c, $v, $t) = $l =~ /^(\S+) (\d+):(\d+) (.*)$/ or next;
-    my $code = $VULG{$b} or next;
-    $dra{"$code $c $v"} = $t;
-  }
-}
+# Same verse numbering as the Vulgate, so it follows the Vulgate -> BSB verse mapping above.
 my %DT;   # vid => [ items ]  item: string or [surface]
 for my $vid (@vorder) {
-  my $k = "$verse{$vid}{book} $verse{$vid}{ch} $verse{$vid}{v}";
-  my @parts = exists $dra{$k} ? ([undef, $dra{$k}]) : ();
-  # Vulgate-only verses were merged into this verse; do the same for the Douay-Rheims
-  for my $lp (@{ $latin_of{$vid} // [] }) {
-    next unless defined $lp->[0];
-    my $k2 = "$verse{$vid}{book} $verse{$vid}{ch} $lp->[0]";
-    push @parts, [$lp->[0], $dra{$k2}] if exists $dra{$k2};
-  }
+  my @parts = map { [ $_->[0], $dra{"$verse{$vid}{book} $_->[1]"} // "" ] } @{ $latin_of{$vid} // [] };
   my @items;
   for my $part (@parts) {
     my ($label, $text) = @$part;
@@ -534,6 +593,10 @@ for my $b (@BOOKS) {
     my $dj = 0;
     my @Dout = map { ref $_ ? [ $_->[0], (lc($_->[0]) =~ /^(the|a|an)$/ ? ($dj++, -1)[1] : $da->[$dj++] // -1) ] : $_ } @{ $DT{$vid} };
     my $out = { v => $V->{v}, n => $gn, g => \@G, ga => $GRK_ALIGN{$vid} // [], e => $D->{E}, l => \@Lout, d => \@Dout };
+    # Vulgate/Douay-Rheims verse references held by this verse, when they differ from its own number
+    my @vr = map { join ".", split " ", $_->[1] } @{ $latin_of{$vid} // [] };
+    $out->{vr} = \@vr unless @vr == 1 && $vr[0] eq "$V->{ch}.$V->{v}";
+    $out->{vp} = 1 if $vg_inprev{$vid};
     $out->{h} = $D->{hdg} if $D->{hdg} ne '';
     $out->{x} = $D->{xref} if $D->{xref} ne '';
     push @{ $chapters[ $V->{ch} - 1 ] }, $out;
