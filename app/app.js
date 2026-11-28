@@ -204,7 +204,7 @@
         let body;
         if (t === 'bsb') body = V.e.map((s, k) => bsbSegment(V, s, k)).join(' ');
         else body = verseWords(V, t);
-        h += `<td class="text ${TEXTS[t].cls}">${body}</td>`;
+        h += `<td class="text ${TEXTS[t].cls}" data-label="${TEXTS[t].short}">${body}</td>`;
       }
       h += '</tr>';
     });
@@ -335,7 +335,14 @@
     $('#panelBody').scrollTop = 0;
     $('#panel').classList.remove('hidden');
   }
-  function closePanel() { $('#panel').classList.add('hidden'); selection = null; reapplyHighlight(); }
+  // On wide screens the panel is a permanent sidebar, so closing it shows a hint instead of hiding it.
+  const PANEL_HINT = '<p class="panel-hint">Click any word to see it in Greek, Latin and English: its dictionary form, grammar, meaning, and every verse that uses it.</p>';
+  function closePanel() {
+    $('#panel').classList.add('hidden');
+    $('#panelTitle').textContent = 'Word study';
+    $('#panelBody').innerHTML = PANEL_HINT;
+    selection = null; reapplyHighlight();
+  }
 
   function greekCard(V, gi, primary) {
     const g = V.g[gi];
@@ -727,6 +734,7 @@
       else if (e.key === 'ArrowRight' && !e.metaKey && !e.altKey) $('#nextBtn').click();
       else if (e.key === '/') { e.preventDefault(); openSearch(); }
     });
+    $("#panelBody").innerHTML = PANEL_HINT;
     routeFromHash() || go(S.book, S.chapter);
     $('#loading').remove();
   }
@@ -736,6 +744,6 @@
     return false;
   }
 
-  if (!LEX) { document.getElementById('loading').textContent = 'Could not load data/lexicon.js — keep the “data” folder next to index.html.'; return; }
+  if (!LEX) { document.querySelector('#loading .status').textContent = 'Could not load data/lexicon.js — keep the “data” folder next to index.html.'; return; }
   init();
 })();

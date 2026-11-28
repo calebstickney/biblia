@@ -64,7 +64,7 @@ select { background: var(--paper); border: 1px solid var(--line); border-radius:
 #locText { font-weight: 600; color: var(--ink); letter-spacing: .02em; }
 
 /* ---------- layout */
-#layout { flex: 1; display: flex; min-height: 0; }
+#layout { flex: 1; display: flex; min-height: 0; position: relative; }
 #reader { flex: 1; overflow-y: auto; outline: none; scroll-behavior: smooth; }
 #content { max-width: 820px; margin: 0 auto; padding: 18px 28px 120px; }
 body.parallel #content { max-width: 1500px; }
@@ -187,7 +187,45 @@ textarea.note { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 .menu { position: fixed; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 4px; z-index: 30; min-width: 170px; }
 .menu button { display: block; width: 100%; text-align: left; border: none; background: none; padding: 6px 10px; border-radius: 5px; }
 .menu button:hover { background: var(--faint); }
-#loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); font-family: var(--font-text); font-size: 22px; color: var(--accent); z-index: 50; }
+#loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--bg); font-family: var(--font-text); color: var(--ink); z-index: 50; overflow-y: auto; }
+#loading .intro { max-width: 560px; text-align: center; }
+#loading h1 { font-weight: 400; font-size: 30px; color: var(--accent); margin: 0 0 14px; line-height: 1.2; }
+#loading p { font-size: 17px; line-height: 1.55; margin: 0 0 10px; }
+#loading .status { color: var(--accent); font-size: 20px; margin-top: 18px; }
+
+.panel-hint { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 6px 0; }
+
+/* The word panel never resizes the reading column, so text never rewraps or shifts under the mouse.
+   Wide screens: a permanent sidebar (space always reserved). Medium: floats over the text. Phones: bottom sheet. */
+@media (min-width: 1240px) {
+  #panel.hidden { display: flex !important; }
+}
+@media (min-width: 901px) and (max-width: 1239px) {
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; width: 380px; box-shadow: var(--shadow); z-index: 10; }
+}
+
+/* Parallel view on phones: stack the versions under each verse instead of squeezing columns. */
+@media (max-width: 700px) {
+  .ptable, .ptable tbody { display: block; }
+  .ptable colgroup, .ptable thead { display: none; }
+  .ptable tr { display: block; border-bottom: 1px solid var(--faint); padding: 6px 0 8px; }
+  .ptable td { display: block; border-bottom: none; padding: 2px 0; }
+  .ptable td:empty { display: none; }
+  .ptable td.text::before { content: attr(data-label); display: block; font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .ptable td.text, .ptable td.text p { font-size: calc(var(--size) * .92); }
+  .ptable tr.verse > td:first-child { font-size: 22px; line-height: 1.2; }
+  .ptable tr.verse > td:first-child .vn { vertical-align: baseline; font-size: .7em; }
+  .ptable tr.bookrow, .ptable tr.chaprow { border-bottom: none; text-align: center; }
+  .ptable tr.bookrow td::before, .ptable tr.chaprow td::before { content: none; }
+  .ptable .book-head { margin: 6px 0 0; }
+  .ptable .book-head .title { font-size: 19px; }
+  .ptable tr.chaprow { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; padding-bottom: 4px; }
+  .ptable tr.chaprow td { padding: 0; }
+  .ptable .chap-head { margin: 8px 0 0; }
+  .ptable .chap-head .num { font-size: 26px; }
+  .ptable .chap-head .lbl { font-size: 11px; }
+  .ptable tr.hrow { border-bottom: none; padding-bottom: 0; }
+}
 
 @media (max-width: 900px) {
   #topbar { gap: 6px 8px; padding: 6px 10px; }
