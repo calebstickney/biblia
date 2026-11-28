@@ -49,7 +49,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cached = () => caches.match(req, { ignoreSearch: true })
       .then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined));
-    const net = fetch(req).then(r => {
+    // 'no-cache' revalidates with the server (a tiny 304 when unchanged) instead of trusting the 10-minute HTTP cache.
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(SHELL_CACHE).then(c => c.put(req, copy)); }
       return r;
     });
