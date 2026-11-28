@@ -13,7 +13,9 @@ The Revised Standard Version (and the RSV–Catholic Edition) is still under cop
 
 ## How to open it
 
-Double-click **`index.html`**. It opens in your web browser and needs no installation or internet connection. With an internet connection, nicer fonts are loaded automatically.
+**Online:** <https://calebstickney.github.io/new-testament-study/>. On a phone, install it (Android: browser menu → *Install app*; iPhone: Safari → Share → *Add to Home Screen*). The first visit saves everything on the device, so it then works with no signal.
+
+**From the folder:** Double-click **`index.html`**. It opens in your web browser and needs no installation or internet connection. With an internet connection, nicer fonts are loaded automatically.
 
 Keep the `app` and `data` folders next to `index.html`.
 
@@ -32,6 +34,12 @@ Keep the `app` and `data` folders next to `index.html`.
 - **Passages** opens a curated list, including the Hail Mary verses, the Magnificat, Benedictus and Nunc Dimittis, *Tu es Petrus*, the institution of the Eucharist, the scriptural basis of each sacrament, and Marian passages.
 - **Notes and bookmarks:** click a verse number to bookmark it, write a note, or copy it in all four texts. Notes are saved in your browser, and you can export or import them from the Notes window.
 - Light, sepia and dark themes, and an adjustable text size.
+- **Challoner’s notes:** the Douay-Rheims book introductions, chapter summaries and notes (marked ‡ after a verse). Can be turned off in Settings.
+- **Catena Aurea:** for any verse of the Gospels, open St. Thomas Aquinas’s chain of comments from the Fathers (verse menu, or the word panel), in the Newman translation.
+- **Parsing tables:** every Greek and Latin word card has a *Conjugation table* or *Declension table* button. Latin tables are generated in full from Whitaker’s stems and endings. Greek tables show every form of the word that occurs in the New Testament.
+- **Flashcards:** Greek or Latin vocabulary, either the words you have clicked while reading or the 100 / 300 / 1000 most frequent words, with spaced repetition. Progress is saved in the browser and included in the Notes export.
+- **Mass readings:** opens today’s readings on the USCCB site (needs a connection).
+- **Offline:** installable as an app. All texts, notes, the Catena and the tables are saved on the device after the first visit.
 - Keyboard: `←` / `→` change chapter, `/` opens search, `Esc` closes panels.
 
 ## How the word links were made
@@ -49,6 +57,15 @@ The `build/` folder holds the Perl scripts that produced `data/`. To rebuild, pu
 perl build/build.pl <source-folder> data
 ```
 
+The notes and the Catena have their own scripts:
+
+```
+perl build/challoner.pl <1581-0.txt> data
+perl build/catena.pl <folder with CAMatthew.htm, CAMark.htm, CALuke.htm, CAJohn.htm> data
+```
+
+After rebuilding anything in `data/`, change `DATA_CACHE` in both `sw.js` and `app/app.js` (and `SHELL_CACHE` in `sw.js` if `lexicon.js` changed), so installed copies fetch the new files.
+
 The source files are:
 
 - `bsb_tables.tsv`, from <https://bereanbible.com/bsb_tables.tsv>
@@ -56,6 +73,8 @@ The source files are:
 - the Douay-Rheims, from <https://ebible.org/Scriptures/engDRA_vpl.zip>, unzipped into `dra/`
 - `strongs-greek-dictionary.js`, from <https://github.com/openscriptures/strongs>
 - `DICTLINE.GEN`, `INFLECTS.LAT` and `UNIQUES.LAT`, from <https://github.com/mk270/whitakers-words>
+- `1581-0.txt` (Douay-Rheims with Challoner’s notes), Project Gutenberg ebook #1581
+- `CAMatthew.htm`, `CAMark.htm`, `CALuke.htm`, `CAJohn.htm`, from <https://isidore.co/aquinas/english/>
 
 ## Credits
 
@@ -63,3 +82,5 @@ The source files are:
 - Clementine Vulgate and Douay-Rheims texts: eBible.org (public domain)
 - Strong's Greek Dictionary: Open Scriptures, CC BY-SA
 - Latin dictionary and inflection data: William Whitaker's *WORDS*
+- Challoner’s notes: from the Project Gutenberg Douay-Rheims (public domain)
+- Catena Aurea: St. Thomas Aquinas, translated under John Henry Newman (Oxford, 1841–45; public domain), text from isidore.co

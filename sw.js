@@ -1,0 +1,64 @@
+/* Service worker: lets the app open and run with no connection.
+ * - App files (page, script, styles, icons): network first, so updates arrive when online; cached copy when offline.
+ * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
+ *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js whenever data/ is rebuilt.
+ * - Google Fonts: cached after first use. */
+const SHELL_CACHE = 'nt-shell-1';
+const DATA_CACHE = 'nt-data-1';
+const FONT_CACHE = 'nt-fonts-1';
+const SHELL = ['./', 'index.html', 'app/app.js', 'app/style.css', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'data/lexicon.js'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  const keep = [SHELL_CACHE, DATA_CACHE, FONT_CACHE];
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('nt-') && !keep.includes(k)).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(FONT_CACHE).then(async c => {
+      const hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
+      return hit || net;
+    }));
+    return;
+  }
+  if (url.origin !== location.origin) return;
+
+  // Data: cache first (lexicon.js lives in the shell cache, everything else in the data cache).
+  if (url.pathname.includes('/data/')) {
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(DATA_CACHE).then(c => c.put(req, copy)); }
+      return r;
+    })));
+    return;
+  }
+
+  // App files and the page itself: network first, fall back to the cache when offline.
+  // On a weak signal, give the network 4 seconds before using the saved copy.
+  e.respondWith((async () => {
+    const cached = () => caches.match(req, { ignoreSearch: true })
+      .then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined));
+    const net = fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(SHELL_CACHE).then(c => c.put(req, copy)); }
+      return r;
+    });
+    const timeout = new Promise(res => setTimeout(res, 4000)).then(cached);
+    try {
+      const r = await Promise.race([net, timeout]);
+      return r || await net;
+    } catch (err) {
+      return (await cached()) || Response.error();
+    }
+  })());
+});

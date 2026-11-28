@@ -26,6 +26,7 @@ die "usage: build.pl <source-dir> <output-dir>\n" unless $SRC && $OUT;
 mkdir $OUT;
 
 my $json = JSON::PP->new->utf8->canonical;
+my %GFORMS;   # strong => morph code => surface form => count (for the Greek parsing tables)
 
 # ---------------------------------------------------------------- books
 my @BOOKS = (
@@ -171,6 +172,7 @@ for my $vid (@vorder) {
     my $eng = $r->{eng}; $eng =~ s/^\s+|\s+$//g;
     push @G, [ $r->{word}, ($r->{strong} eq '' ? '' : $r->{strong} + 0), $r->{morph}, $r->{translit}, $eng,
                join(',', sort keys %here) ];
+    $GFORMS{ $r->{strong} + 0 }{ $r->{morph} }{ $r->{word} }++ if $r->{strong} ne '' && $r->{morph} ne '';
   }
   # English segments in BSB order
   my @E;
@@ -570,6 +572,36 @@ for my $s (keys %glex) {
 sub enc_list { my $last = 0; return join ',', map { my $d = $_ - $last; $last = $_; $d } @{ $_[0] }; }   # delta-encoded
 my %cg = map { $_ => enc_list($conc_g{$_}) } keys %conc_g;
 my %cl = map { $_ => enc_list($conc_l{$_}) } keys %conc_l;
+
+# ---------------------------------------------------------------- Output: parsing tables
+# Latin: each entry's stems and class, plus Whitaker's ending rules; the app builds full
+# declensions and conjugations from these. Greek: every form of each word found in the NT.
+{
+  my @ent = map { my $id = $_; my $e = $LM->entry($id); ($e->{unique} || !$e->{stems}) ? 0 : [ $e->{pos}, $e->{p}, $e->{stems} ] }
+            sort { $entry_out{$a} <=> $entry_out{$b} } keys %entry_out;
+  my %want = map { $_ => 1 } qw(N ADJ V VPAR PRON NUM SUPINE);
+  my @infl;
+  for my $end (sort keys %{ $LM->{infl} }) {
+    for my $i (@{ $LM->{infl}{$end} }) {
+      next unless $want{ $i->{pos} };
+      next if $i->{age} =~ /^[ABH]$/ && $i->{freq} ne 'A';   # skip archaic/rare endings
+      push @infl, [ $end, $i->{pos}, $i->{p}, $i->{key} + 0, $i->{freq}, $i->{age} ];
+    }
+  }
+  my %gf;
+  for my $s (keys %GFORMS) {
+    for my $m (keys %{ $GFORMS{$s} }) {
+      my $h = $GFORMS{$s}{$m};
+      my @w = sort { $h->{$b} <=> $h->{$a} || $a cmp $b } keys %$h;
+      my @lower = grep { $_ eq lc $_ } @w;   # prefer an uncapitalized spelling unless the word is a proper name
+      $gf{$s}{$m} = (@lower ? $lower[0] : $w[0]);
+    }
+  }
+  open my $ph, '>:raw', "$OUT/paradigms.js" or die $!;
+  print $ph "NTDATA.setParadigms(", $json->encode({ latin => { ent => \@ent, infl => \@infl }, greek => \%gf }), ");\n";
+  close $ph;
+  printf STDERR "paradigms: %d Latin entries, %d endings, %d Greek lemmas\n", scalar @ent, scalar @infl, scalar keys %gf;
+}
 
 open my $fh, '>:raw', "$OUT/lexicon.js" or die $!;
 print $fh "NTDATA.setLexicon(", $json->encode({

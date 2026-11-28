@@ -195,6 +195,66 @@ textarea.note { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 
 .panel-hint { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 6px 0; }
 
+/* toolbar link styled as a button (Mass readings) */
+a.btn { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; color: inherit; text-decoration: none; white-space: nowrap; }
+a.btn:hover { border-color: var(--accent-2); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { filter: brightness(1.08); }
+button:disabled { opacity: .5; cursor: default; }
+
+/* Challoner's notes */
+.ch-ico { cursor: pointer; font-family: var(--font-ui); font-size: .6em; font-weight: 700; color: var(--accent-2); vertical-align: super; padding: 0 2px; }
+.ch-ico:hover { color: var(--accent); }
+details.ch-intro { font-family: var(--font-text); font-size: calc(var(--size) * .82); line-height: 1.55; color: var(--ink); background: var(--panel); border: 1px solid var(--faint); border-radius: 8px; padding: 6px 14px; margin: 4px auto 10px; max-width: 680px; }
+details.ch-intro summary { cursor: pointer; color: var(--accent); font-size: 15px; }
+details.ch-intro p { margin: .5em 0; }
+.chap-sum { font-family: var(--font-text); font-style: italic; color: var(--muted); text-align: center; font-size: calc(var(--size) * .8); line-height: 1.45; max-width: 600px; margin: -6px auto 14px; }
+.ptable tr.introrow td, .ptable tr.sumrow td { border-bottom: none; }
+p.ch-p { font-family: var(--font-text); font-size: 15.5px; line-height: 1.55; margin: 6px 0; }
+
+/* Catena Aurea */
+.catena .ca-text { font-family: var(--font-text); font-size: 15px; color: var(--red-letter); line-height: 1.45; border-bottom: 1px solid var(--faint); padding-bottom: 6px; margin-bottom: 6px; }
+.catena .ca-text p { margin: 3px 0; }
+p.ca-p { font-family: var(--font-text); font-size: 15.5px; line-height: 1.55; margin: 7px 0; }
+.ca-who { color: var(--accent); font-weight: 600; }
+.ca-ref { color: var(--muted); font-size: 12.5px; font-family: var(--font-ui); }
+
+/* parsing tables */
+.para-head { margin-bottom: 8px; }
+#paraBody h3 { font-family: var(--font-text); color: var(--accent); font-size: 17px; margin: 16px 0 4px; }
+#paraBody h4 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 10px 0 3px; }
+.para-wrap, #paraBody { overflow-x: auto; }
+table.para { border-collapse: collapse; font-size: 14px; margin-bottom: 4px; }
+table.para th, table.para td { border: 1px solid var(--faint); padding: 3px 9px; text-align: left; white-space: nowrap; }
+table.para thead th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--panel); }
+table.para tbody th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--panel); }
+table.para td { font-family: var(--font-text); font-size: 16px; }
+table.para td .grc { font-family: var(--font-greek); }
+table.para td.hit { background: var(--hl-strong); color: #000; }
+table.para .nf { color: var(--line); }
+
+/* flashcards */
+.fc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
+.fc-stats div { background: var(--panel); border-radius: 8px; padding: 10px; text-align: center; }
+.fc-stats b { display: block; font-size: 26px; font-family: var(--font-text); color: var(--accent); font-weight: 600; }
+.fc-stats span { font-size: 12px; color: var(--muted); }
+.fc-card { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 26px 18px 18px; text-align: center; min-height: 190px; }
+.fc-new { position: absolute; top: 8px; left: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent-2); }
+.fc-word { font-size: 40px; line-height: 1.2; }
+.fc-word.grc { font-family: var(--font-greek); }
+.fc-word.lat { font-family: var(--font-text); }
+.fc-sub { color: var(--muted); font-style: italic; margin-top: 2px; }
+#fcBack { margin-top: 14px; border-top: 1px solid var(--faint); padding-top: 12px; }
+.fc-mean { font-family: var(--font-text); font-size: 18px; line-height: 1.45; margin-bottom: 6px; }
+.fc-ex { text-align: left; margin-top: 10px; }
+.fc-btns { justify-content: center; }
+.fc-btns button { font-size: 15px; padding: 8px 14px; min-width: 84px; }
+.fc-btns button span { display: block; font-size: 11px; color: var(--muted); }
+.fc-btns button.primary span, .fc-btns .kbd { color: rgba(255,255,255,.75); font-size: 11px; margin-left: 4px; }
+.fc-btns .g0 { border-color: var(--red-letter); }
+.fc-btns .g2 { border-color: var(--accent-2); }
+.fc-done { font-family: var(--font-text); font-size: 20px; text-align: center; padding: 30px 10px; }
+
 /* The word panel never resizes the reading column, so text never rewraps or shifts under the mouse.
    Wide screens: a permanent sidebar (space always reserved). Medium: floats over the text. Phones: bottom sheet. */
 @media (min-width: 1240px) {

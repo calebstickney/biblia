@@ -11,6 +11,13 @@
 <meta property="og:description" content="The New Testament in Douay-Rheims English, Vulgate Latin and Greek, linked word by word, for Catholic study.">
 <meta property="og:url" content="https://calebstickney.github.io/new-testament-study/">
 <meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#7a1f1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Novum Test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="app/style.css">
@@ -33,6 +40,8 @@
   <div class="tools">
     <button id="searchBtn" title="Search (/)">Search</button>
     <button id="passagesBtn" title="Notable passages">Passages</button>
+    <button id="cardsBtn" title="Vocabulary flashcards">Flashcards</button>
+    <a id="massBtn" class="btn" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener" title="Today’s Mass readings at the USCCB (opens in a new tab; needs a connection)">Mass readings ↗</a>
     <button id="notesBtn" title="Bookmarks &amp; notes">Notes</button>
     <button id="settingsBtn" class="icon" title="Settings">⚙</button>
   </div>
@@ -51,17 +60,21 @@
   <div class="intro">
     <h1>Novum Testamentum — Study Edition</h1>
     <p>A free New Testament study edition for Catholic readers. Read the <strong>Douay-Rheims</strong>, the <strong>Clementine Vulgate</strong>, the <strong>Greek New Testament</strong> and the <strong>Berean Standard Bible</strong>, alone or side by side.</p>
-    <p>Click any word to see it in the other languages, with its dictionary form, grammar, meaning and every verse that uses it. Includes search, a concordance, an interlinear view, notes and bookmarks, and a list of key Catholic passages.</p>
+    <p>Click any word to see it in the other languages, with its dictionary form, grammar, meaning and every verse that uses it. Includes Challoner’s notes, the Catena Aurea of St. Thomas Aquinas on the Gospels, Greek and Latin parsing tables, vocabulary flashcards, search, a concordance, an interlinear view, notes and bookmarks, and a list of key Catholic passages. Works offline once installed.</p>
     <p class="status">Loading the New Testament…</p>
     <noscript><p>This study edition needs JavaScript to run.</p></noscript>
   </div>
 </div>
 
 <script>
-// Data files call NTDATA.setLexicon / NTDATA.addBook when they load.
-window.NTDATA = { lex: null, books: {}, waiting: {},
+// Data files call these when they load. Each data file is named by its key (data/<key>.js).
+window.NTDATA = { lex: null, books: {}, notes: {}, catena: {}, paradigms: null, waiting: {},
+  _done(key, x) { (this.waiting[key] || []).forEach(f => f(x)); delete this.waiting[key]; },
   setLexicon(x) { this.lex = x; },
-  addBook(b) { this.books[b.code] = b; (this.waiting[b.code] || []).forEach(f => f(b)); delete this.waiting[b.code]; } };
+  addBook(b) { this.books[b.code] = b; this._done('book_' + b.code, b); },
+  addNotes(x) { this.notes[x.code] = x; this._done('notes_' + x.code, x); },
+  addCatena(x) { this.catena[x.code] = x; this._done('catena_' + x.code, x); },
+  setParadigms(x) { this.paradigms = x; this._done('paradigms', x); } };
 </script>
 <script src="data/lexicon.js"></script>
 <script src="app/app.js"></script>
