@@ -1,0 +1,580 @@
+#!/usr/bin/perl
+# Builds the data files for the New Testament study app.
+#
+#   perl build.pl <source-dir> <output-dir>
+#
+# <source-dir> must contain:
+#   bsb_tables.tsv                 Berean Standard Bible + Berean Interlinear tables (public domain)
+#                                  https://bereanbible.com/bsb_tables.tsv
+#   vuc/latVUC_vpl.txt             Clementine Vulgate, verse-per-line (public domain)
+#                                  https://ebible.org/Scriptures/latVUC_vpl.zip
+#   strongs-greek-dictionary.js    Strong's Greek Dictionary (Open Scriptures, CC-BY-SA)
+#   DICTLINE.GEN INFLECTS.LAT UNIQUES.LAT   William Whitaker's WORDS data files
+use strict;
+use warnings;
+use utf8;
+use FindBin;
+use lib $FindBin::Bin;
+use JSON::PP;
+use Unicode::Normalize;
+require "$FindBin::Bin/latin_morph.pm";
+
+binmode STDOUT, ':utf8';
+binmode STDERR, ':utf8';
+my ($SRC, $OUT) = @ARGV;
+die "usage: build.pl <source-dir> <output-dir>\n" unless $SRC && $OUT;
+mkdir $OUT;
+
+my $json = JSON::PP->new->utf8->canonical;
+
+# ---------------------------------------------------------------- books
+my @BOOKS = (
+ # code  English          BSB name           Vulgate  Latin title                              Greek title
+ ['MAT','Matthew','Matthew','MAT','Evangelium secundum Matthæum','ΚΑΤΑ ΜΑΘΘΑΙΟΝ'],
+ ['MRK','Mark','Mark','MAR','Evangelium secundum Marcum','ΚΑΤΑ ΜΑΡΚΟΝ'],
+ ['LUK','Luke','Luke','LUK','Evangelium secundum Lucam','ΚΑΤΑ ΛΟΥΚΑΝ'],
+ ['JHN','John','John','JOH','Evangelium secundum Joannem','ΚΑΤΑ ΙΩΑΝΝΗΝ'],
+ ['ACT','Acts','Acts','ACT','Actus Apostolorum','ΠΡΑΞΕΙΣ ΑΠΟΣΤΟΛΩΝ'],
+ ['ROM','Romans','Romans','ROM','Epistola B. Pauli Apostoli ad Romanos','ΠΡΟΣ ΡΩΜΑΙΟΥΣ'],
+ ['1CO','1 Corinthians','1 Corinthians','1CO','Epistola B. Pauli Apostoli ad Corinthios Prima','ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Α'],
+ ['2CO','2 Corinthians','2 Corinthians','2CO','Epistola B. Pauli Apostoli ad Corinthios Secunda','ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Β'],
+ ['GAL','Galatians','Galatians','GAL','Epistola B. Pauli Apostoli ad Galatas','ΠΡΟΣ ΓΑΛΑΤΑΣ'],
+ ['EPH','Ephesians','Ephesians','EPH','Epistola B. Pauli Apostoli ad Ephesios','ΠΡΟΣ ΕΦΕΣΙΟΥΣ'],
+ ['PHP','Philippians','Philippians','PHI','Epistola B. Pauli Apostoli ad Philippenses','ΠΡΟΣ ΦΙΛΙΠΠΗΣΙΟΥΣ'],
+ ['COL','Colossians','Colossians','COL','Epistola B. Pauli Apostoli ad Colossenses','ΠΡΟΣ ΚΟΛΟΣΣΑΕΙΣ'],
+ ['1TH','1 Thessalonians','1 Thessalonians','1TH','Epistola B. Pauli Apostoli ad Thessalonicenses Prima','ΠΡΟΣ ΘΕΣΣΑΛΟΝΙΚΕΙΣ Α'],
+ ['2TH','2 Thessalonians','2 Thessalonians','2TH','Epistola B. Pauli Apostoli ad Thessalonicenses Secunda','ΠΡΟΣ ΘΕΣΣΑΛΟΝΙΚΕΙΣ Β'],
+ ['1TI','1 Timothy','1 Timothy','1TI','Epistola B. Pauli Apostoli ad Timotheum Prima','ΠΡΟΣ ΤΙΜΟΘΕΟΝ Α'],
+ ['2TI','2 Timothy','2 Timothy','2TI','Epistola B. Pauli Apostoli ad Timotheum Secunda','ΠΡΟΣ ΤΙΜΟΘΕΟΝ Β'],
+ ['TIT','Titus','Titus','TIT','Epistola B. Pauli Apostoli ad Titum','ΠΡΟΣ ΤΙΤΟΝ'],
+ ['PHM','Philemon','Philemon','PHM','Epistola B. Pauli Apostoli ad Philemonem','ΠΡΟΣ ΦΙΛΗΜΟΝΑ'],
+ ['HEB','Hebrews','Hebrews','HEB','Epistola B. Pauli Apostoli ad Hebræos','ΠΡΟΣ ΕΒΡΑΙΟΥΣ'],
+ ['JAS','James','James','JAM','Epistola Catholica B. Jacobi Apostoli','ΙΑΚΩΒΟΥ'],
+ ['1PE','1 Peter','1 Peter','1PE','Epistola B. Petri Apostoli Prima','ΠΕΤΡΟΥ Α'],
+ ['2PE','2 Peter','2 Peter','2PE','Epistola B. Petri Apostoli Secunda','ΠΕΤΡΟΥ Β'],
+ ['1JN','1 John','1 John','1JO','Epistola B. Joannis Apostoli Prima','ΙΩΑΝΝΟΥ Α'],
+ ['2JN','2 John','2 John','2JO','Epistola B. Joannis Apostoli Secunda','ΙΩΑΝΝΟΥ Β'],
+ ['3JN','3 John','3 John','3JO','Epistola B. Joannis Apostoli Tertia','ΙΩΑΝΝΟΥ Γ'],
+ ['JUD','Jude','Jude','JUD','Epistola Catholica B. Judæ Apostoli','ΙΟΥΔΑ'],
+ ['REV','Revelation','Revelation','REV','Apocalypsis B. Joannis Apostoli','ΑΠΟΚΑΛΥΨΙΣ ΙΩΑΝΝΟΥ'],
+);
+my %DRA_TITLE = (
+ MAT => 'The Holy Gospel of Jesus Christ according to Saint Matthew', MRK => 'The Holy Gospel of Jesus Christ according to Saint Mark',
+ LUK => 'The Holy Gospel of Jesus Christ according to Saint Luke', JHN => 'The Holy Gospel of Jesus Christ according to Saint John',
+ ACT => 'The Acts of the Apostles', ROM => 'The Epistle of Saint Paul the Apostle to the Romans',
+ '1CO' => 'The First Epistle of Saint Paul to the Corinthians', '2CO' => 'The Second Epistle of Saint Paul to the Corinthians',
+ GAL => 'The Epistle of Saint Paul to the Galatians', EPH => 'The Epistle of Saint Paul to the Ephesians',
+ PHP => 'The Epistle of Saint Paul to the Philippians', COL => 'The Epistle of Saint Paul to the Colossians',
+ '1TH' => 'The First Epistle of Saint Paul to the Thessalonians', '2TH' => 'The Second Epistle of Saint Paul to the Thessalonians',
+ '1TI' => 'The First Epistle of Saint Paul to Timothy', '2TI' => 'The Second Epistle of Saint Paul to Timothy',
+ TIT => 'The Epistle of Saint Paul to Titus', PHM => 'The Epistle of Saint Paul to Philemon',
+ HEB => 'The Epistle of Saint Paul to the Hebrews', JAS => 'The Catholic Epistle of Saint James the Apostle',
+ '1PE' => 'The First Epistle of Saint Peter the Apostle', '2PE' => 'The Second Epistle of Saint Peter the Apostle',
+ '1JN' => 'The First Epistle of Saint John the Apostle', '2JN' => 'The Second Epistle of Saint John the Apostle',
+ '3JN' => 'The Third Epistle of Saint John the Apostle', JUD => 'The Catholic Epistle of Saint Jude the Apostle',
+ REV => 'The Apocalypse of Saint John the Apostle',
+);
+my %BSBNAME =map { $_->[2] => $_->[0] } @BOOKS;
+my %VULG = map { $_->[3] => $_->[0] } @BOOKS;
+
+# ---------------------------------------------------------------- Strong's
+my $strongs;
+{
+  open my $fh, '<:utf8', "$SRC/strongs-greek-dictionary.js" or die $!;
+  local $/; my $s = <$fh>;
+  $s =~ s/^.*?var strongsGreekDictionary = //s;
+  $s =~ s/;\s*(module\.exports.*)?\s*$//s;
+  utf8::encode($s);
+  $strongs = $json->decode($s);
+}
+print STDERR "Strong's entries: ", scalar(keys %$strongs), "\n";
+
+# ---------------------------------------------------------------- BSB tables
+sub clean_html {
+  my $s = shift // '';
+  $s =~ s/\|/"/g;
+  $s =~ s/<br \/>/ /g;
+  $s =~ s/<[^>]+>//g;
+  $s =~ s/&#(\d+);/chr($1)/ge;
+  $s =~ s/&nbsp;/ /g; $s =~ s/&amp;/&/g; $s =~ s/&quot;/"/g;
+  $s =~ s/\s+/ /g; $s =~ s/^ | $//g;
+  return $s;
+}
+sub fn_html {    # footnotes keep <i>
+  my $s = shift // '';
+  $s =~ s/&#(\d+);/chr($1)/ge;
+  $s =~ s/<(?!\/?i>)[^>]+>//g;
+  $s =~ s/\s+/ /g; $s =~ s/^ | $//g;
+  return $s;
+}
+
+my (%verse, @vorder);    # verse id => { book, ch, v, rows => [] }
+my %morph_desc;
+{
+  open my $fh, '<:utf8', "$SRC/bsb_tables.tsv" or die $!;
+  my $hdr = <$fh>;
+  my %vref;     # col4 verse sort id => "Book c:v"
+  while (my $l = <$fh>) {
+    $l =~ s/\r?\n$//;
+    my @f = split /\t/, $l, -1;
+    next unless $f[4] eq 'Greek';
+    my $vid = $f[3];
+    if ($f[12] ne '') {
+      my ($bk, $c, $v) = $f[12] =~ /^(.+) (\d+):(\d+)$/ or die "bad ref $f[12]";
+      my $code = $BSBNAME{$bk} or die "unknown book $bk";
+      $vref{$vid} = 1;
+      $verse{$vid} = { book => $code, ch => $c + 0, v => $v + 0, rows => [] };
+      push @vorder, $vid;
+    }
+    next if $f[5] eq '';
+    my $V = $verse{$vid} or die "row before verse header: $l";
+    $morph_desc{ $f[8] } = $f[9] if $f[8] ne '';
+    push @{ $V->{rows} }, {
+      gsort => $f[1] + 0, word => $f[5], marked => $f[6], translit => $f[7], morph => $f[8],
+      strong => $f[11], hdg => clean_html($f[13]), xref => clean_html($f[14]), par => $f[15],
+      begq => $f[17], eng => $f[18], pnc => $f[19], endq => $f[20], fn => fn_html($f[21]), endt => $f[22],
+    };
+  }
+}
+print STDERR "BSB NT verses: ", scalar(@vorder), "\n";
+
+# ---------------------------------------------------------------- Greek tokens / English segments
+# Greek variant-marker spans: track open brackets across tokens (Greek order) within a book.
+my %MARKERS = ('{' => 'TR', '}' => 'TR', '⧼' => 'RP', '⧽' => 'RP', '(' => 'WH', ')' => 'WH',
+               '〈' => 'NE', '〉' => 'NE', '[' => 'NA', ']' => 'NA', '‹' => 'SBL', '›' => 'SBL');
+my %book_verses;    # code => [ verse ids ]
+push @{ $book_verses{ $verse{$_}{book} } }, $_ for @vorder;
+
+my %open;           # marker => 1 (state carries across verses within a book)
+my $red = 0;
+my %VD;             # vid => processed data
+my $cur_book = '';
+for my $vid (@vorder) {
+  my $V = $verse{$vid};
+  if ($V->{book} ne $cur_book) { %open = (); $red = 0; $cur_book = $V->{book}; }
+  my @rows = @{ $V->{rows} };
+  # Greek order
+  my @gidx = sort { $rows[$a]{gsort} <=> $rows[$b]{gsort} } 0 .. $#rows;
+  my %row2g; $row2g{ $gidx[$_] } = $_ for 0 .. $#gidx;
+  my @G;
+  for my $gi (0 .. $#gidx) {
+    my $r = $rows[ $gidx[$gi] ];
+    my $m = $r->{marked};
+    my %here;
+    # opening markers on this token
+    my $t = $m;
+    if ($t =~ s/^\[\[//) { $open{ECM} = 1; }
+    while ($t =~ s/^([\{⧼\(〈\[‹])//) { $open{ $MARKERS{$1} } = 1; }
+    %here = %open;
+    if ($t =~ s/\]\]$//) { delete $open{ECM}; $here{ECM} = 1; }
+    while ($t =~ s/([\}⧽\)〉\]›])$//) { $here{ $MARKERS{$1} } = 1; delete $open{ $MARKERS{$1} }; }
+    my $eng = $r->{eng}; $eng =~ s/^\s+|\s+$//g;
+    push @G, [ $r->{word}, ($r->{strong} eq '' ? '' : $r->{strong} + 0), $r->{morph}, $r->{translit}, $eng,
+               join(',', sort keys %here) ];
+  }
+  # English segments in BSB order
+  my @E;
+  my ($hdg, $xref) = ('', '');
+  for my $ri (0 .. $#rows) {
+    my $r = $rows[$ri];
+    $hdg = $r->{hdg} if $r->{hdg} ne '' && $hdg eq '';
+    $xref = $r->{xref} if $r->{xref} ne '' && $xref eq '';
+    my $par = '';
+    if ($r->{par} ne '') {
+      my $p = $r->{par};
+      $red = 1 if $p =~ /red/;
+      $red = 0 if $p =~ /<p / && $p !~ /red/;
+      if    ($p =~ /indent2|indentred2/) { $par = 'i2'; }
+      elsif ($p =~ /indent1stline|tab1stline|list1stline/) { $par = 'p'; }
+      elsif ($p =~ /indent1|indentred1|list1/) { $par = 'i1'; }
+      elsif ($p =~ /<p /) { $par = 'p'; }
+      elsif ($p =~ /<br/) { $par = 'br'; }
+    }
+    my $txt = $r->{eng}; $txt =~ s/^\s+|\s+$//g;
+    my $post = $r->{pnc} . $r->{endq};
+    my $endt = $r->{endt};
+    my $red_after = $red;
+    if ($endt =~ /<\/span>/) { $red_after = 0; }
+    $endt =~ s/<[^>]+>//g;
+    $post .= $endt;
+    $post =~ s/\s+$//;
+    my $seg = { g => $row2g{$ri}, t => $txt };
+    $seg->{pre} = $r->{begq} if $r->{begq} ne '';
+    $seg->{post} = $post if $post ne '';
+    $seg->{par} = $par if $par ne '';
+    $seg->{red} = 1 if $red;
+    $seg->{fn} = $r->{fn} if $r->{fn} ne '';
+    $red = $red_after;
+    push @E, $seg;
+  }
+  $VD{$vid} = { G => \@G, E => \@E, hdg => $hdg, xref => $xref };
+}
+
+# ---------------------------------------------------------------- Vulgate
+my %vulg;    # "MAT 1 1" => text
+{
+  open my $fh, '<:utf8', "$SRC/vuc/latVUC_vpl.txt" or die $!;
+  while (my $l = <$fh>) {
+    $l =~ s/\r?\n$//;
+    my ($b, $c, $v, $t) = $l =~ /^(\S+) (\d+):(\d+) (.*)$/ or next;
+    my $code = $VULG{$b} or next;
+    $vulg{"$code $c $v"} = $t;
+  }
+}
+# assign Latin to BSB verses; Vulgate-only verses are appended to the preceding verse
+my %bsbkey = map { ("$verse{$_}{book} $verse{$_}{ch} $verse{$_}{v}" => $_) } @vorder;
+my %latin_of;   # vid => [ [vnum_label_or_undef, text] ]
+my ($nomatch, $extra) = (0, 0);
+for my $vid (@vorder) {
+  my $k = "$verse{$vid}{book} $verse{$vid}{ch} $verse{$vid}{v}";
+  if (exists $vulg{$k}) { push @{ $latin_of{$vid} }, [undef, $vulg{$k}]; } else { $nomatch++; }
+}
+for my $k (sort keys %vulg) {
+  next if $bsbkey{$k};
+  my ($b, $c, $v) = split ' ', $k;
+  my $pv = $v - 1;
+  $pv-- while $pv > 0 && !$bsbkey{"$b $c $pv"};
+  my $target = $bsbkey{"$b $c $pv"};
+  if ($target) { push @{ $latin_of{$target} }, [$v, $vulg{$k}]; $extra++; }
+  else { print STDERR "unplaced Vulgate verse $k\n"; }
+}
+print STDERR "BSB verses without Vulgate verse: $nomatch; Vulgate-only verses merged: $extra\n";
+
+# ---------------------------------------------------------------- Latin morphology
+print STDERR "Loading Whitaker's WORDS data...\n";
+my $LM = LatinMorph->new($SRC);
+my (%form_id, @forms);    # normalized form -> id
+my %LT;                   # vid => [ items ]  item: string (punct) or [surface, formId]
+for my $vid (@vorder) {
+  my @items;
+  for my $part (@{ $latin_of{$vid} // [] }) {
+    my ($label, $text) = @$part;
+    push @items, " ⁽$label⁾ " if defined $label;
+    while ($text =~ /(\p{L}+)|([^\p{L}]+)/g) {
+      if (defined $1) {
+        my $w = $1;
+        my $nf = LatinMorph::norm($w);
+        my $id = $form_id{$nf};
+        if (!defined $id) { $id = $form_id{$nf} = scalar @forms; push @forms, { nf => $nf, sample => $w }; }
+        push @items, [$w, $id];
+      } else { push @items, $2; }
+    }
+  }
+  $LT{$vid} = \@items;
+}
+print STDERR "Unique Latin forms: ", scalar(@forms), "\n";
+for my $f (@forms) {
+  my $sample = $f->{sample};
+  my $a = $LM->analyze($sample);
+  $f->{tack} = $a->{tackon};
+  $f->{cands} = [ @{ $a->{entries} }[0 .. ($#{ $a->{entries} } < 5 ? $#{ $a->{entries} } : 5)] ];
+}
+my $unk = grep { !@{ $_->{cands} } } @forms;
+print STDERR "Latin forms without analysis: $unk\n";
+
+# ---------------------------------------------------------------- Alignment (IBM Model 1, both directions)
+sub lat_key { my $f = $forms[ $_[0] ]; return @{ $f->{cands} } ? 'E' . $f->{cands}[0]{id} : 'F' . $f->{nf}; }
+sub grk_key { my $g = $_[0]; return $g->[1] ne '' ? 'S' . $g->[1] : 'W' . $g->[0]; }
+
+sub model1 {
+  my ($pairs, $src_i, $tgt_i, $iters) = @_;   # t(tgt|src) ; src includes NULL
+  my %t;
+  my %tgtvocab;
+  for my $p (@$pairs) { $tgtvocab{$_} = 1 for @{ $p->[$tgt_i] }; }
+  my $init = 1 / scalar(keys %tgtvocab);
+  for my $it (1 .. $iters) {
+    my (%count, %total);
+    for my $p (@$pairs) {
+      my @s = ('NULL', @{ $p->[$src_i] });
+      for my $tw (@{ $p->[$tgt_i] }) {
+        my $z = 0;
+        my @v = map { $t{$_}{$tw} // $init } @s;
+        $z += $_ for @v;
+        for my $k (0 .. $#s) {
+          my $c = $v[$k] / $z;
+          $count{ $s[$k] }{$tw} += $c;
+          $total{ $s[$k] } += $c;
+        }
+      }
+    }
+    %t = ();
+    for my $s (keys %count) {
+      my $tot = $total{$s};
+      while (my ($tw, $c) = each %{ $count{$s} }) {
+        my $v = $c / $tot;
+        $t{$s}{$tw} = $v if $v > 1e-4;
+      }
+    }
+    print STDERR "  model1 iteration $it\n";
+  }
+  return \%t;
+}
+
+# Align two token-key sequences per verse.  Returns (a2b, b2a):
+#   a2b: for each A token the index of its B token (or -1)
+#   b2a: for each B token the list of A tokens aligned to it
+sub align_pairs {
+  my ($pairs, $label, $thresh) = @_;
+  print STDERR "Aligning $label...\n";
+  my $t_ab = model1($pairs, 1, 0, 6);   # t(A | B)
+  my $t_ba = model1($pairs, 0, 1, 6);   # t(B | A)
+  my (%A2B, %B2A);
+  my ($ok, $tot) = (0, 0);
+  for my $p (@$pairs) {
+    my ($A, $B, $vid) = @$p;
+    my $na = @$A; my $nb = @$B;
+    my @S;
+    for my $j (0 .. $na - 1) {
+      for my $i (0 .. $nb - 1) {
+        my $x = $t_ab->{ $B->[$i] }{ $A->[$j] } // 0;
+        my $y = $t_ba->{ $A->[$j] }{ $B->[$i] } // 0;
+        my $d = abs(($j + 0.5) / $na - ($i + 0.5) / $nb);
+        $S[$j][$i] = sqrt($x * $y) * (1 - 0.8 * $d) + 0.000001 * (1 - $d);
+      }
+    }
+    my @a2b = (-1) x $na;
+    my @b2a = map { [] } 1 .. $nb;
+    for my $j (0 .. $na - 1) {
+      my ($bi, $bs) = (-1, 0);
+      for my $i (0 .. $nb - 1) { ($bi, $bs) = ($i, $S[$j][$i]) if $S[$j][$i] > $bs; }
+      $tot++;
+      if ($bs >= $thresh) { $a2b[$j] = $bi; $ok++; }
+    }
+    for my $i (0 .. $nb - 1) {
+      my ($bj, $bs) = (-1, 0);
+      for my $j (0 .. $na - 1) { ($bj, $bs) = ($j, $S[$j][$i]) if $S[$j][$i] > $bs; }
+      my %set;
+      $set{$_} = 1 for grep { $a2b[$_] == $i } 0 .. $na - 1;
+      $set{$bj} = 1 if $bs >= $thresh && $bj >= 0 && $a2b[$bj] == -1;
+      $b2a[$i] = [ sort { $a <=> $b } keys %set ];
+    }
+    $A2B{$vid} = \@a2b;
+    $B2A{$vid} = \@b2a;
+  }
+  printf STDERR "  %s: %d / %d tokens aligned (%.1f%%)\n", $label, $ok, $tot, 100 * $ok / ($tot || 1);
+  return (\%A2B, \%B2A);
+}
+
+my @pairs;    # [ [lat keys], [grk keys], vid ]
+for my $vid (@vorder) {
+  my @l = map { lat_key($_->[1]) } grep { ref } @{ $LT{$vid} };
+  my @g = map { grk_key($_) } @{ $VD{$vid}{G} };
+  push @pairs, [\@l, \@g, $vid] if @l && @g;
+}
+my ($LAT_ALIGN, $GRK_ALIGN) = align_pairs(\@pairs, 'Latin <-> Greek', 0.04);
+my %LAT_ALIGN = %$LAT_ALIGN; my %GRK_ALIGN = %$GRK_ALIGN;
+
+# ---------------------------------------------------------------- Douay-Rheims (Challoner), aligned to the Vulgate
+my %dra;
+{
+  open my $fh, '<:utf8', "$SRC/dra/engDRA_vpl.txt" or die $!;
+  while (my $l = <$fh>) {
+    $l =~ s/\r?\n$//;
+    my ($b, $c, $v, $t) = $l =~ /^(\S+) (\d+):(\d+) (.*)$/ or next;
+    my $code = $VULG{$b} or next;
+    $dra{"$code $c $v"} = $t;
+  }
+}
+my %DT;   # vid => [ items ]  item: string or [surface]
+for my $vid (@vorder) {
+  my $k = "$verse{$vid}{book} $verse{$vid}{ch} $verse{$vid}{v}";
+  my @parts = exists $dra{$k} ? ([undef, $dra{$k}]) : ();
+  # Vulgate-only verses were merged into this verse; do the same for the Douay-Rheims
+  for my $lp (@{ $latin_of{$vid} // [] }) {
+    next unless defined $lp->[0];
+    my $k2 = "$verse{$vid}{book} $verse{$vid}{ch} $lp->[0]";
+    push @parts, [$lp->[0], $dra{$k2}] if exists $dra{$k2};
+  }
+  my @items;
+  for my $part (@parts) {
+    my ($label, $text) = @$part;
+    push @items, " ⁽$label⁾ " if defined $label;
+    while ($text =~ /([\p{L}][\p{L}’']*)|([^\p{L}]+)/g) {
+      if (defined $1) { push @items, [$1]; } else { push @items, $2; }
+    }
+  }
+  $DT{$vid} = \@items;
+}
+sub eng_key { my $w = lc $_[0]; $w =~ s/['’]s$//; $w =~ s/(eth|est)$// if length($w) > 5; return $w; }
+my @dpairs;   # [ [english keys], [latin keys], vid ]
+for my $vid (@vorder) {
+  my @e = map { eng_key($_->[0]) } grep { ref } @{ $DT{$vid} };
+  my @l = map { lat_key($_->[1]) } grep { ref } @{ $LT{$vid} };
+  push @dpairs, [\@e, \@l, $vid] if @e && @l;
+}
+my ($DRA2LAT, $LAT2DRA) = align_pairs(\@dpairs, 'Douay-Rheims <-> Latin', 0.03);
+
+# ---------------------------------------------------------------- Latin sense choice using the aligned Greek gloss
+my %STOP = map { $_ => 1 } qw(the a an of to and in on at by for with from is are be was were he she it they them his her its their this that who which what as or not no);
+sub words_of { my %w; for (split /[^a-z]+/, lc($_[0] // '')) { next if length($_) < 2 || $STOP{$_}; my $x = $_; $x =~ s/(ing|ed|es|s)$// if length($x) > 4; $w{$x} = 1; } return \%w; }
+# Dictionary-based fallback: rare words defeat the statistical model, so link a still-unaligned
+# Latin word to a Greek word in the same verse whose English gloss / Strong's definition shares
+# vocabulary with the Latin dictionary meaning (e.g. gratia "grace" <-> κεχαριτωμένη "to grace").
+my $fallback = 0;
+my %gdef_cache;
+my %glosswords_cache;
+for my $p (@pairs) {
+  my $vid = $p->[2];
+  my $l2g = $LAT_ALIGN{$vid}; my $g2l = $GRK_ALIGN{$vid};
+  my @lw = grep { ref } @{ $LT{$vid} };
+  my $G = $VD{$vid}{G};
+  my %gused; $gused{$_} = 1 for grep { $_ >= 0 } @$l2g;
+  for my $j (0 .. $#lw) {
+    next if $l2g->[$j] >= 0;
+    my $f = $forms[ $lw[$j][1] ];
+    next unless @{ $f->{cands} };
+    my %mw;
+    my @cc = @{ $f->{cands} }; splice(@cc, 3) if @cc > 3;
+    for my $c (@cc) { my $w = $glosswords_cache{ $c->{id} } //= words_of($LM->entry($c->{id})->{mean}); $mw{$_} = 1 for keys %$w; }
+    my ($bi, $bs) = (-1, 0);
+    for my $i (0 .. $#$G) {
+      my $g = $G->[$i];
+      next if $g->[1] eq '3588';
+      my $sk = "G$g->[1]";
+      my $gw = $gdef_cache{"$sk|$g->[4]"} //= words_of(join ' ', $g->[4], ($strongs->{$sk} ? ($strongs->{$sk}{kjv_def} // '', $strongs->{$sk}{strongs_def} // '') : ()));
+      my $ov = grep { $mw{$_} } keys %$gw;
+      next unless $ov;
+      my $d = abs(($j + 0.5) / @lw - ($i + 0.5) / @$G);
+      next if $d > 0.3;
+      my $s = $ov + ($gused{$i} ? 0 : 0.5) - 3 * $d;
+      ($bi, $bs) = ($i, $s) if $s > $bs;
+    }
+    if ($bi >= 0 && $bs >= 0.8) {
+      $l2g->[$j] = $bi;
+      $g2l->[$bi] = [ sort { $a <=> $b } (@{ $g2l->[$bi] }, $j) ];
+      $gused{$bi} = 1;
+      $fallback++;
+    }
+  }
+}
+print STDERR "Dictionary fallback links added: $fallback\n";
+
+my %token_choice;   # vid => [ chosen cand index per Latin word ]
+for my $vid (@vorder) {
+  my @words = grep { ref } @{ $LT{$vid} };
+  my $l2g = $LAT_ALIGN{$vid} // [];
+  my @choice;
+  for my $j (0 .. $#words) {
+    my $f = $forms[ $words[$j][1] ];
+    my $cands = $f->{cands};
+    if (@$cands < 2) { push @choice, 0; next; }
+    my @txt;
+    if (defined $l2g->[$j] && $l2g->[$j] >= 0) {
+      my $g = $VD{$vid}{G}[ $l2g->[$j] ];
+      my $sk = $g->[1] ne "" ? "G$g->[1]" : "";
+      push @txt, $g->[4], ($strongs->{$sk} ? ($strongs->{$sk}{kjv_def} // "", $strongs->{$sk}{strongs_def} // "") : ());
+    }
+    my @dw = grep { ref } @{ $DT{$vid} };
+    push @txt, map { $dw[$_][0], $dw[$_][0] } @{ $LAT2DRA->{$vid}[$j] // [] };
+    if (!@txt) { push @choice, 0; next; }
+    my $gw = words_of(join " ", @txt);
+    my ($best, $bs) = (0, -1e9);
+    for my $ci (0 .. $#$cands) {
+      my $e = $LM->entry($cands->[$ci]{id});
+      my $mw = $glosswords_cache{ $cands->[$ci]{id} } //= words_of($e->{mean});
+      my $ov = grep { $mw->{$_} } keys %$gw;
+      my $s = $cands->[$ci]{score} + 3 * $ov;
+      ($best, $bs) = ($ci, $s) if $s > $bs;
+    }
+    push @choice, $best;
+  }
+  $token_choice{$vid} = \@choice;
+}
+
+# ---------------------------------------------------------------- Output: Latin lexicon
+my (%entry_out, @entry_list);
+sub entry_ix {
+  my $id = shift;
+  return $entry_out{$id} if exists $entry_out{$id};
+  my $e = $LM->entry($id);
+  my $mean = $e->{mean}; $mean =~ s/;\s*$//;
+  push @entry_list, [ $LM->citation($id), $LM->posname($id), $mean ];
+  return $entry_out{$id} = $#entry_list;
+}
+my @forms_out = map { [ $_->{tack} // '', [ map { [ entry_ix($_->{id}), @{ $_->{parses} } ] } @{ $_->{cands} } ] ] } @forms;
+
+# ---------------------------------------------------------------- Output: per book + concordance
+my %conc_g;   # strong => [verse numbers]
+my %conc_l;   # entry ix => [verse numbers]
+my @verse_index;   # global verse number => "BOOK.c.v"
+my %used_strong;
+my @book_meta;
+for my $b (@BOOKS) {
+  my ($code, $eng, undef, undef, $lat, $grk) = @$b;
+  my @chapters;
+  for my $vid (@{ $book_verses{$code} }) {
+    my $V = $verse{$vid};
+    my $D = $VD{$vid};
+    my $gn = scalar @verse_index;
+    push @verse_index, "$code.$V->{ch}.$V->{v}";
+    my @L = @{ $LT{$vid} };
+    my $l2g = $LAT_ALIGN{$vid} // [];
+    my $ch = $token_choice{$vid} // [];
+    my $j = 0;
+    my @Lout;
+    my %seen_e;
+    for my $it (@L) {
+      if (!ref $it) { push @Lout, $it; next; }
+      my $c = $ch->[$j] // 0;
+      my $f = $forms_out[ $it->[1] ];
+      if (@{ $f->[1] }) { my $eix = $f->[1][$c][0]; push @{ $conc_l{$eix} }, $gn unless $seen_e{$eix}++; }
+      push @Lout, [ $it->[0], $it->[1], $l2g->[$j] // -1, $c, $LAT2DRA->{$vid}[$j] // [] ];
+      $j++;
+    }
+    my %seen_s;
+    for my $g (@{ $D->{G} }) {
+      next if $g->[1] eq '';
+      $used_strong{ $g->[1] } = 1;
+      push @{ $conc_g{ $g->[1] } }, $gn unless $seen_s{ $g->[1] }++;
+    }
+    my @G = map { my @x = @$_; pop @x if $x[5] eq ''; \@x } @{ $D->{G} };
+    my $da = $DRA2LAT->{$vid} // [];
+    my $dj = 0;
+    my @Dout = map { ref $_ ? [ $_->[0], (lc($_->[0]) =~ /^(the|a|an)$/ ? ($dj++, -1)[1] : $da->[$dj++] // -1) ] : $_ } @{ $DT{$vid} };
+    my $out = { v => $V->{v}, n => $gn, g => \@G, ga => $GRK_ALIGN{$vid} // [], e => $D->{E}, l => \@Lout, d => \@Dout };
+    $out->{h} = $D->{hdg} if $D->{hdg} ne '';
+    $out->{x} = $D->{xref} if $D->{xref} ne '';
+    push @{ $chapters[ $V->{ch} - 1 ] }, $out;
+  }
+  my $data = { code => $code, name => $eng, dra => $DRA_TITLE{$code},latin => $lat, greek => $grk, chapters => \@chapters };
+  open my $fh, '>:raw', "$OUT/book_$code.js" or die $!;
+  print $fh "NTDATA.addBook(", $json->encode($data), ");\n";
+  close $fh;
+  push @book_meta, [ $code, $eng, $lat, $grk, $DRA_TITLE{$code},[ map { scalar @$_ } @chapters ] ];
+  print STDERR "wrote $code (", scalar(@chapters), " chapters)\n";
+}
+
+# Greek lexicon
+my %glex;
+for my $s (keys %used_strong) {
+  my $e = $strongs->{"G$s"};
+  my $r = $e ? [ $e->{lemma} // '', $e->{translit} // '', ($e->{strongs_def} // '') =~ s/^\s+//r, $e->{kjv_def} // '', $e->{derivation} // '' ] : [ '', '', '', '', '' ];
+  $r->[2] =~ s/\s+$//;
+  $glex{$s} = $r;
+}
+# English glosses per Strong's (frequency-ranked, from the BSB interlinear) for the lexicon card
+my %gloss_freq;
+for my $vid (@vorder) {
+  for my $g (@{ $VD{$vid}{G} }) {
+    next if $g->[1] eq '';
+    my $t = $g->[4]; $t =~ s/[\[\]]//g; $t =~ s/^\s+|\s+$//g;
+    next if $t eq '' || $t eq '-' || $t =~ /^\.\s*\.\s*\./;
+    $gloss_freq{ $g->[1] }{ lc $t }++;
+  }
+}
+for my $s (keys %glex) {
+  my $h = $gloss_freq{$s} // {};
+  my @top = (sort { $h->{$b} <=> $h->{$a} || $a cmp $b } keys %$h)[0 .. 7];
+  push @{ $glex{$s} }, join('; ', map { "$_ ($h->{$_})" } grep { defined } @top);
+}
+sub enc_list { my $last = 0; return join ',', map { my $d = $_ - $last; $last = $_; $d } @{ $_[0] }; }   # delta-encoded
+my %cg = map { $_ => enc_list($conc_g{$_}) } keys %conc_g;
+my %cl = map { $_ => enc_list($conc_l{$_}) } keys %conc_l;
+
+open my $fh, '>:raw', "$OUT/lexicon.js" or die $!;
+print $fh "NTDATA.setLexicon(", $json->encode({
+  books => \@book_meta, verses => \@verse_index, greek => \%glex, morph => \%morph_desc,
+  latinEntries => \@entry_list, latinForms => \@forms_out, concGreek => \%cg, concLatin => \%cl,
+}), ");\n";
+close $fh;
+print STDERR "done.\n";
