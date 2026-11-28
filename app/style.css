@@ -290,7 +290,9 @@ table.para .nf { color: var(--line); }
 @media (max-width: 900px) {
   #topbar { gap: 6px 8px; padding: 6px 10px; }
   .brand-text { display: none; }
-  .tools { margin-left: 0; }
+  .tools { margin-left: 0; flex-wrap: wrap; }
+  .tools .long { display: none; }
+  html, body { overflow-x: hidden; max-width: 100vw; }
   #locHint { display: none; }
   #content { padding: 10px 16px 140px; }
   #panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 58vh; border-left: none; border-top: 1px solid var(--line); box-shadow: var(--shadow); z-index: 10; border-radius: 14px 14px 0 0; }
