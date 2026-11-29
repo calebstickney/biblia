@@ -32,6 +32,9 @@ require "$FindBin::Bin/latin_morph.pm";
 
 binmode STDOUT, ':utf8';
 binmode STDERR, ':utf8';
+# The BSB tables write "vvv" for a word left untranslated; treat it like "-" (shown as an en dash, left out of renderings).
+sub bsb_eng { my ($e) = @_; return $e unless defined $e && $e =~ /\bvvv\b/; $e =~ s/\s*\bvvv\b//; $e =~ /\S/ ? $e : q(-) }
+
 my ($SRC, $OUT) = @ARGV;
 die "usage: build_ot.pl <source-dir> <output-dir>\n" unless $SRC && $OUT;
 my $json = JSON::PP->new->utf8->canonical;
@@ -175,7 +178,7 @@ my %morph_desc;
     push @{ $hv{$cur}{rows} }, {
       hsort => $f[0] + 0, word => $f[5], translit => $f[7], morph => $f[8], strong => $st // '', aram => ($f[4] eq 'Aramaic' ? 1 : 0),
       hdg => clean_html($f[13]), xref => clean_html($f[14]), par => $f[15],
-      begq => $f[17], eng => $f[18], pnc => $f[19], endq => $f[20], fn => fn_html($f[21]), endt => $f[22],
+      begq => $f[17], eng => bsb_eng($f[18]), pnc => $f[19], endq => $f[20], fn => fn_html($f[21]), endt => $f[22],
     };
   }
 }
@@ -450,6 +453,10 @@ for my $bk (@BOOKS) {
   # Greek. In Tobit, Judith, Maccabees, Wisdom and Baruch the Greek runs in the Vulgate's order, so no long jumps there
   # (they only let a verse grab a look-alike from another chapter, e.g. Tobit 3:1's weeping put at Vulgate 2:15).
   my %INORDER = map { $_ => 1 } qw(TOB JDT 1MA 2MA WIS BAR);
+  # Sara's prayer (Tobit 3) runs two verses later in the Vulgate; Greek 11:14 (Tobit blesses God on seeing again) had been
+  # pulled into chapter 3
+  my %GREEK_FIX = (TOB => { '3 11' => [], '3 13' => ['3 11'], '3 14' => ['3 12'], '3 15' => ['3 13'], '3 16' => ['3 14'],
+    '3 17' => ['3 15'], '3 23' => [], '11 17' => ['11 14'] });
   my @grefs;
   for my $s (@{ $bk->[5] }) {
     my ($g, $c1, $c2) = @$s;
@@ -473,6 +480,17 @@ for my $bk (@BOOKS) {
       $own{$c} = $to; $moved++;
     }
     print STDERR "  $code Greek: $moved verses put back in order\n" if $moved;
+  }
+  if (my $fix = $GREEK_FIX{$code}) {
+    # checked by hand where the Vulgate and the Greek tell the story differently (Douay verse => Greek verses)
+    my %vk = map { (split / /, $vids[$_], 2)[1] => $_ } 0 .. $#vids;
+    my %gi = map { (split / /, $grefs[$_], 2)[1] => $_ } 0 .. $#grefs;
+    for my $dv (sort keys %$fix) {
+      my $k = $vk{$dv} // die "GREEK_FIX: no Douay verse $code $dv";
+      my @c = map { $gi{$_} // die "GREEK_FIX: no Greek verse $code $_" } @{ $fix->{$dv} };
+      for my $x (@$as) { my %drop = map { $_ => 1 } @c; @$x = grep { !$drop{$_} } @$x; }
+      $as->[$k] = [@c]; $ip->[$k] = 0;
+    }
   }
   for my $k (0 .. $#vids) { $VB{ $vids[$k] }{grc} = [ map { $grefs[$_] } @{ $as->[$k] } ]; $VB{ $vids[$k] }{gp} = 1 if $ip->[$k]; }
 }

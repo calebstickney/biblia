@@ -1,7 +1,7 @@
 {
   "name": "Biblia — Catholic Bible Study",
   "short_name": "Biblia",
-  "description": "The Old and New Testaments in Douay-Rheims English, Vulgate Latin, Hebrew and Greek, linked word by word, for Catholic study.",
+  "description": "The whole Bible in Douay-Rheims English, Vulgate Latin, Hebrew and Greek, with the Berean Standard Bible, linked word by word for Catholic study.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,6 +10,6 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

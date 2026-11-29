@@ -360,18 +360,18 @@
     let h = text !== S.text ? `<div class="none text-na">${esc(navName(book))} is not in the ${S.text === 'heb' ? 'Hebrew Bible' : 'Berean Standard Bible'}; it has come down in Greek (and Latin). Showing the Douay-Rheims.</div>` : '';
     if (c === 1) {
       const bt = bookTitle(book.code, text);
-      h += `<div class="book-head"><div class="title ${bt.cls}">${esc(bt.t)}</div><div class="sub">${esc(bt.sub)}</div><div class="rule">✠ ✠ ✠</div></div>`;
+      h += `<div class="book-head"><div class="title ${bt.cls}" role="heading" aria-level="1">${esc(bt.t)}</div><div class="sub">${esc(bt.sub)}</div><div class="rule">✠ ✠ ✠</div></div>`;
       h += bookIntro(book.code);
     }
     const [lbl, num] = chapLabel(text, c);
-    h += `<div class="chap-head${text === 'heb' ? ' heb' : ''}"><span class="lbl">${lbl}</span><span class="num">${num}</span></div>`;
+    h += `<div class="chap-head${text === 'heb' ? ' heb' : ''}" role="heading" aria-level="2"><span class="lbl">${lbl}</span><span class="num">${num}</span></div>`;
     h += chapNumNote(book.code, c, chapter, [text]);
     h += chapSummary(book.code, c, chapter);
     h += `<div class="text ${TEXTS[text].cls}"${text === 'heb' ? ' dir="rtl" lang="he"' : ''}>`;
     let open = false, pcls = '';
     const openP = cls => { if (open) h += '</p>'; h += `<p class="${cls || ''}">`; open = true; pcls = cls; };
     chapter.forEach((V, vi) => {
-      if (V.h && S.headings) { if (open) { h += '</p>'; open = false; } h += `<div class="section-h">${esc(V.h)}</div>`; if (V.x) h += `<div class="xref">${xrefHTML(V.x)}</div>`; }
+      if (V.h && S.headings) { if (open) { h += '</p>'; open = false; } h += `<div class="section-h" role="heading" aria-level="3">${esc(V.h)}</div>`; if (V.x) h += `<div class="xref">${xrefHTML(V.x)}</div>`; }
       const first = V.e[0] || {};
       const vnum = `<sup class="vn" data-vn="${V.n}" title="${refOf(V.n)}">${V.v}</sup>`;
       if (text === 'bsb') {
@@ -411,7 +411,7 @@
     h += `<tr class="chaprow"><td></td>${cols.map(t => { const [l, nm] = chapLabel(t, c); return `<td><div class="chap-head${t === 'heb' ? ' heb' : ''}"><span class="lbl">${l}</span><span class="num">${nm}</span></div>${chapNumNote(book.code, c, chapter, [t])}</td>`; }).join('')}</tr>`;
     if (chapSummary(book.code, c, chapter)) h += `<tr class="sumrow"><td></td><td colspan="${cols.length}">${chapSummary(book.code, c, chapter)}</td></tr>`;
     chapter.forEach(V => {
-      if (V.h && S.headings) h += `<tr class="hrow"><td></td><td colspan="${cols.length}"><div class="section-h">${esc(V.h)}</div>${V.x ? `<div class="xref">${xrefHTML(V.x)}</div>` : ''}</td></tr>`;
+      if (V.h && S.headings) h += `<tr class="hrow"><td></td><td colspan="${cols.length}"><div class="section-h" role="heading" aria-level="3">${esc(V.h)}</div>${V.x ? `<div class="xref">${xrefHTML(V.x)}</div>` : ''}</td></tr>`;
       h += `<tr class="verse" id="v${V.n}" data-n="${V.n}"><td><sup class="vn cn" data-vn="${V.n}" title="${refOf(V.n)}">${V.v}</sup>${verseMarks(V)}</td>`;
       for (const t of cols) {
         let body;
@@ -472,6 +472,7 @@
       current = { book: code, c };
       S.book = code; S.chapter = c; saveSettings(); store.set('last' + tmOf(code), [code, c]);
       renderChapter(book, c);
+      keyPrep();
       syncNav();
       observeVerses();
       if (keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = top; $('#reader').style.scrollBehavior = ''; }
@@ -499,6 +500,38 @@
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }
   let navTm = null;
+  // Words: one tab stop for the chapter, then the arrow keys move from word to word; Enter or Space opens the word.
+  // Verse numbers: a tab stop each; Enter opens the verse menu (bookmark, note, copy).
+  function keyPrep() {
+    const ws = $$('#content .w');
+    ws.forEach((w, i) => { w.tabIndex = i ? -1 : 0; w.setAttribute('role', 'button'); });
+    $$('#content .vn').forEach(v => { v.tabIndex = 0; v.setAttribute('role', 'button'); v.setAttribute('aria-label', `Verse ${v.textContent}: bookmark, note or copy`); });
+  }
+  function initKeys() {
+    const content = $('#content');
+    content.addEventListener('keydown', e => {
+      const el = e.target.closest?.('.w, .vn');
+      if (!el) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); e.stopPropagation();
+        const r = el.getBoundingClientRect();
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left, clientY: r.bottom }));
+      } else if (el.classList.contains('w') && /^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
+        e.preventDefault(); e.stopPropagation();
+        const all = $$('#content .w'), i = all.indexOf(el);
+        const rtl = !!el.closest('[dir="rtl"]');
+        const fwd = e.key === 'ArrowDown' || (e.key === 'ArrowRight') !== rtl;
+        const n = all[i + (fwd ? 1 : -1)];
+        if (n) { el.tabIndex = -1; n.tabIndex = 0; n.focus(); }
+      }
+    });
+    content.addEventListener('focusin', e => {
+      if (!e.target.classList?.contains('w')) return;
+      const cur = content.querySelector('.w[tabindex="0"]');
+      if (cur && cur !== e.target) cur.tabIndex = -1;
+      e.target.tabIndex = 0;
+    });
+  }
   function syncNav() {
     const tm = tmOf(current.book);
     if (navTm !== tm) {   // the book list shows one Testament at a time
@@ -514,6 +547,7 @@
     $$('#textTabs .tab').forEach(b => {
       const t = b.dataset.t, avail = hasText(current.book, t);
       b.classList.toggle('on', avail && (S.mode === 'reading' ? t === S.text : S.parallel.includes(t)));
+      b.setAttribute('aria-selected', b.classList.contains('on'));
       b.classList.toggle('par', S.mode === 'parallel');
       b.classList.toggle('na', !avail);
       b.hidden = t === 'heb' && tm === 'NT';
@@ -843,7 +877,7 @@
         <label class="small"><input type="checkbox" id="sw"> whole words</label>
         <button id="sgo">Search</button>
       </div>
-      <div class="small" style="margin-bottom:8px">Searches the ${tm === 'OT' ? 'Old' : 'New'} Testament (switch Testaments with the OT / NT buttons). Hebrew, Greek and Latin searches ignore vowel points, accents and spelling variants (æ/ae, j/i, v/u). ${tm === 'OT'
+      <div class="small" style="margin-bottom:8px">Searches the ${tm === 'OT' ? 'Old' : 'New'} Testament (switch Testaments with OT / NT, in the ☰ menu on phones). Hebrew, Greek and Latin searches ignore vowel points, accents and spelling variants (æ/ae, j/i, v/u). ${tm === 'OT'
         ? 'A Strong’s number (<b>H430</b> Hebrew, <b>G2316</b> Septuagint Greek) or an exact Hebrew or Greek dictionary form (e.g. <b>אֱלֹהִים</b>) lists every occurrence of that word in any form.'
         : 'A Strong’s number (e.g. <b>G26</b>) or an exact Greek lexical form (e.g. <b>ἀγάπη</b>) lists every occurrence of that word in any form.'}</div>
       <div id="sres"></div>`);
@@ -893,6 +927,7 @@
       const m = norm(plain).match(re);
       if (m) res.push([n, plain, m.index + m[1].length, m[2].length]);
     }
+    if (!res.length && tgt.id === 'sres2') { tgt.innerHTML = ''; return; }
     res.sort((a, b) => BOOK_IX[VERSES[a[0]].split('.')[0]] - BOOK_IX[VERSES[b[0]].split('.')[0]] || a[0] - b[0]);
     tgt.innerHTML = `<div class="small" style="margin:6px 0">${res.length >= 1000 ? 'First 1000' : res.length} verse${res.length === 1 ? '' : 's'} found</div>` +
       res.map(([n, p, a, l]) => {
@@ -1000,8 +1035,8 @@
   function openSettings() {
     dialog(`<h2>Settings ${closeBtn}</h2>
       <div class="set-grid">
-        <label>Theme</label><div><select id="setTheme"><option value="auto">Match system</option><option value="light">Light</option><option value="sepia">Sepia</option><option value="dark">Dark</option></select></div>
-        <label>Text size</label><div><input type="range" id="setSize" min="15" max="30" value="${S.size}"> <span id="sizeVal">${S.size}px</span></div>
+        <label for="setTheme">Theme</label><div><select id="setTheme"><option value="auto">Match system</option><option value="light">Light</option><option value="sepia">Sepia</option><option value="dark">Dark</option></select></div>
+        <label for="setSize">Text size</label><div><input type="range" id="setSize" aria-valuetext="${S.size} pixels" min="15" max="30" value="${S.size}"> <span id="sizeVal">${S.size}px</span></div>
         <label>Interlinear glosses</label><div><label><input type="checkbox" id="setInter"${S.interlinear ? ' checked' : ''}> show English under each Hebrew, Greek and Latin word (with Hebrew and Greek parsing codes)</label></div>
         <label>Section headings</label><div><label><input type="checkbox" id="setHead"${S.headings ? ' checked' : ''}> show section headings and cross-references</label></div>
         <label>Words of Christ</label><div><label><input type="checkbox" id="setRed"${S.red ? ' checked' : ''}> in red (BSB New Testament)</label></div>
@@ -1033,7 +1068,7 @@
     $('#setTheme').value = S.theme;
     if ($('#installBtn')) $('#installBtn').onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; openSettings(); };
     $('#setTheme').onchange = e => { S.theme = e.target.value; applySettings(); };
-    $('#setSize').oninput = e => { S.size = +e.target.value; $('#sizeVal').textContent = S.size + 'px'; applySettings(); };
+    $('#setSize').oninput = e => { S.size = +e.target.value; $('#sizeVal').textContent = S.size + 'px'; e.target.setAttribute('aria-valuetext', S.size + ' pixels'); applySettings(); };
     $('#setInter').onchange = e => { S.interlinear = e.target.checked; applySettings(); };
     $('#setHead').onchange = e => { S.headings = e.target.checked; applySettings(); go(current.book, current.c, null, { rerender: true }); };
     $('#setRed').onchange = e => { S.red = e.target.checked; applySettings(); };
@@ -1499,7 +1534,7 @@
   }
 
   // ------------------------------------------------------------------ offline use (installable app)
-  const DATA_CACHE = 'nt-data-3';   // keep in step with sw.js
+  const DATA_CACHE = 'nt-data-4';   // keep in step with sw.js
   // New Testament first (it is smaller), then the Old Testament
   const DATA_FILES = () => ['paradigms', ...NT_BOOKS.map(b => 'book_' + b.code), ...NT_BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c),
     ...(OT_BOOKS.length ? ['lexicon_ot', 'paradigms_ot'] : []), ...OT_BOOKS.map(b => 'book_' + b.code), ...OT_BOOKS.map(b => 'notes_' + b.code)].map(k => 'data/' + k + '.js');
@@ -1573,6 +1608,7 @@
     $$('#menu .tools button, #menu .tools a').forEach(b => b.addEventListener('click', closeMenu));
     document.addEventListener('click', e => { if (!e.target.closest('#menu, #menuBtn')) closeMenu(); }, true);
     initPhoneBar();
+    initKeys();
     $('#panelClose').onclick = closePanel;
     $('#panelExpand').onclick = () => {
       const x = $('#panel').classList.toggle('expanded');
@@ -1625,11 +1661,32 @@
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
     }
   }
+  // #/JHN/3/16; also book names ("#/john/3"), and anything unusable is corrected to a real passage
+  const bookKey = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  let BOOK_BY_KEY = null;
+  function findBook(s) {
+    if (!s) return null;
+    if (BOOK[s.toUpperCase()]) return s.toUpperCase();
+    if (!BOOK_BY_KEY) {
+      BOOK_BY_KEY = {};
+      for (const b of BOOKS) for (const nm of [b.name, navName(b), b.latin]) if (nm) BOOK_BY_KEY[bookKey(nm)] ??= b.code;
+      for (const [nm, code] of Object.entries(XREF_NAMES)) BOOK_BY_KEY[bookKey(nm)] ??= code;
+    }
+    return BOOK_BY_KEY[bookKey(s)] || null;
+  }
   function routeFromHash() {
-    const m = location.hash.match(/^#\/([1-3A-Z]{3})\/(\d+)(?:\/(\d+))?/i);
-    const code = m && m[1].toUpperCase();
-    if (m && BOOK[code]) { go(code, +m[2], m[3] ? +m[3] : null); return true; }
-    return false;
+    let h = location.hash.replace(/^#\/?/, '');
+    try { h = decodeURIComponent(h); } catch (e) { }
+    const [b, c, v] = h.split('/');
+    const code = findBook(b);
+    if (!code) {   // nothing usable: stay where we are and say so in the address bar
+      if (current.book) { history.replaceState(null, '', `#/${current.book}/${current.c}`); return true; }
+      return false;
+    }
+    const ch = Math.max(1, Math.min(BOOK[code].chapters.length, parseInt(c, 10) || 1));
+    const vs = parseInt(v, 10);
+    go(code, ch, vs > 0 && VNUM[`${code}.${ch}.${vs}`] !== undefined ? vs : null);
+    return true;
   }
 
   if (!LEX) { document.querySelector('#loading .status').textContent = 'Could not load data/lexicon.js — keep the “data” folder next to index.html.'; return; }

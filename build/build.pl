@@ -21,6 +21,9 @@ require "$FindBin::Bin/latin_morph.pm";
 
 binmode STDOUT, ':utf8';
 binmode STDERR, ':utf8';
+# The BSB tables write "vvv" for a word left untranslated; treat it like "-" (shown as an en dash, left out of renderings).
+sub bsb_eng { my ($e) = @_; return $e unless defined $e && $e =~ /\bvvv\b/; $e =~ s/\s*\bvvv\b//; $e =~ /\S/ ? $e : q(-) }
+
 my ($SRC, $OUT) = @ARGV;
 die "usage: build.pl <source-dir> <output-dir>\n" unless $SRC && $OUT;
 mkdir $OUT;
@@ -133,7 +136,7 @@ my %morph_desc;
     push @{ $V->{rows} }, {
       gsort => $f[1] + 0, word => $f[5], marked => $f[6], translit => $f[7], morph => $f[8],
       strong => $f[11], hdg => clean_html($f[13]), xref => clean_html($f[14]), par => $f[15],
-      begq => $f[17], eng => $f[18], pnc => $f[19], endq => $f[20], fn => fn_html($f[21]), endt => $f[22],
+      begq => $f[17], eng => bsb_eng($f[18]), pnc => $f[19], endq => $f[20], fn => fn_html($f[21]), endt => $f[22],
     };
   }
 }

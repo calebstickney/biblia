@@ -68,6 +68,7 @@ sub _load_dict {
     my @p = splice @t, 0, $PARAMS_DICT{$pos};
     my @flags = splice @t, 0, 5;       # AGE AREA GEO FREQ SOURCE
     my $mean = join ' ', @t;
+    $mean =~ s/\bin the mist of\b/in the midst of/;   # typo in DICTLINE (the preposition "in")
     if ($mean =~ s/^\|// && @{ $self->{entries} }) {
       my $prev = $self->{entries}[-1];
       if ($prev->{pos} eq $pos && join("|", @{ $prev->{stems} }) eq join("|", map { $_ eq "zzz" ? "" : norm($_) } @st)) { $prev->{mean} .= " " . $mean; next; }

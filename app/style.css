@@ -7,6 +7,7 @@
   --line: #dcd1bd;
   --accent: #8a1c1c;      /* liturgical red */
   --accent-2: #b08a2e;    /* gold */
+  --code: #6f5414;        /* parsing codes: a darker gold that keeps 4.5:1 contrast on the light and sepia papers */
   --hl: #f6e3a1;
   --hl-strong: #efc94c;
   --red-letter: #a3201f;
@@ -24,13 +25,13 @@
 }
 :root[data-theme="dark"] {
   --bg: #17140f; --paper: #1d1a14; --ink: #e8e0d0; --muted: #a39782; --faint: #2c271f; --line: #3a3328;
-  --accent: #e07a6a; --accent-2: #d8b25a; --hl: #5b4a1c; --hl-strong: #87691d; --red-letter: #ef8d7f;
+  --accent: #e07a6a; --accent-2: #d8b25a; --code: #d8b25a; --hl: #5b4a1c; --hl-strong: #87691d; --red-letter: #ef8d7f;
   --panel: #211d17; --chip: #2e281f; --shadow: 0 6px 24px rgba(0,0,0,.5);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --bg: #17140f; --paper: #1d1a14; --ink: #e8e0d0; --muted: #a39782; --faint: #2c271f; --line: #3a3328;
-    --accent: #e07a6a; --accent-2: #d8b25a; --hl: #5b4a1c; --hl-strong: #87691d; --red-letter: #ef8d7f;
+    --accent: #e07a6a; --accent-2: #d8b25a; --code: #d8b25a; --hl: #5b4a1c; --hl-strong: #87691d; --red-letter: #ef8d7f;
     --panel: #211d17; --chip: #2e281f; --shadow: 0 6px 24px rgba(0,0,0,.5);
   }
 }
@@ -120,7 +121,7 @@ sup.fn { color: var(--accent-2); cursor: pointer; font-size: .6em; font-family: 
 body.interlinear .text.grc .w, body.interlinear .text.lat .w { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 .12em .35em; line-height: 1.25; text-align: center; }
 .w .gl { display: none; }
 body.interlinear .text.grc .w .gl, body.interlinear .text.lat .w .gl { display: block; font-family: var(--font-ui); font-size: 11.5px; color: var(--muted); max-width: 9em; white-space: normal; line-height: 1.2; margin-top: 2px; }
-body.interlinear .text.grc .w .mc { display: block; font-family: var(--font-ui); font-size: 9.5px; color: var(--accent-2); }
+body.interlinear .text.grc .w .mc { display: block; font-family: var(--font-ui); font-size: 10.5px; color: var(--code); }
 .w .mc { display: none; }
 body.interlinear .text p { text-align: left; }
 
@@ -340,7 +341,7 @@ table.para .nf { color: var(--line); }
 .ptable td.text.heb { text-align: right; font-size: calc(var(--size) * .98); line-height: 1.8; }
 body.interlinear .text.heb .w { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; margin: 0 .12em .35em; line-height: 1.5; text-align: center; }
 body.interlinear .text.heb .w .gl { display: block; direction: ltr; font-family: var(--font-ui); font-size: 11.5px; color: var(--muted); max-width: 9em; white-space: normal; line-height: 1.2; margin-top: 2px; }
-body.interlinear .text.heb .w .mc { display: block; direction: ltr; font-family: var(--font-ui); font-size: 9.5px; color: var(--accent-2); }
+body.interlinear .text.heb .w .mc { display: block; direction: ltr; font-family: var(--font-ui); font-size: 10.5px; color: var(--code); }
 body.interlinear .text.heb p { text-align: right; }
 .chap-alt { text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--muted); margin: -8px auto 12px; }
 .ptable .chap-alt { margin: 0 0 4px; font-size: 11px; }
@@ -386,4 +387,13 @@ body.interlinear .text.heb p { text-align: right; }
   .full { display: none; }
   .phone-only { display: inline; }
   #menu .tools .long, .menu-txt { display: inline; }
+}
+
+/* keyboard focus on words and verse numbers */
+#content .w:focus-visible, #content .vn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+#content .w:focus:not(:focus-visible), #content .vn:focus:not(:focus-visible) { outline: none; }
+/* phones: verse numbers get a finger-sized tap area without moving the text */
+@media (max-width: 600px) {
+  .vn { position: relative; }
+  .vn::after { content: ''; position: absolute; left: -8px; right: -8px; top: -14px; bottom: -14px; }
 }
