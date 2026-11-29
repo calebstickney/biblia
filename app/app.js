@@ -280,6 +280,43 @@
     $('#panelBody').scrollTop = 0;
   }
 
+  // ---- phone bar: hide on scrolling down, show on scrolling up; swipe left / right for the next / previous chapter
+  const phone = () => matchMedia('(max-width: 600px)').matches;
+  function closeMenu() { document.body.classList.remove('menu-open'); $('#menuBtn')?.setAttribute('aria-expanded', 'false'); }
+  function showBar() { document.body.classList.remove('bar-hidden'); }
+  function initPhoneBar() {
+    const reader = $('#reader'), bar = $('#topbar');
+    const measure = () => document.body.style.setProperty('--barh', bar.offsetHeight + 'px');
+    measure(); addEventListener('resize', measure);
+    let lastY = 0, lastInput = 0;   // only the reader's own scrolling hides the bar, not jumps or layout changes
+    const input = () => { lastInput = Date.now(); };
+    for (const ev of ['touchmove', 'wheel', 'keydown']) (ev === 'keydown' ? document : reader).addEventListener(ev, input, { passive: true });
+    reader.addEventListener('scroll', () => {
+      const y = reader.scrollTop;
+      if (!phone() || document.body.classList.contains('menu-open') || Date.now() < ignoreScrollUntil || Date.now() - lastInput > 1000) { lastY = y; return; }
+      if (y < 40) showBar();
+      else if (y > lastY + 6) { measure(); document.body.classList.add('bar-hidden'); }
+      else if (y < lastY - 6) showBar();
+      lastY = y;
+    }, { passive: true });
+    $('#locbar').addEventListener('click', showBar);
+    let t0 = null;
+    reader.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) { t0 = null; return; }
+      const p = e.touches[0];
+      // not when the touch starts in something that scrolls sideways (parallel columns, tables)
+      for (let el = e.target; el && el !== reader; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) { t0 = null; return; }
+      t0 = { x: p.clientX, y: p.clientY, t: Date.now() };
+    }, { passive: true });
+    reader.addEventListener('touchend', e => {
+      if (!t0 || !phone()) return;
+      const p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y, dt = Date.now() - t0.t;
+      t0 = null;
+      if (dt > 700 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || String(getSelection()).trim()) return;
+      $(dx < 0 ? '#nextBtn' : '#prevBtn').click();
+    }, { passive: true });
+  }
+
   function xrefHTML(x) {
     let h = esc(x);
     return h.replace(XREF_RE, (m, bk, c, v) => {
@@ -289,7 +326,7 @@
   }
   // book names as the BSB cross-references write them
   const XREF_NAMES = Object.assign(Object.fromEntries(BOOKS.map(b => [b.name, b.code])), { 'Psalm': 'PSA', 'Song of Solomon': 'SNG' });
-  const XREF_RE = new RegExp('\\b(' + Object.keys(XREF_NAMES).sort((a, b) => b.length - a.length).map(n => n.replace(/ /g, '\\s')).join('|') + ')\\s(\\d+):(\\d+)', 'g');
+  const XREF_RE = new RegExp('\\b(' + Object.keys(XREF_NAMES).sort((a, b) => b.length - a.length).map(n => n.replace(/ /g, '\\s')).join('|') + ')\\s(\\d+):(\\d+)(?:[–-]\\d+(?::\\d+)?)?', 'g');
 
   // A note under the chapter heading when the Vulgate / Douay-Rheims, Septuagint or Hebrew number the chapter differently
   // (the Psalms above all: Hebrew Psalm 23 is Psalm 22 in the Vulgate and the Septuagint).
@@ -411,14 +448,24 @@
   async function go(code, c, v, opts = {}) {
     if (!BOOK[code]) code = BOOK.GEN ? 'GEN' : 'MAT';
     c = Math.max(1, Math.min(BOOK[code].chapters.length, c || 1));
+    const seq = ++goSeq;
     let book;
+    const slow = setTimeout(() => {
+      if (seq !== goSeq) return;
+      current = { ...current, stale: true };   // the page no longer shows that chapter
+      $('#content').innerHTML = `<div class="none" style="margin:40px auto;text-align:center">Loading ${esc(navName(BOOK[code]))}…</div>`;
+    }, 250);
     try { book = await loadBook(code); }
     catch (e) {
+      if (seq !== goSeq) return;
       $('#content').innerHTML = `<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load ${esc(navName(BOOK[code]))}. You seem to be offline and this book has not been saved on this device yet. Open the app once with a connection and it will save every book for offline reading.</div>`;
       return;
     }
+    finally { clearTimeout(slow); }
+    if (seq !== goSeq) return;   // a later navigation has taken over
     await loadNotes(code);
-    const same = current.book === code && current.c === c;
+    if (seq !== goSeq) return;
+    const same = !current.stale && current.book === code && current.c === c;
     if (!same || opts.rerender) {
       const keepScroll = opts.rerender && same && !v;
       const top = $('#reader').scrollTop;
@@ -431,6 +478,8 @@
       else if (!v) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
       if (selection) reapplyHighlight();
     }
+    pinned = null;
+    ignoreScrollUntil = Date.now() + 400;
     if (v) {
       const n = VNUM[`${code}.${c}.${v}`];
       const el = n !== undefined && document.getElementById('v' + n);
@@ -441,6 +490,7 @@
         rd.scrollTop += er.top - rr.top - Math.max(0, (rd.clientHeight - er.height) / 2);
         rd.style.scrollBehavior = '';
         document.scrollingElement.scrollTop = 0;
+        pinned = { n, top: rd.scrollTop };   // show this verse in the location bar until the reader scrolls away
         el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       }
     }
@@ -487,6 +537,7 @@
     const [cl, cn] = chapLabel(t, +c);
     $('#locText').textContent = t === 'heb' ? `${navName(b)}  ·  ${nm} ${cn}  ·  Chapter ${c}, verse ${v}` : `${nm}  ·  ${cl} ${cn}  ·  ${t === 'grc' ? 'στίχος' : t === 'lat' ? 'versus' : 'Verse'} ${v}`;
   }
+  let goSeq = 0, pinned = null, ignoreScrollUntil = 0;
   function observeVerses() {
     if (observer) observer.disconnect();
     const visible = new Set();
@@ -494,6 +545,8 @@
       for (const e of entries) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); }
       let best = null, bt = Infinity;
       for (const el of visible) { const r = el.getBoundingClientRect(); if (r.bottom > 70 && r.top < bt) { bt = r.top; best = el; } }
+      if (pinned && Math.abs($('#reader').scrollTop - pinned.top) < 60) return;
+      pinned = null;
       if (best) setLoc(+best.dataset.n);
     }, { root: $('#reader'), rootMargin: '-40px 0px -55% 0px' });
     $$('#content [id^="v"][data-n]').forEach(el => observer.observe(el));
@@ -1487,9 +1540,10 @@
   // ------------------------------------------------------------------ wiring
   function init() {
     applySettings();
-    if (!OT_BOOKS.length) $('.testament').hidden = true;
+    if (!OT_BOOKS.length) $$('.testament').forEach(t => t.hidden = true);
     $$('.testament .seg').forEach(b => b.onclick = () => {
       const tm = b.dataset.tm;
+      closeMenu();
       if (tm === tmOf(current.book)) return;
       const last = store.get('last' + tm, null);   // return to where you were reading in that Testament
       if (last && BOOK[last[0]]) go(last[0], last[1]); else go(tm === 'OT' ? 'GEN' : 'MAT', 1);
@@ -1500,8 +1554,8 @@
     $('#prevBtn').onclick = () => { const p = prevChapter(current.book, current.c); if (p) go(p[0], p[1]); };
     $('#nextBtn').onclick = () => { const p = nextChapter(current.book, current.c); if (p) go(p[0], p[1]); };
     $('#textTabs').onclick = e => {
-      const t = e.target.dataset.t; if (!t) return;
-      if (S.mode === 'reading') S.text = t;
+      const t = e.target.closest("[data-t]")?.dataset.t; if (!t) return;
+      if (S.mode === 'reading') { S.text = t; closeMenu(); }
       else { S.parallel = S.parallel.includes(t) ? S.parallel.filter(x => x !== t) : [...S.parallel, t]; if (!S.parallel.length) S.parallel = [t]; }
       saveSettings();
       go(current.book, current.c, null, { rerender: true });
@@ -1514,6 +1568,11 @@
     setMass(); $("#massBtn").addEventListener("click", setMass);
     $('#notesBtn').onclick = openNotes;
     $('#settingsBtn').onclick = openSettings;
+    // phones: ☰ opens the menu (testament, text, view, tools); a tool or a tap elsewhere closes it
+    $('#menuBtn').onclick = e => { e.stopPropagation(); const open = document.body.classList.toggle('menu-open'); $('#menuBtn').setAttribute('aria-expanded', open); if (open) showBar(); };
+    $$('#menu .tools button, #menu .tools a').forEach(b => b.addEventListener('click', closeMenu));
+    document.addEventListener('click', e => { if (!e.target.closest('#menu, #menuBtn')) closeMenu(); }, true);
+    initPhoneBar();
     $('#panelClose').onclick = closePanel;
     $('#panelExpand').onclick = () => {
       const x = $('#panel').classList.toggle('expanded');
@@ -1567,8 +1626,9 @@
     }
   }
   function routeFromHash() {
-    const m = location.hash.match(/^#\/([1-3A-Z]{3})\/(\d+)(?:\/(\d+))?/);
-    if (m && BOOK[m[1]]) { go(m[1], +m[2], m[3] ? +m[3] : null); return true; }
+    const m = location.hash.match(/^#\/([1-3A-Z]{3})\/(\d+)(?:\/(\d+))?/i);
+    const code = m && m[1].toUpperCase();
+    if (m && BOOK[code]) { go(code, +m[2], m[3] ? +m[3] : null); return true; }
     return false;
   }
 

@@ -28,23 +28,31 @@
     <span class="cross">✠</span><span class="brand-text">Biblia</span>
   </div>
   <nav class="nav">
-    <span class="testament" role="group" aria-label="Testament"><button id="otBtn" class="seg" data-tm="OT" title="Old Testament">OT</button><button id="ntBtn" class="seg" data-tm="NT" title="New Testament">NT</button></span>
+    <button id="menuBtn" class="icon" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+    <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button></span>
     <select id="bookSel" aria-label="Book"></select>
     <select id="chapSel" aria-label="Chapter"></select>
-    <button id="prevBtn" class="icon" title="Previous chapter (←)">‹</button>
-    <button id="nextBtn" class="icon" title="Next chapter (→)">›</button>
+    <button id="prevBtn" class="icon" title="Previous chapter (←)" aria-label="Previous chapter">‹</button>
+    <button id="nextBtn" class="icon" title="Next chapter (→)" aria-label="Next chapter">›</button>
   </nav>
-  <div class="texts" id="textTabs" role="tablist" aria-label="Text"></div>
-  <div class="modes">
-    <button id="modeReading" class="seg" data-mode="reading">Reading</button><button id="modeParallel" class="seg" data-mode="parallel">Parallel</button>
-  </div>
-  <div class="tools">
-    <button id="searchBtn" title="Search (/)">Search</button>
-    <button id="passagesBtn" title="Notable passages">Passages</button>
-    <button id="cardsBtn" title="Vocabulary flashcards"><span class="full">Flashcards</span><span class="phone-only">Cards</span></button>
-    <a id="massBtn" class="btn" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener" title="Today’s Mass readings at the USCCB (opens in a new tab; needs a connection)">Mass<span class="long"> readings</span> ↗</a>
-    <button id="notesBtn" title="Bookmarks &amp; notes">Notes</button>
-    <button id="settingsBtn" class="icon" title="Settings">⚙</button>
+  <div id="menu">
+    <div class="menu-lbl">Testament</div>
+    <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button></span>
+    <div class="menu-lbl">Text</div>
+    <div class="texts" id="textTabs" role="tablist" aria-label="Text"></div>
+    <div class="menu-lbl">View</div>
+    <div class="modes">
+      <button id="modeReading" class="seg" data-mode="reading">Reading</button><button id="modeParallel" class="seg" data-mode="parallel">Parallel</button>
+    </div>
+    <div class="menu-lbl">Tools</div>
+    <div class="tools">
+      <button id="searchBtn" title="Search (/)">Search</button>
+      <button id="passagesBtn" title="Notable passages">Passages</button>
+      <button id="cardsBtn" title="Vocabulary flashcards">Flashcards</button>
+      <a id="massBtn" class="btn" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener" title="Today’s Mass readings at the USCCB (opens in a new tab; needs a connection)">Mass<span class="long"> readings</span> ↗</a>
+      <button id="notesBtn" title="Bookmarks &amp; notes">Notes</button>
+      <button id="settingsBtn" class="icon" title="Settings" aria-label="Settings"><span class="gear">⚙︎</span><span class="menu-txt"> Settings</span></button>
+    </div>
   </div>
 </header>
 <div id="locbar"><span id="locText"></span><span id="locHint">Click any word to see it in the other languages</span></div>
