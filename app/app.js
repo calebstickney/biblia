@@ -1,23 +1,26 @@
-/* Novum Testamentum — Study Edition
- * Texts: Douay-Rheims (Challoner, 1899 American ed.), Berean Standard Bible,
- * Greek New Testament (Berean Interlinear base text), Clementine Vulgate.
- * Word-level links: BSB<->Greek from the Berean interlinear tables;
- * Vulgate<->Greek and Douay-Rheims<->Vulgate by statistical alignment (see build/). */
+/* Biblia — Catholic Bible Study
+ * Texts: Douay-Rheims (Challoner, 1899 American ed.), Berean Standard Bible, Clementine Vulgate,
+ * Hebrew Old Testament (Westminster Leningrad Codex, from the Berean tables), Greek Septuagint (Brenton's edition),
+ * Greek New Testament (Berean Interlinear base text).
+ * Word-level links: BSB<->Hebrew and BSB<->Greek NT from the Berean interlinear tables;
+ * the rest by statistical alignment (see build/). Each verse has a "hub" text the others link through:
+ * the Hebrew in the Old Testament where there is one, otherwise the Greek. */
 (function () {
   'use strict';
   const D = window.NTDATA;
-  const LEX = D.lex;
+  const LEX = D.lex;   // New Testament lexicon; the Old Testament one (D.lexOT) loads with the first OT book
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const TEXTS = {
     dra: { short: 'Douay-Rheims', long: 'Douay-Rheims (English, from the Vulgate)', cls: 'eng' },
-    bsb: { short: 'BSB', long: 'Berean Standard Bible (English, from the Greek)', cls: 'eng' },
-    grc: { short: 'Greek', long: 'Greek New Testament', cls: 'grc' },
+    bsb: { short: 'BSB', long: 'Berean Standard Bible (English, from the Greek)', longOT: 'Berean Standard Bible (English, from the Hebrew)', cls: 'eng' },
+    heb: { short: 'Hebrew', long: 'Hebrew Bible (Westminster Leningrad Codex)', cls: 'heb' },
+    grc: { short: 'Greek', long: 'Greek New Testament', longOT: 'Greek Septuagint (LXX)', cls: 'grc' },
     lat: { short: 'Latin', long: 'Clementine Vulgate (Latin)', cls: 'lat' },
   };
-  const ORDER = ['dra', 'bsb', 'grc', 'lat'];
+  const ORDER = ['dra', 'bsb', 'heb', 'grc', 'lat'];
 
   // ------------------------------------------------------------------ settings
   const store = {
@@ -25,21 +28,41 @@
     set(k, v) { try { localStorage.setItem('ntstudy.' + k, JSON.stringify(v)); } catch (e) { } },
   };
   const S = Object.assign({
-    text: 'dra', mode: 'reading', parallel: ['dra', 'grc', 'lat'], theme: 'auto', size: 20,
-    headings: true, red: true, supplied: true, interlinear: false, challoner: true, newPerDay: 15, book: 'MAT', chapter: 1,
+    text: 'dra', mode: 'reading', parallel: ['dra', 'heb', 'grc', 'lat'], theme: 'auto', size: 20,
+    headings: true, red: true, supplied: true, interlinear: false, challoner: true, newPerDay: 15, book: 'GEN', chapter: 1,
   }, store.get('settings', {}));
+  if (!store.get('sawOT', false)) { if (!S.parallel.includes('heb')) S.parallel.push('heb'); store.set('sawOT', true); }   // show the Hebrew column once to people who used the NT-only version
   const saveSettings = () => store.set('settings', S);
   let notes = store.get('notes', {});
   let bookmarks = store.get('bookmarks', []);
 
   // ------------------------------------------------------------------ book metadata
-  const BOOKS = LEX.books.map(b => ({ code: b[0], name: b[1], latin: b[2], greek: b[3], dra: b[4], chapters: b[5] }));
+  // Old Testament first (Catholic order), then the New. Verse numbers n count the NT first (0..N0-1), then the OT,
+  // so that links, notes and flashcards saved before the Old Testament was added still point to the same verses.
+  const OTM = D.booksOT || { books: [], n0: LEX.verses.length, count: 0 };
+  const OT_BOOKS = OTM.books.map(b => ({ code: b[0], name: b[1], latin: b[2], greek: b[3], dra: b[4], cv: b[5], chapters: b[5].map(x => typeof x === 'number' ? x : x.length), hebrew: b[6], hasHeb: !!b[7], ot: true }));
+  const NT_BOOKS = LEX.books.map(b => ({ code: b[0], name: b[1], latin: b[2], greek: b[3], dra: b[4], chapters: b[5], hasHeb: false, ot: false }));
+  const BOOKS = [...OT_BOOKS, ...NT_BOOKS];
   const BOOK = Object.fromEntries(BOOKS.map(b => [b.code, b]));
-  const NAV_NAME = { REV: 'Apocalypse (Revelation)' };
+  const BOOK_IX = Object.fromEntries(BOOKS.map((b, i) => [b.code, i]));
+  const isOT = code => !!(BOOK[code] && BOOK[code].ot);
+  const TM_BOOKS = tm => tm === 'OT' ? OT_BOOKS : NT_BOOKS;
+  const tmOf = code => isOT(code) ? 'OT' : 'NT';
+  const NAV_NAME = { REV: 'Apocalypse (Revelation)', '1SA': '1 Samuel (1 Kings)', '2SA': '2 Samuel (2 Kings)', '1KI': '1 Kings (3 Kings)', '2KI': '2 Kings (4 Kings)',
+    '1CH': '1 Chronicles (1 Paralipomenon)', '2CH': '2 Chronicles (2 Paralipomenon)', EZR: 'Ezra (1 Esdras)', NEH: 'Nehemiah (2 Esdras)', TOB: 'Tobit (Tobias)',
+    SNG: 'Song of Songs (Canticle)', SIR: 'Sirach (Ecclesiasticus)' };
   const navName = b => NAV_NAME[b.code] || b.name;
-  const refName = code => BOOK[code].name;
-  const VERSES = LEX.verses;                     // global n -> "MAT.1.1"
+  const refName = code => code === 'PSA' ? 'Psalm' : BOOK[code].name;
+  const N0 = OTM.n0;
+  const OT_VERSES = [];
+  for (const b of OT_BOOKS) b.cv.forEach((x, ci) => { const vs = typeof x === 'number' ? Array.from({ length: x }, (_, k) => k + 1) : x; for (const v of vs) OT_VERSES.push(`${b.code}.${ci + 1}.${v}`); });
+  const VERSES = LEX.verses.concat(OT_VERSES);   // global n -> "MAT.1.1"
   const VNUM = {}; VERSES.forEach((r, i) => VNUM[r] = i);
+  const lexN = n => n >= N0 ? D.lexOT : LEX;     // the lexicon a verse's word data refers to
+  const lexV = V => lexN(V.n);
+  // which texts a book has (the deuterocanonical books have no Hebrew and are not in the BSB)
+  const hasText = (code, t) => !BOOK[code] ? false : t === 'heb' ? BOOK[code].hasHeb : t === 'bsb' ? (!isOT(code) || BOOK[code].hasHeb) : true;
+  const textLong = (t, code) => (isOT(code) && TEXTS[t].longOT) || TEXTS[t].long;
 
   // ------------------------------------------------------------------ data loading
   // Load data/<key>.js once; it calls back into NTDATA, which resolves everyone waiting on that key.
@@ -54,16 +77,42 @@
       document.head.appendChild(s);
     });
   }
+  const loadLexOT = () => D.lexOT ? Promise.resolve(D.lexOT) : loadData('lexicon_ot');
   function loadBook(code) {
-    if (D.books[code]) return Promise.resolve(D.books[code]);
+    const ot = isOT(code);
+    if (D.books[code] && (!ot || D.lexOT) && D.books[code]._ready) return Promise.resolve(D.books[code]);
     loadNotes(code);                       // Challoner's notes come along with the book (small)
-    return loadData('book_' + code);
+    const bk = D.books[code] ? Promise.resolve(D.books[code]) : loadData('book_' + code);
+    return (ot ? Promise.all([bk, loadLexOT()]).then(r => r[0]) : bk).then(prepBook);
+  }
+  // Septuagint words are stored as [word, id, parsing] (+ ["", gloss] when the gloss is not that of the linked Hebrew word):
+  // fill in the transliteration and the Hebrew-derived gloss once, when the book loads.
+  function prepBook(b) {
+    if (b._ready) return b;
+    if (isOT(b.code)) for (const ch of b.chapters) for (const V of ch) {
+      V.g.forEach((g, i) => {
+        if (g.length < 4) g[3] = '';
+        if (!g[3] && g[1] !== '') g[3] = grTranslit(g[0]);
+        if (!g[4]) { const h = V.gh && V.gh[i] >= 0 && V.hb[V.gh[i]]; g[4] = h ? h[4] : ''; }
+      });
+    }
+    b._ready = true;
+    return b;
+  }
+  const GR_TR = { α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'ē', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'ph', χ: 'ch', ψ: 'ps', ω: 'ō' };
+  function grTranslit(w) {
+    const d = w.normalize('NFD');
+    const rough = /̔/.test(d), cap = /^\p{Lu}/u.test(d);
+    let s = d.toLowerCase().replace(/\p{M}/gu, '').replace(/[^\p{L}]/gu, '').replace(/γ(?=[γκξχ])/g, 'n').replace(/([αεηο])υ/g, '$1u');
+    let t = [...s].map(c => GR_TR[c] ?? c).join('');
+    if (rough) t = /^r/.test(t) ? 'rh' + t.slice(1) : 'h' + t;
+    return cap ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
   const loadNotes = code => D.notes[code] ? Promise.resolve(D.notes[code]) : loadData('notes_' + code).catch(() => null);
   const GOSPELS = ['MAT', 'MRK', 'LUK', 'JHN'];
   const loadCatena = code => D.catena[code] ? Promise.resolve(D.catena[code]) : loadData('catena_' + code);
-  const loadParadigms = () => D.paradigms ? Promise.resolve(D.paradigms) : loadData('paradigms');
-  const loadAll = () => Promise.all(BOOKS.map(b => loadBook(b.code)));
+  const loadParadigms = ot => ot ? (D.paradigmsOT ? Promise.resolve(D.paradigmsOT) : loadData('paradigms_ot')) : (D.paradigms ? Promise.resolve(D.paradigms) : loadData('paradigms'));
+  const loadAll = tm => Promise.all(TM_BOOKS(tm).map(b => loadBook(b.code)));
   function verseByN(n) {
     const [code, c, v] = VERSES[n].split('.');
     const bk = D.books[code];
@@ -74,6 +123,7 @@
 
   // per-verse word lists (cached)
   const ARTICLE = /^(the|a|an)$/i;
+  const isLabel = g => g[1] === '' && /^⁽/.test(g[0]);   // "⁽5⁾": where a second Septuagint verse begins inside this verse
   const draLinks = (V, it) => (it[4] || []).filter(k => DW(V)[k] && !ARTICLE.test(DW(V)[k][0]));
   const LW = V => V._lw || (V._lw = V.l.filter(Array.isArray));
   const DW = V => V._dw || (V._dw = V.d.filter(Array.isArray));
@@ -81,7 +131,13 @@
   // ------------------------------------------------------------------ text helpers
   const romans = n => { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [v, r] of m) while (n >= v) { s += r; n -= v; } return s; };
   const greekNum = n => { const u = ['', 'Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ϛ', 'Ζ', 'Η', 'Θ'], t = ['', 'Ι', 'Κ', 'Λ', 'Μ', 'Ν', 'Ξ', 'Ο', 'Π', 'Ϙ']; return t[Math.floor(n / 10) % 10] + u[n % 10] + 'ʹ'; };
-  const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ς/g, 'σ').replace(/[’']/g, "'");
+  const hebNum = n => {   // Hebrew numerals (15 and 16 are written ט״ו and ט״ז, never as divine names)
+    const h = ['', 'ק', 'ר', 'ש', 'ת'], t = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], u = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+    let s = h[Math.floor(n / 100)] || ''; const r = n % 100;
+    s += r === 15 ? 'טו' : r === 16 ? 'טז' : t[Math.floor(r / 10)] + u[r % 10];
+    return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳';
+  };
+  const fold = s => s.normalize('NFD').replace(/־/g, ' ').replace(/[֑-ׇ]/g, '').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ς/g, 'σ').replace(/[’']/g, "'");
   const foldLat = s => fold(s).replace(/j/g, 'i').replace(/v/g, 'u');
   const cleanGloss = t => (t === '-' ? '–' : /^\.\s*\.\s*\.$/.test(t) ? '…' : t.replace(/[\[\]{}]/g, ''));
   const supplied = t => esc(t).replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]/g, '<i class="sup">$1</i>').replace(/\{([^}]*)\}/g, '<i class="sup">$1</i>');
@@ -90,12 +146,14 @@
 
   function bookTitle(code, text) {
     const b = BOOK[code];
+    if (text === 'heb') return { t: b.hebrew, sub: b.dra, cls: 'heb' };
     if (text === 'grc') return { t: b.greek, sub: b.dra, cls: 'grc' };
     if (text === 'lat') return { t: b.latin, sub: b.dra, cls: 'lat' };
     if (text === 'bsb') return { t: b.name, sub: b.dra, cls: '' };
     return { t: b.dra, sub: b.latin, cls: '' };
   }
   function chapLabel(text, c) {
+    if (text === 'heb') return ['פֶּרֶק', hebNum(c)];
     if (text === 'grc') return ['ΚΕΦΑΛΑΙΟΝ', greekNum(c)];
     if (text === 'lat') return ['Caput', romans(c)];
     return ['Chapter', String(c)];
@@ -107,9 +165,15 @@
     const n = V.n;
     if (text === 'grc') {
       return V.g.map((g, i) => {
-        const gl = cleanGloss(g[4]);
-        return `<span class="w${g[5] ? ' var' : ''}" data-t="grc" data-n="${n}" data-i="${i}">${esc(g[0])}<span class="mc">${esc(g[2])}</span><span class="gl">${esc(gl)}</span></span>`;
-      }).join(' ');
+        if (isLabel(g)) return `<span class="lab">${esc(g[0])}</span>`;
+        const gl = cleanGloss(g[4] || '');
+        return `<span class="w${g[5] ? ' var' : ''}" data-t="grc" data-n="${n}" data-i="${i}">${esc(g[0])}<span class="mc">${esc(g[2])}</span><span class="gl">${esc(gl || '·')}</span></span>`;
+      }).join(' ') || `<span class="none">[${V.gp ? 'in the Septuagint this is part of the previous verse' : 'not in the Septuagint'}]</span>`;
+    }
+    if (text === 'heb') {
+      if (!V.hb || !V.hb.length) return `<span class="none">[${V.hp ? 'in the Hebrew this is part of the previous verse' : 'not in the Hebrew Bible'}]</span>`;
+      // words joined by a maqaf (־) are written without a space
+      return V.hb.map((h, i) => `<span class="w" data-t="heb" data-n="${n}" data-i="${i}">${esc(h[0])}<span class="mc">${esc(h[2])}</span><span class="gl">${esc(cleanGloss(h[4]) || '·')}</span></span>${/־$/.test(h[0]) ? '' : ' '}`).join('').trim();
     }
     if (text === 'lat') {
       let j = 0;
@@ -129,6 +193,7 @@
     // bsb (segments; paragraphs are handled by the caller)
     return null;
   }
+  const BSB_NONE = V => `<span class="none">[${V.hp ? 'in the Hebrew this is part of the previous verse' : 'not in the Hebrew Bible, so not in the BSB'}]</span>`;
   function bsbSegment(V, s, k) {
     let h = '';
     if (s.pre) h += esc(s.pre);
@@ -159,9 +224,17 @@
     if (!S.challoner || !N || !N.intro.length) return '';
     return `<details class="ch-intro"><summary>Introduction to the book <span class="small">(Douay-Rheims, Challoner)</span></summary>${N.intro.map(p => `<p>${esc(p)}</p>`).join('')}</details>`;
   }
-  function chapSummary(code, c) {
+  // Challoner's chapter summaries follow the Douay-Rheims chapters: use the Douay chapter that begins within this chapter's first
+  // verses (Psalm 23 here is Psalm 22 there; Mark 9 starts at Douay 8:39), none when there is no such chapter (Psalm 10 = Psalm 9:22-39).
+  function chapSummary(code, c, chapter) {
     const N = D.notes[code];
-    const t = S.challoner && N && N.chap[c];
+    let dc = c;
+    if (chapter && chapter.some(V => V.vr)) {
+      dc = null;
+      for (const V of chapter.slice(0, 3)) for (const r of V.vr || [`${c}.${V.v}`]) { const m = r.match(/^(\d+)\.1$/); if (m && dc === null) dc = +m[1]; }
+      if (dc === null) return '';
+    }
+    const t = S.challoner && N && N.chap[dc];
     return t ? `<div class="chap-sum">${esc(t)}</div>` : '';
   }
   function showChalloner(n) {
@@ -209,11 +282,35 @@
 
   function xrefHTML(x) {
     let h = esc(x);
-    const names = BOOKS.map(b => b.name.replace(/ /g, '\\s')).join('|');
-    return h.replace(new RegExp('\\b(' + names + ')\\s(\\d+):(\\d+)', 'g'), (m, bk, c, v) => {
-      const b = BOOKS.find(b => b.name.replace(/ /g, '') === bk.replace(/\s/g, ''));
-      return b ? `<a href="#/${b.code}/${c}/${v}">${m}</a>` : m;
+    return h.replace(XREF_RE, (m, bk, c, v) => {
+      const code = XREF_NAMES[bk.replace(/\s+/g, ' ')];
+      return code ? `<a href="#/${code}/${c}/${v}">${m}</a>` : m;
     });
+  }
+  // book names as the BSB cross-references write them
+  const XREF_NAMES = Object.assign(Object.fromEntries(BOOKS.map(b => [b.name, b.code])), { 'Psalm': 'PSA', 'Song of Solomon': 'SNG' });
+  const XREF_RE = new RegExp('\\b(' + Object.keys(XREF_NAMES).sort((a, b) => b.length - a.length).map(n => n.replace(/ /g, '\\s')).join('|') + ')\\s(\\d+):(\\d+)', 'g');
+
+  // A note under the chapter heading when the Vulgate / Douay-Rheims, Septuagint or Hebrew number the chapter differently
+  // (the Psalms above all: Hebrew Psalm 23 is Psalm 22 in the Vulgate and the Septuagint).
+  function chapNumNote(code, c, chapter, texts) {
+    const word = code === 'PSA' ? 'Psalm' : 'chapter';
+    // the other numbering's chapter here: one that begins within the first three verses, else that of the first verse
+    // (so Mark 9, which opens with Douay 8:39 and then 9:1, gets no note, while Psalm 10 = Vulgate 9:22ff. gets "Psalm 9")
+    const alt = key => {
+      if (!chapter.some(V => V[key] && V[key].length)) return null;
+      const has = V => key === 'gr' ? V.g.length : key === 'hr' ? V.hb && V.hb.length : V.l.length;   // skip verses without that text
+      const refs = chapter.filter(has).slice(0, 3).flatMap(V => V[key] && V[key].length ? V[key] : [`${c}.${V.v}`]);
+      const start = refs.find(r => /(^|\s)\d+\.1$/.test(r));
+      return start || refs[0];
+    };
+    const chOf = r => { const m = r && r.match(/^(?:[A-Za-z ]+ )?(\d+)\./); return m ? +m[1] : null; };
+    const parts = [];
+    const vg = chOf(alt('vr')); if (vg && vg !== c && texts.some(t => t === 'dra' || t === 'lat')) parts.push(`the Vulgate and Douay-Rheims: ${word} ${vg}`);
+    const gr = alt('gr'); const gc = chOf(gr);
+    if (gc && (gc !== c || /^[A-Z]/.test(gr)) && texts.includes('grc')) parts.push(`the Septuagint: ${/^[A-Z]/.test(gr) ? gr.replace(/ \d+\..*/, ' ') : ''}${word} ${gc}`);
+    const hc = chOf(alt('hr')); if (hc && hc !== c && texts.some(t => t === 'heb' || t === 'bsb')) parts.push(`the Hebrew: ${word} ${hc}`);
+    return parts.length ? `<div class="chap-alt">In ${parts.join(' · in ')}</div>` : '';
   }
 
   // ------------------------------------------------------------------ chapter rendering
@@ -222,17 +319,18 @@
     const content = $('#content');
     document.body.classList.toggle('parallel', S.mode === 'parallel');
     if (S.mode === 'parallel') return renderParallel(book, c, chapter, content);
-    const text = S.text;
-    let h = '';
+    const text = hasText(book.code, S.text) ? S.text : 'dra';
+    let h = text !== S.text ? `<div class="none text-na">${esc(navName(book))} is not in the ${S.text === 'heb' ? 'Hebrew Bible' : 'Berean Standard Bible'}; it has come down in Greek (and Latin). Showing the Douay-Rheims.</div>` : '';
     if (c === 1) {
       const bt = bookTitle(book.code, text);
       h += `<div class="book-head"><div class="title ${bt.cls}">${esc(bt.t)}</div><div class="sub">${esc(bt.sub)}</div><div class="rule">✠ ✠ ✠</div></div>`;
       h += bookIntro(book.code);
     }
     const [lbl, num] = chapLabel(text, c);
-    h += `<div class="chap-head"><span class="lbl">${lbl}</span><span class="num">${num}</span></div>`;
-    h += chapSummary(book.code, c);
-    h += `<div class="text ${TEXTS[text].cls === 'grc' ? 'grc' : TEXTS[text].cls === 'lat' ? 'lat' : 'eng'}">`;
+    h += `<div class="chap-head${text === 'heb' ? ' heb' : ''}"><span class="lbl">${lbl}</span><span class="num">${num}</span></div>`;
+    h += chapNumNote(book.code, c, chapter, [text]);
+    h += chapSummary(book.code, c, chapter);
+    h += `<div class="text ${TEXTS[text].cls}"${text === 'heb' ? ' dir="rtl" lang="he"' : ''}>`;
     let open = false, pcls = '';
     const openP = cls => { if (open) h += '</p>'; h += `<p class="${cls || ''}">`; open = true; pcls = cls; };
     chapter.forEach((V, vi) => {
@@ -251,10 +349,10 @@
           else if (s.par === 'br') h += '<br>';
           h += bsbSegment(V, s, k) + ' ';
         });
-        if (!V.e.length) { if (!open) openP(''); h += `<span class="verse" id="v${V.n}" data-n="${V.n}">${vnum}`; }
+        if (!V.e.length) { if (!open) openP(''); h += `<span class="verse" id="v${V.n}" data-n="${V.n}">${vnum}${V.n >= N0 ? BSB_NONE(V) : ''}`; }
         h += verseMarks(V) + '</span>';
       } else {
-        if (first.par || !open || vi === 0) openP('');
+        if (first.par || !open || vi === 0 || !V.e.length) openP('');   // no BSB paragraphing (deuterocanonical books): a verse per paragraph, as in printed Douay Bibles
         h += `<span class="verse" id="v${V.n}" data-n="${V.n}">${vnum}${verseWords(V, text)}${verseMarks(V)}</span> `;
       }
     });
@@ -265,23 +363,24 @@
   }
 
   function renderParallel(book, c, chapter, content) {
-    const cols = ORDER.filter(t => S.parallel.includes(t));
+    let cols = ORDER.filter(t => S.parallel.includes(t) && hasText(book.code, t));
+    if (!cols.length) cols = ['dra'];
     let h = `<table class="ptable"><colgroup><col style="width:44px">${cols.map(() => '<col>').join('')}</colgroup>`;
-    h += `<thead><tr><th></th>${cols.map(t => `<th>${TEXTS[t].long}</th>`).join('')}</tr></thead><tbody>`;
+    h += `<thead><tr><th></th>${cols.map(t => `<th>${textLong(t, book.code)}</th>`).join('')}</tr></thead><tbody>`;
     if (c === 1) {
       h += `<tr class="bookrow"><td></td>${cols.map(t => { const bt = bookTitle(book.code, t); return `<td><div class="book-head"><div class="title ${bt.cls}">${esc(bt.t)}</div></div></td>`; }).join('')}</tr>`;
     }
     if (c === 1 && bookIntro(book.code)) h += `<tr class="introrow"><td></td><td colspan="${cols.length}">${bookIntro(book.code)}</td></tr>`;
-    h += `<tr class="chaprow"><td></td>${cols.map(t => { const [l, nm] = chapLabel(t, c); return `<td><div class="chap-head"><span class="lbl">${l}</span><span class="num">${nm}</span></div></td>`; }).join('')}</tr>`;
-    if (chapSummary(book.code, c)) h += `<tr class="sumrow"><td></td><td colspan="${cols.length}">${chapSummary(book.code, c)}</td></tr>`;
+    h += `<tr class="chaprow"><td></td>${cols.map(t => { const [l, nm] = chapLabel(t, c); return `<td><div class="chap-head${t === 'heb' ? ' heb' : ''}"><span class="lbl">${l}</span><span class="num">${nm}</span></div>${chapNumNote(book.code, c, chapter, [t])}</td>`; }).join('')}</tr>`;
+    if (chapSummary(book.code, c, chapter)) h += `<tr class="sumrow"><td></td><td colspan="${cols.length}">${chapSummary(book.code, c, chapter)}</td></tr>`;
     chapter.forEach(V => {
       if (V.h && S.headings) h += `<tr class="hrow"><td></td><td colspan="${cols.length}"><div class="section-h">${esc(V.h)}</div>${V.x ? `<div class="xref">${xrefHTML(V.x)}</div>` : ''}</td></tr>`;
       h += `<tr class="verse" id="v${V.n}" data-n="${V.n}"><td><sup class="vn cn" data-vn="${V.n}" title="${refOf(V.n)}">${V.v}</sup>${verseMarks(V)}</td>`;
       for (const t of cols) {
         let body;
-        if (t === 'bsb') body = V.e.map((s, k) => bsbSegment(V, s, k)).join(' ');
+        if (t === 'bsb') body = V.e.length ? V.e.map((s, k) => bsbSegment(V, s, k)).join(' ') : BSB_NONE(V);
         else body = verseWords(V, t);
-        h += `<td class="text ${TEXTS[t].cls}" data-label="${TEXTS[t].short}">${body}</td>`;
+        h += `<td class="text ${TEXTS[t].cls}" data-label="${TEXTS[t].short}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${body}</td>`;
       }
       h += '</tr>';
     });
@@ -295,21 +394,22 @@
       ${prev ? `<button data-go="${prev.join('/')}">‹ ${esc(navName(BOOK[prev[0]]))} ${prev[1]}</button>` : '<span></span>'}
       ${next ? `<button data-go="${next.join('/')}">${esc(navName(BOOK[next[0]]))} ${next[1]} ›</button>` : '<span></span>'}</div>`;
   }
+  // Previous / next chapter stay within the Testament (Malachi does not run on into Matthew).
   function prevChapter(code, c) {
     if (c > 1) return [code, c - 1];
-    const i = BOOKS.findIndex(b => b.code === code);
-    return i > 0 ? [BOOKS[i - 1].code, BOOKS[i - 1].chapters.length] : null;
+    const L = TM_BOOKS(tmOf(code)), i = L.findIndex(b => b.code === code);
+    return i > 0 ? [L[i - 1].code, L[i - 1].chapters.length] : null;
   }
   function nextChapter(code, c) {
     if (c < BOOK[code].chapters.length) return [code, c + 1];
-    const i = BOOKS.findIndex(b => b.code === code);
-    return i < BOOKS.length - 1 ? [BOOKS[i + 1].code, 1] : null;
+    const L = TM_BOOKS(tmOf(code)), i = L.findIndex(b => b.code === code);
+    return i < L.length - 1 ? [L[i + 1].code, 1] : null;
   }
 
   // ------------------------------------------------------------------ navigation
   let current = { book: null, c: 0 };
   async function go(code, c, v, opts = {}) {
-    if (!BOOK[code]) code = 'MAT';
+    if (!BOOK[code]) code = BOOK.GEN ? 'GEN' : 'MAT';
     c = Math.max(1, Math.min(BOOK[code].chapters.length, c || 1));
     let book;
     try { book = await loadBook(code); }
@@ -323,7 +423,7 @@
       const keepScroll = opts.rerender && same && !v;
       const top = $('#reader').scrollTop;
       current = { book: code, c };
-      S.book = code; S.chapter = c; saveSettings();
+      S.book = code; S.chapter = c; saveSettings(); store.set('last' + tmOf(code), [code, c]);
       renderChapter(book, c);
       syncNav();
       observeVerses();
@@ -348,15 +448,26 @@
     const hash = `#/${code}/${c}${v ? '/' + v : ''}`;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }
+  let navTm = null;
   function syncNav() {
+    const tm = tmOf(current.book);
+    if (navTm !== tm) {   // the book list shows one Testament at a time
+      navTm = tm;
+      $('#bookSel').innerHTML = TM_BOOKS(tm).map(b => `<option value="${b.code}">${esc(navName(b))}</option>`).join('');
+    }
+    $$('.testament .seg').forEach(b => b.classList.toggle('on', b.dataset.tm === tm));
+    document.body.classList.toggle('ot', tm === 'OT');
     $('#bookSel').value = current.book;
     const nch = BOOK[current.book].chapters.length;
     $('#chapSel').innerHTML = Array.from({ length: nch }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
     $('#chapSel').value = current.c;
     $$('#textTabs .tab').forEach(b => {
-      b.classList.toggle('on', S.mode === 'reading' ? b.dataset.t === S.text : S.parallel.includes(b.dataset.t));
+      const t = b.dataset.t, avail = hasText(current.book, t);
+      b.classList.toggle('on', avail && (S.mode === 'reading' ? t === S.text : S.parallel.includes(t)));
       b.classList.toggle('par', S.mode === 'parallel');
-      b.title = S.mode === 'parallel' ? 'Show/hide this column' : TEXTS[b.dataset.t].long;
+      b.classList.toggle('na', !avail);
+      b.hidden = t === 'heb' && tm === 'NT';
+      b.title = !avail ? `${navName(BOOK[current.book])} is not in the ${t === 'heb' ? 'Hebrew Bible' : 'BSB'}` : S.mode === 'parallel' ? 'Show/hide this column' : textLong(t, current.book);
     });
     $$('.modes .seg').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
   }
@@ -371,10 +482,10 @@
     if (n === null) return;
     const [code, c, v] = VERSES[n].split('.');
     const b = BOOK[code];
-    const t = S.mode === 'reading' ? S.text : 'dra';
-    const nm = t === 'grc' ? b.greek : t === 'lat' ? b.latin : navName(b);
+    const t = S.mode === 'reading' && hasText(code, S.text) ? S.text : 'dra';
+    const nm = t === 'grc' ? b.greek : t === 'lat' ? b.latin : t === 'heb' ? b.hebrew : navName(b);
     const [cl, cn] = chapLabel(t, +c);
-    $('#locText').textContent = `${nm}  ·  ${cl} ${cn}  ·  ${t === 'grc' ? 'στίχος' : t === 'lat' ? 'versus' : 'Verse'} ${v}`;
+    $('#locText').textContent = t === 'heb' ? `${navName(b)}  ·  ${nm} ${cn}  ·  Chapter ${c}, verse ${v}` : `${nm}  ·  ${cl} ${cn}  ·  ${t === 'grc' ? 'στίχος' : t === 'lat' ? 'versus' : 'Verse'} ${v}`;
   }
   function observeVerses() {
     if (observer) observer.disconnect();
@@ -389,16 +500,22 @@
   }
 
   // ------------------------------------------------------------------ alignment: related tokens across texts
+  // Every verse links its texts through a hub: the Hebrew (Old Testament, where there is a Hebrew text) or the Greek.
+  // V.ga: hub word -> Latin words; Latin word [2]: its hub word; V.e[k].g: BSB segment -> hub word; V.gh: Greek word -> Hebrew word.
   function related(V, t, i) {
     const lw = LW(V), dw = DW(V);
-    const R = { grc: new Set(), lat: new Set(), dra: new Set(), bsb: new Set() };
-    const addLatFromGrk = gi => (V.ga[gi] || []).forEach(j => R.lat.add(j));
-    const addDraFromLat = j => (lw[j] ? draLinks(V, lw[j]) : []).forEach(k => R.dra.add(k));
-    const addBsbFromGrk = gi => V.e.forEach((s, k) => { if (s.g === gi && !isSkip(s.t)) R.bsb.add(k); });
-    if (t === 'grc') { R.grc.add(i); addLatFromGrk(i); R.lat.forEach(addDraFromLat); addBsbFromGrk(i); }
-    else if (t === 'lat') { R.lat.add(i); const g = lw[i] && lw[i][2]; if (g >= 0) { R.grc.add(g); addBsbFromGrk(g); } addDraFromLat(i); }
-    else if (t === 'dra') { R.dra.add(i); const j = dw[i] && dw[i][1]; if (j >= 0) { R.lat.add(j); const g = lw[j][2]; if (g >= 0) { R.grc.add(g); addBsbFromGrk(g); } } }
-    else if (t === 'bsb') { R.bsb.add(i); const g = V.e[i].g; if (g !== undefined) { R.grc.add(g); addLatFromGrk(g); R.lat.forEach(addDraFromLat); } }
+    const hub = V.hb ? 'heb' : 'grc';
+    const R = { grc: new Set(), lat: new Set(), dra: new Set(), bsb: new Set(), heb: new Set() };
+    const latFromHub = h => (V.ga[h] || []).forEach(j => R.lat.add(j));
+    const draFromLat = j => (lw[j] ? draLinks(V, lw[j]) : []).forEach(k => R.dra.add(k));
+    const bsbFromHub = h => V.e.forEach((s, k) => { if (s.g === h && !isSkip(s.t)) R.bsb.add(k); });
+    const grcFromHeb = h => { if (V.gh) V.gh.forEach((x, gi) => { if (x === h) R.grc.add(gi); }); };
+    const hubOnly = h => { R[hub].add(h); bsbFromHub(h); if (hub === 'heb') grcFromHeb(h); };
+    if (t === hub) { hubOnly(i); latFromHub(i); R.lat.forEach(draFromLat); }
+    else if (t === 'grc') { R.grc.add(i); const h = V.gh ? V.gh[i] : -1; if (h >= 0) { R.heb.add(h); bsbFromHub(h); latFromHub(h); R.lat.forEach(draFromLat); } }
+    else if (t === 'lat') { R.lat.add(i); const h = lw[i] && lw[i][2]; if (h >= 0) hubOnly(h); draFromLat(i); }
+    else if (t === 'dra') { R.dra.add(i); const j = dw[i] && dw[i][1]; if (j >= 0) { R.lat.add(j); const h = lw[j][2]; if (h >= 0) hubOnly(h); } }
+    else if (t === 'bsb') { R.bsb.add(i); const h = V.e[i].g; if (h !== undefined) { R[hub].add(h); if (hub === 'heb') grcFromHeb(h); latFromHub(h); R.lat.forEach(draFromLat); } }
     return R;
   }
 
@@ -438,7 +555,7 @@
     }
   }
   // On wide screens the panel is a permanent sidebar, so closing it shows a hint instead of hiding it.
-  const PANEL_HINT = '<p class="panel-hint">Click any word to see it in Greek, Latin and English: its dictionary form, grammar, meaning, and every verse that uses it.</p>';
+  const PANEL_HINT = '<p class="panel-hint">Click any word to see it in the other languages (Hebrew, Greek, Latin and English): its dictionary form, grammar, meaning, and every verse that uses it.</p>';
   function closePanel() {
     $('#panel').classList.add('hidden');
     $('#panel').classList.remove('expanded');
@@ -449,45 +566,76 @@
     selection = null; reapplyHighlight();
   }
 
+  // Word kinds (flashcard keys, concordances, parsing tables): New Testament g = Greek, l = Latin;
+  // Old Testament h = Hebrew, s = Septuagint Greek, v = Vulgate Latin.
+  const KIND = { g: { lex: () => LEX, conc: 'concGreek', name: 'Greek', tm: 'NT' }, l: { lex: () => LEX, conc: 'concLatin', name: 'Latin', tm: 'NT' },
+    h: { lex: () => D.lexOT, conc: 'concHebrew', name: 'Hebrew', tm: 'OT' }, s: { lex: () => D.lexOT, conc: 'concGreek', name: 'Greek (Septuagint)', tm: 'OT' },
+    v: { lex: () => D.lexOT, conc: 'concLatin', name: 'Latin (Vulgate OT)', tm: 'OT' } };
+  const kindOf = (V, t) => V.n >= N0 ? { heb: 'h', grc: 's', lat: 'v' }[t] : { grc: 'g', lat: 'l' }[t];
+  const concList = (kind, key) => { const L = KIND[kind].lex(); return L ? L[KIND[kind].conc][key] : undefined; };
+  const tmWords = kind => KIND[kind].tm === 'OT' ? 'the Old Testament' : 'the New Testament';
+  const occBtn = (kind, key, label) => { const s = concList(kind, key); const occ = s ? vcount(s) : 0; return occ ? `<button data-conc="${kind}:${key}">All ${occ} verses with ${label}</button>` : ''; };
+
   function greekCard(V, gi, primary) {
-    const g = V.g[gi];
-    const lx = LEX.greek[g[1]] || ['', '', '', '', '', ''];
-    const morph = LEX.morph[g[2]] || '';
-    const occ = LEX.concGreek[g[1]] ? decode(LEX.concGreek[g[1]]).length : 0;
-    let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>Greek</span><span>${g[1] ? 'Strong’s G' + g[1] : ''}</span></h4>`;
-    h += `<div class="big grc">${esc(g[0])}<span class="translit">${esc(g[3])}</span></div>`;
+    const g = V.g[gi], L = lexV(V), ot = V.n >= N0, kind = ot ? 's' : 'g';
+    const lx = L.greek[g[1]] || ['', '', '', '', '', ''];
+    const morph = L.morph[g[2]] || '';
+    const strong = typeof g[1] === 'number' || /^\d+$/.test(g[1]);
+    let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>${ot ? 'Greek (Septuagint)' : 'Greek'}</span><span>${g[1] === '' ? '' : strong ? 'Strong’s G' + g[1] : 'LSJ'}</span></h4>`;
+    h += `<div class="big grc">${esc(g[0].replace(/[,.;:·“”‘’()\[\]!?]+$|^[“‘(\[]+/g, ''))}<span class="translit">${esc(g[3])}</span></div>`;
     h += `<div class="kv">`;
     if (lx[0]) h += `<div class="k">Lexical form</div><div class="v grc">${esc(lx[0])} <span class="translit">${esc(lx[1])}</span></div>`;
-    h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(g[2])}</span> ${esc(morph)}</div>`;
-    h += `<div class="k">Gloss (BSB)</div><div class="v">${esc(cleanGloss(g[4]))}</div>`;
+    if (g[2]) h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(g[2])}</span> ${esc(morph)}</div>`;
+    if (g[4]) h += `<div class="k">${ot ? 'Gloss' : 'Gloss (BSB)'}</div><div class="v">${esc(cleanGloss(g[4]))}</div>`;
     h += `</div>`;
-    if (lx[2]) h += `<div class="def"><b>Definition.</b> ${esc(lx[2])}${lx[4] ? ` <span class="small">— ${esc(lx[4])}</span>` : ''}</div>`;
+    if (g[1] === '') h += `<div class="none" style="margin-top:6px">No dictionary entry was found for this form (often a proper name or an unusual spelling).</div>`;
+    if (lx[2]) h += `<div class="def"><b>${strong ? 'Definition.' : 'Definition (Liddell–Scott–Jones).'}</b> ${esc(lx[2])}${lx[4] ? ` <span class="small">— ${esc(lx[4])}</span>` : ''}</div>`;
     if (lx[3]) h += `<div class="def small"><b>KJV renderings:</b> ${esc(lx[3])}</div>`;
-    if (lx[5]) h += `<div class="def small"><b>BSB renderings in the NT:</b> ${esc(lx[5])}</div>`;
+    if (lx[5]) h += `<div class="def small"><b>${ot ? 'Renderings in the Old Testament (from the linked Hebrew and Douay-Rheims):' : 'BSB renderings in the NT:'}</b> ${esc(lx[5])}</div>`;
     if (g[5]) h += `<div class="def small"><b>Textual note:</b> this word carries a variant marker for ${esc(g[5].split(',').map(m => ({ TR: 'Textus Receptus', RP: 'Robinson-Pierpont (Byzantine)', WH: 'Westcott-Hort', NE: 'Nestle 1904', NA: 'Nestle-Aland', SBL: 'SBL Greek NT', ECM: 'Editio Critica Maior' }[m] || m)).join(', '))} in the Berean tables (it is absent, bracketed or different in that edition).</div>`;
-    const tbl = g[1] && /^(V|N|Adj|Art|PPro|DPro|RelPro|IPro|RefPro|RecPro)-/.test(g[2]);
-    h += `<div class="btnrow">${occ ? `<button data-conc-g="${g[1]}">All ${occ} verses with ${esc(lx[0] || g[0])}</button>` : ''}${tbl ? `<button data-ptable="g:${g[1]}:${esc(g[2])}">${g[2].startsWith('V-') ? 'Conjugation' : 'Declension'} table</button>` : ''}</div>`;
+    const tbl = g[1] !== '' && /^(V|N|Adj|Art|PPro|DPro|RelPro|IPro|RefPro|RecPro)-/.test(g[2]) && g[2] !== 'N-PRI';
+    h += `<div class="btnrow">${g[1] !== '' ? occBtn(kind, g[1], esc(lx[0] || g[0])) : ''}${tbl ? `<button data-ptable="${kind}:${g[1]}:${esc(g[2])}">${g[2].startsWith('V-') ? 'Conjugation' : 'Declension'} table</button>` : ''}</div>`;
+    return h + '</div>';
+  }
+  const HEB_MAIN = /(?:^|[|,] )((?:V|N|Adj|Number)-[^|,]*?)(?: [|,]|,|$)/;   // the word itself, without prefixes ("Conj-w | ...") or a pronoun suffix ("... | 3ms")
+  function hebrewCard(V, hi, primary) {
+    const w = V.hb[hi], L = D.lexOT;
+    const lx = L.hebrew[w[1]] || ['', '', '', '', '', ''];
+    const aram = /\(Aramaic\)/.test(lx[4]);
+    let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>${aram ? 'Aramaic' : 'Hebrew'}</span><span>${w[1] !== '' ? 'Strong’s H' + w[1] : ''}</span></h4>`;
+    h += `<div class="big heb" dir="rtl" lang="he">${esc(w[0].replace(/[׃׀]/g, '').replace(/־$/, ''))}</div><div class="translit" style="margin:-2px 0 4px">${esc(w[3])}</div>`;
+    h += `<div class="kv">`;
+    if (lx[0]) h += `<div class="k">Lexical form</div><div class="v"><span class="heb" lang="he">${esc(lx[0])}</span> <span class="translit">${esc(lx[1])}</span></div>`;
+    h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(w[2])}</span> ${esc(L.morph[w[2]] || '')}</div>`;
+    h += `<div class="k">Gloss (BSB)</div><div class="v">${esc(cleanGloss(w[4]))}</div>`;
+    h += `</div>`;
+    if (lx[2]) h += `<div class="def"><b>Definition.</b> ${esc(lx[2].replace(/[{}]/g, ''))}${lx[4] ? ` <span class="small">— ${esc(lx[4])}</span>` : ''}</div>`;
+    if (lx[3]) h += `<div class="def small"><b>KJV renderings:</b> ${esc(lx[3])}</div>`;
+    if (lx[5]) h += `<div class="def small"><b>BSB renderings in the OT:</b> ${esc(lx[5])}</div>`;
+    const m = w[2].match(HEB_MAIN);
+    const tbl = w[1] !== '' && m && !/proper/.test(m[1]);
+    h += `<div class="btnrow">${w[1] !== '' ? occBtn('h', w[1], `<span class="heb" lang="he">${esc(lx[0] || w[0])}</span>`) : ''}${tbl ? `<button data-ptable="h:${w[1]}:${esc(m[1])}">${m[1].startsWith('V-') ? 'Conjugation' : 'Inflection'} table</button>` : ''}</div>`;
     return h + '</div>';
   }
   function latinCard(V, j, primary) {
-    const w = LW(V)[j];
-    const f = LEX.latinForms[w[1]];
+    const w = LW(V)[j], L = lexV(V), kind = V.n >= N0 ? 'v' : 'l';
+    const f = L.latinForms[w[1]];
     const cands = f[1];
     let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>Latin (Vulgate)</span><span>${f[0] ? 'with enclitic -' + esc(f[0]) : ''}</span></h4>`;
     h += `<div class="big lat">${esc(w[0])}</div>`;
     if (!cands.length) {
-      h += `<div class="none" style="margin-top:6px">Not found in Whitaker’s dictionary — usually a proper name or a rare/late form. Its meaning follows from the linked Greek and English words.</div>`;
+      h += `<div class="none" style="margin-top:6px">Not found in Whitaker’s dictionary — usually a proper name or a rare/late form. Its meaning follows from the linked words in the other languages.</div>`;
       return h + '</div>';
     }
     const order = [w[3] || 0, ...cands.map((_, k) => k).filter(k => k !== (w[3] || 0))];
     const entryHTML = (c, full) => {
-      const e = LEX.latinEntries[c[0]];
+      const e = L.latinEntries[c[0]];
       let s = `<div class="kv"><div class="k">Dictionary form</div><div class="v lat">${esc(latCite(e[0]))}</div><div class="k">Part of speech</div><div class="v">${esc(e[1])}</div>`;
       s += `<div class="k">Parsing</div><div class="v">${c.slice(1).map(p => `<span class="parse">${esc(p)}</span>`).join('')}</div></div>`;
       s += `<div class="def"><b>Meaning.</b> ${esc(e[2])}${f[0] ? ` <span class="small">(+ -${esc(f[0])}: ${({ que: 'and', ne: 'interrogative particle', ve: 'or', ce: 'demonstrative particle', met: 'emphatic: -self' }[f[0]] || '')})</span>` : ''}</div>`;
-      const occ = LEX.concLatin[c[0]] ? decode(LEX.concLatin[c[0]]).length : 0;
       const tbl = /^(noun|verb|adjective|pronoun|numeral)/.test(e[1]);
-      if (full && (occ || tbl)) s += `<div class="btnrow">${occ ? `<button data-conc-l="${c[0]}">All ${occ} verses with ${esc(latCite(e[0].split(",")[0]))}</button>` : ''}${tbl ? `<button data-ptable="l:${c[0]}:${encodeURIComponent(f[0] ? w[0].slice(0, -f[0].length) : w[0])}">${/^verb/.test(e[1]) ? 'Conjugation' : 'Declension'} table</button>` : ''}</div>`;
+      const ob = occBtn(kind, c[0], esc(latCite(e[0].split(',')[0])));
+      if (full && (ob || tbl)) s += `<div class="btnrow">${ob}${tbl ? `<button data-ptable="${kind}:${c[0]}:${encodeURIComponent(f[0] ? w[0].slice(0, -f[0].length) : w[0])}">${/^verb/.test(e[1]) ? 'Conjugation' : 'Declension'} table</button>` : ''}</div>`;
       return s;
     };
     h += entryHTML(cands[order[0]], true);
@@ -501,7 +649,7 @@
   function englishCard(V, which, idxs, primary) {
     const words = which === 'dra' ? [...idxs].sort((a, b) => a - b).map(k => DW(V)[k][0]) : [...idxs].sort((a, b) => a - b).map(k => cleanGloss(V.e[k].t));
     let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>${which === 'dra' ? 'Douay-Rheims' : 'Berean Standard Bible'}</span><span>English</span></h4>`;
-    h += words.length ? `<div class="eng-words">${esc(words.join(' … '))}</div>` : `<div class="none">No corresponding word identified in this translation.</div>`;
+    h += words.length ? `<div class="eng-words">${esc(words.join(' … '))}</div>` : `<div class="none">${which === 'bsb' && !V.e.length ? 'This verse is not in the BSB (it is not in the Hebrew Bible).' : 'No corresponding word identified in this translation.'}</div>`;
     return h + '</div>';
   }
   function verseContext(V, noChalloner) {
@@ -509,7 +657,7 @@
     const ch = !noChalloner && challonerNote(V);
     const gospel = GOSPELS.includes(r.split('.')[0]);
     return `<div class="card"><h4><span>${esc(refOf(V.n))}</span><span><button class="linkish" data-vmenu="${V.n}">verse options</button></span></h4>
-      <div class="ctx">${plainVerse(V, 'dra')}</div><div class="ctx grc-txt small" style="margin-top:6px">${plainVerse(V, 'grc')}</div><div class="ctx small" style="margin-top:4px">${plainVerse(V, 'lat')}</div>${notes[r] ? `<div class="def"><b>Your note:</b> ${esc(notes[r])}</div>` : ''}
+      <div class="ctx">${plainVerse(V, 'dra')}</div>${V.hb && V.hb.length ? `<div class="ctx heb small" dir="rtl" lang="he" style="margin-top:6px">${plainVerse(V, 'heb')}</div>` : ''}${V.g.length ? `<div class="ctx grc-txt small" style="margin-top:6px">${plainVerse(V, 'grc')}</div>` : ''}<div class="ctx small" style="margin-top:4px">${plainVerse(V, 'lat')}</div>${notes[r] ? `<div class="def"><b>Your note:</b> ${esc(notes[r])}</div>` : ''}
       ${ch || gospel ? `<div class="btnrow">${ch ? `<button data-chnote="${V.n}">‡ Challoner’s note</button>` : ''}${gospel ? `<button data-catena="${V.n}">Catena Aurea: the Fathers on this verse</button>` : ''}</div>` : ''}</div>`;
   }
 
@@ -518,27 +666,35 @@
     if (!V) return;
     selection = { n, t, i };
     reapplyHighlight();
-    const R = related(V, t, i);
-    [...R.grc].slice(0, 1).forEach(gi => V.g[gi][1] && noteStudied('g:' + V.g[gi][1], n));
-    [...R.lat].slice(0, 1).forEach(j => { const w = LW(V)[j], f = w && LEX.latinForms[w[1]]; if (f && f[1].length) noteStudied('l:' + f[1][w[3] || 0][0], n); });
-    const cards = { grc: '', lat: '', dra: '', bsb: '' };
+    const R = related(V, t, i), ot = n >= N0, L = lexV(V);
+    // remember the word for the flashcard deck "Words I have looked up"
+    [...R.heb].slice(0, 1).forEach(hi => V.hb[hi][1] !== '' && noteStudied('h:' + V.hb[hi][1], n));
+    [...R.grc].slice(0, 1).forEach(gi => V.g[gi][1] !== '' && noteStudied((ot ? 's:' : 'g:') + V.g[gi][1], n));
+    [...R.lat].slice(0, 1).forEach(j => { const w = LW(V)[j], f = w && L.latinForms[w[1]]; if (f && f[1].length) noteStudied((ot ? 'v:' : 'l:') + f[1][w[3] || 0][0], n); });
+    const hub = V.hb ? 'heb' : 'grc';
+    const none = (title, msg) => `<div class="card"><h4><span>${title}</span></h4><div class="none">${msg}</div></div>`;
+    const cards = { grc: '', lat: '', dra: '', bsb: '', heb: '' };
+    if (hasText(VERSES[n].split('.')[0], 'heb')) cards.heb = [...R.heb].map(hi => hebrewCard(V, hi, t === 'heb')).join('') ||
+      none('Hebrew', !V.hb || !V.hb.length ? 'This verse is not in the Hebrew Bible; it has come down in Greek.' : t === 'bsb' ? 'This English word is supplied by the translator for sense; it has no separate Hebrew word.' : 'No corresponding Hebrew word was identified. The Vulgate and the Septuagint often render the Hebrew freely, add a word for sense, or follow a different text.');
     cards.grc = [...R.grc].map(gi => greekCard(V, gi, t === 'grc')).join('') ||
-      `<div class="card"><h4><span>Greek</span></h4><div class="none">${t === 'lat' || t === 'dra'
-        ? 'No corresponding Greek word was identified. The Vulgate (and the Douay-Rheims made from it) sometimes follows a different manuscript tradition from the modern critical Greek text used here, or supplies a word for sense.'
-        : 'This English word is supplied by the translator for sense; it has no separate Greek word.'}</div></div>`;
+      none(ot ? 'Greek (Septuagint)' : 'Greek', !V.g.length ? 'This verse is not in the Septuagint.'
+        : hub === 'heb' ? 'No corresponding Septuagint word was identified. The Septuagint is an ancient translation of the Hebrew and often renders it freely or follows a different Hebrew text.'
+        : t === 'lat' || t === 'dra'
+          ? (ot ? 'No corresponding Greek word was identified. St. Jerome’s Latin of this book often follows a different text from the Greek.' : 'No corresponding Greek word was identified. The Vulgate (and the Douay-Rheims made from it) sometimes follows a different manuscript tradition from the modern critical Greek text used here, or supplies a word for sense.')
+          : 'This English word is supplied by the translator for sense; it has no separate Greek word.');
     cards.lat = [...R.lat].sort((a, b) => a - b).map(j => latinCard(V, j, t === 'lat')).join('') ||
-      `<div class="card"><h4><span>Latin (Vulgate)</span></h4><div class="none">No corresponding Latin word identified (Greek articles and particles often have no Latin equivalent, and Latin expresses some Greek words through word endings).</div></div>`;
+      none('Latin (Vulgate)', `No corresponding Latin word identified (${hub === 'heb' ? 'Latin often expresses Hebrew particles, prefixes and pronoun endings through word endings or word order' : 'Greek articles and particles often have no Latin equivalent, and Latin expresses some Greek words through word endings'}).`);
     cards.dra = englishCard(V, 'dra', R.dra, t === 'dra');
-    cards.bsb = englishCard(V, 'bsb', R.bsb, t === 'bsb');
-    const first = t;
-    const order = [first, ...['grc', 'lat', 'dra', 'bsb'].filter(x => x !== first)];
-    const word = t === 'grc' ? V.g[i][0] : t === 'lat' ? LW(V)[i][0] : t === 'dra' ? DW(V)[i][0] : cleanGloss(V.e[i].t);
-    openPanel(`“${word}” — ${refOf(n)}`, order.map(x => cards[x]).join('') + verseContext(V));
+    if (hasText(VERSES[n].split('.')[0], 'bsb')) cards.bsb = englishCard(V, 'bsb', R.bsb, t === 'bsb');
+    const order = [t, ...['heb', 'grc', 'lat', 'dra', 'bsb'].filter(x => x !== t)];
+    const word = t === 'grc' ? V.g[i][0] : t === 'heb' ? V.hb[i][0].replace(/[׃׀]/g, '') : t === 'lat' ? LW(V)[i][0] : t === 'dra' ? DW(V)[i][0] : cleanGloss(V.e[i].t);
+    openPanel(`“⁨${word}⁩” — ${refOf(n)}`, order.map(x => cards[x]).join('') + verseContext(V));   // isolate the word so Hebrew does not flip the quotation marks
   }
 
   function plainVerse(V, t, mark) {
     // mark: Set of token indices in text t to bold
     if (t === 'grc') return V.g.map((g, i) => mark && mark.has(i) ? `<b>${esc(g[0])}</b>` : esc(g[0])).join(' ');
+    if (t === 'heb') return (V.hb || []).map((h, i) => (mark && mark.has(i) ? `<b>${esc(h[0])}</b>` : esc(h[0])) + (/־$/.test(h[0]) ? '' : ' ')).join('').trim();
     if (t === 'lat' || t === 'dra') {
       let j = 0;
       return (t === 'lat' ? V.l : V.d).map(it => {
@@ -551,17 +707,32 @@
   }
 
   // ------------------------------------------------------------------ concordance
+  // indices of the words in verse V that belong to lexicon entry `key` of word kind `kind`
+  function wordsOf(V, kind, key) {
+    if (kind === 'h') return new Set((V.hb || []).map((h, i) => h[1] == key ? i : -1).filter(i => i >= 0));
+    if (kind === 'g' || kind === 's') return new Set(V.g.map((g, i) => g[1] == key ? i : -1).filter(i => i >= 0));
+    const L = lexV(V);
+    return new Set(LW(V).map((w, j) => { const f = L.latinForms[w[1]]; return f[1].length && f[1][w[3] || 0][0] == key ? j : -1; }).filter(j => j >= 0));
+  }
+  const KIND_TEXT = { g: 'grc', s: 'grc', h: 'heb', l: 'lat', v: 'lat' };
   async function showConcordance(kind, key) {
-    const list = decode(kind === 'g' ? LEX.concGreek[key] : LEX.concLatin[key]);
+    if (KIND[kind].tm === 'OT') { try { await loadLexOT(); } catch (e) { openPanel('Concordance', '<div class="none">Could not load the Old Testament dictionary. Connect once to save it for offline use.</div>'); return; } }
+    const L = KIND[kind].lex();
+    const list = decode(concList(kind, key));
     let title, head;
-    if (kind === 'g') {
-      const lx = LEX.greek[key] || [];
-      title = `${lx[0] || 'G' + key} — ${list.length} verses`;
-      head = `<div class="card"><div class="big grc">${esc(lx[0] || '')}<span class="translit">${esc(lx[1] || '')}</span></div><div class="small">Strong’s G${key}. ${esc(lx[2] || '')}</div></div>`;
+    if (kind === 'g' || kind === 's') {
+      const lx = L.greek[key] || [];
+      const id = /^\d+$/.test(key) ? `Strong’s G${key}` : 'LSJ';
+      title = `${lx[0] || key} — ${list.length} verses`;
+      head = `<div class="card"><div class="big grc">${esc(lx[0] || '')}<span class="translit">${esc(lx[1] || '')}</span></div><div class="small">${kind === 's' ? 'Septuagint. ' : ''}${id}. ${esc(lx[2] || '')}</div></div>`;
+    } else if (kind === 'h') {
+      const lx = L.hebrew[key] || [];
+      title = `${lx[0] || 'H' + key} — ${list.length} verses`;
+      head = `<div class="card"><div class="big heb" dir="rtl" lang="he">${esc(lx[0] || '')}</div><div class="translit">${esc(lx[1] || '')}</div><div class="small">Strong’s H${key}. ${esc((lx[2] || '').replace(/[{}]/g, ''))}</div></div>`;
     } else {
-      const e = LEX.latinEntries[key];
+      const e = L.latinEntries[key];
       title = `${latCite(e[0].split(",")[0])} — ${list.length} verses`;
-      head = `<div class="card"><div class="big lat">${esc(latCite(e[0]))}</div><div class="small">${esc(e[1])}. ${esc(e[2])}</div></div>`;
+      head = `<div class="card"><div class="big lat">${esc(latCite(e[0]))}</div><div class="small">${esc(e[1])}. ${esc(e[2])}${kind === 'v' ? ' (Old Testament)' : ''}</div></div>`;
     }
     openPanel(title, head + '<div id="concList"><div class="small">Loading…</div></div>');
     const codes = [...new Set(list.map(n => VERSES[n].split('.')[0]))];
@@ -571,20 +742,18 @@
     if (!box.isConnected) return;   // the panel was replaced while loading
     let shown = 0;
     box.innerHTML = '';
+    const mainT = KIND_TEXT[kind];
     const more = () => {
       const chunk = list.slice(shown, shown + 150);
       shown += chunk.length;
       const html = chunk.map(n => {
         const V = verseByN(n);
         if (!V) return '';
-        let mainT, idx;
-        if (kind === 'g') { idx = new Set(V.g.map((g, i) => g[1] == key ? i : -1).filter(i => i >= 0)); mainT = 'grc'; }
-        else { idx = new Set(LW(V).map((w, j) => { const f = LEX.latinForms[w[1]]; return f[1].length && f[1][w[3] || 0][0] == key ? j : -1; }).filter(j => j >= 0)); mainT = 'lat'; }
-        // English via alignment
-        const dra = new Set();
+        const idx = wordsOf(V, kind, key);
+        const dra = new Set();   // the Douay-Rheims words linked to them
         idx.forEach(i => related(V, mainT, i).dra.forEach(k => dra.add(k)));
         return `<div class="conc-item" data-goto="${n}"><div class="conc-ref">${esc(refOf(n))}</div>
-          <div class="ctx ${mainT === 'grc' ? 'grc-txt' : ''}">${plainVerse(V, mainT, idx)}</div>
+          <div class="ctx ${mainT === 'grc' ? 'grc-txt' : mainT === 'heb' ? 'heb' : ''}"${mainT === 'heb' ? ' dir="rtl" lang="he"' : ''}>${plainVerse(V, mainT, idx)}</div>
           <div class="conc-sub">${plainVerse(V, 'dra', dra)}</div></div>`;
       }).join('');
       box.insertAdjacentHTML('beforeend', html);
@@ -600,50 +769,70 @@
   function closeDialog() { $('#overlay').classList.add('hidden'); }
   const closeBtn = '<button class="icon" data-close>×</button>';
 
+  // search scopes, per Testament
+  const SCOPES = {
+    OT: [['all', 'Whole Old Testament', null], ['law', 'Pentateuch (the Law)', ['GEN', 'EXO', 'LEV', 'NUM', 'DEU']],
+      ['hist', 'Historical books', ['JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'TOB', 'JDT', 'EST', '1MA', '2MA']],
+      ['wis', 'Wisdom books', ['JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'WIS', 'SIR']],
+      ['proph', 'Prophets', ['ISA', 'JER', 'LAM', 'BAR', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL']]],
+    NT: [['all', 'Whole New Testament', null], ['gospels', 'Gospels', ['MAT', 'MRK', 'LUK', 'JHN']],
+      ['paul', 'Pauline Epistles', ['ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB']]],
+  };
   function openSearch(q = '') {
+    const tm = tmOf(current.book || 'GEN');
+    const texts = ORDER.filter(t => tm === 'OT' || t !== 'heb');
+    const cur = S.mode === 'reading' && hasText(current.book, S.text) ? S.text : 'dra';
     dialog(`<h2>Search ${closeBtn}</h2>
-      <div class="srow"><input type="text" id="sq" placeholder="Words or phrase — e.g. full of grace, λόγος, gratia, G26" value="${esc(q)}"></div>
+      <div class="srow"><input type="text" id="sq" placeholder="${tm === 'OT' ? 'Words or phrase — e.g. the Lord is my shepherd, אֱלֹהִים, H430, Dominus' : 'Words or phrase — e.g. full of grace, λόγος, gratia, G26'}" value="${esc(q)}"></div>
       <div class="srow">
-        <select id="st">${ORDER.map(t => `<option value="${t}"${t === (S.mode === 'reading' ? S.text : 'dra') ? ' selected' : ''}>${TEXTS[t].long}</option>`).join('')}</select>
-        <select id="sb"><option value="all">Whole New Testament</option><option value="gospels">Gospels</option><option value="paul">Pauline Epistles</option><option value="cur">Current book</option></select>
+        <select id="st">${texts.map(t => `<option value="${t}"${t === cur ? ' selected' : ''}>${textLong(t, current.book)}</option>`).join('')}</select>
+        <select id="sb">${SCOPES[tm].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}<option value="cur">Current book</option></select>
         <label class="small"><input type="checkbox" id="sw"> whole words</label>
         <button id="sgo">Search</button>
       </div>
-      <div class="small" style="margin-bottom:8px">Greek and Latin searches ignore accents and spelling variants (æ/ae, j/i, v/u). A Strong’s number (e.g. <b>G26</b>) or an exact Greek lexical form (e.g. <b>ἀγάπη</b>) lists every occurrence of that word in any form.</div>
+      <div class="small" style="margin-bottom:8px">Searches the ${tm === 'OT' ? 'Old' : 'New'} Testament (switch Testaments with the OT / NT buttons). Hebrew, Greek and Latin searches ignore vowel points, accents and spelling variants (æ/ae, j/i, v/u). ${tm === 'OT'
+        ? 'A Strong’s number (<b>H430</b> Hebrew, <b>G2316</b> Septuagint Greek) or an exact Hebrew or Greek dictionary form (e.g. <b>אֱלֹהִים</b>) lists every occurrence of that word in any form.'
+        : 'A Strong’s number (e.g. <b>G26</b>) or an exact Greek lexical form (e.g. <b>ἀγάπη</b>) lists every occurrence of that word in any form.'}</div>
       <div id="sres"></div>`);
-    const run = () => doSearch($('#sq').value.trim(), $('#st').value, $('#sb').value, $('#sw').checked);
+    const run = () => doSearch($('#sq').value.trim(), $('#st').value, $('#sb').value, $('#sw').checked, tm);
     $('#sgo').onclick = run;
     $('#sq').onkeydown = e => { if (e.key === 'Enter') run(); };
     setTimeout(() => $('#sq').focus(), 30);
     if (q) run();
   }
-  async function doSearch(q, t, scope, whole) {
+  async function doSearch(q, t, scope, whole, tm) {
     const out = $('#sres');
     if (!q) return;
     out.innerHTML = '';
-    // lexical searches
-    const sm = q.match(/^[Gg](\d+)$/);
-    if (sm && LEX.concGreek[sm[1]]) { closeDialog(); return showConcordance('g', sm[1]); }
-    if (/[Ͱ-Ͽἀ-῿]/.test(q) && !/\s/.test(q)) {
-      const fq = fold(q);
-      const hit = Object.keys(LEX.greek).find(k => fold(LEX.greek[k][0]) === fq);
-      if (hit && LEX.concGreek[hit]) {
-        out.innerHTML = `<div class="result" data-lex-g="${hit}"><div class="ref">Lexical form match</div><div class="txt grc">${esc(LEX.greek[hit][0])} — every occurrence (G${hit})</div></div><div id="sres2"></div>`;
-      }
+    if (tm === 'OT') { try { await loadLexOT(); } catch (e) { out.innerHTML = '<div class="none">Could not load the Old Testament. Connect once to save it for offline use.</div>'; return; } }
+    const L = tm === 'OT' ? D.lexOT : LEX;
+    // lexical searches: a Strong's number, or an exact Greek / Hebrew dictionary form
+    const gk = tm === 'OT' ? 's' : 'g';
+    const sm = q.match(/^([GgHh])(\d+)$/);
+    if (sm) {
+      const kind = /[Hh]/.test(sm[1]) ? 'h' : gk;
+      if (KIND[kind].tm === tm && concList(kind, sm[2])) { closeDialog(); return showConcordance(kind, sm[2]); }
     }
+    const lexHit = (field, kind, re) => {
+      if (!re.test(q) || /\s/.test(q)) return;
+      const fq = fold(q);
+      const hit = Object.keys(L[field] || {}).find(k => fold(L[field][k][0]) === fq && concList(kind, k));
+      if (hit) out.innerHTML = `<div class="result" data-lex="${kind}:${hit}"><div class="ref">Dictionary form match</div><div class="txt ${kind === 'h' ? 'heb' : 'grc'}">${esc(L[field][hit][0])} — every occurrence (${/^\d+$/.test(hit) ? (kind === 'h' ? 'H' : 'G') + hit : 'LSJ'})</div></div><div id="sres2"></div>`;
+    };
+    lexHit('greek', gk, /[Ͱ-Ͽἀ-῿]/);
+    if (tm === 'OT') lexHit('hebrew', 'h', /[א-ת]/);
     const tgt = $('#sres2') || out;
     tgt.innerHTML = '<div class="small">Searching…</div>';
-    try { await loadAll(); } catch (e) { tgt.innerHTML = '<div class="none">Search needs every book. Some are not saved on this device yet; connect once to save them.</div>'; return; }
+    try { await loadAll(tm); } catch (e) { tgt.innerHTML = '<div class="none">Search needs every book. Some are not saved on this device yet; connect once to save them.</div>'; return; }
     const norm = t === 'lat' ? foldLat : fold;
     const nq = norm(q);
     const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp((whole ? '(^|[^\\p{L}])(' : '()(') + escRe(nq).replace(/\s+/g, '\\s+') + (whole ? ')(?=$|[^\\p{L}])' : ')'), 'u');
-    const inScope = code => {
-      const i = BOOKS.findIndex(b => b.code === code);
-      return scope === 'all' || (scope === 'gospels' && i < 4) || (scope === 'paul' && i >= 5 && i <= 18) || (scope === 'cur' && code === current.book);
-    };
+    const sc = SCOPES[tm].find(x => x[0] === scope);
+    const inScope = code => isOT(code) === (tm === 'OT') && (scope === 'cur' ? code === current.book : !sc || !sc[2] || sc[2].includes(code));
     const res = [];
-    for (let n = 0; n < VERSES.length && res.length < 1000; n++) {
+    const [lo, hi] = tm === 'OT' ? [N0, VERSES.length] : [0, N0];
+    for (let n = lo; n < hi && res.length < 1000; n++) {
       if (!inScope(VERSES[n].split('.')[0])) continue;
       const V = verseByN(n);
       if (!V) continue;
@@ -651,11 +840,11 @@
       const m = norm(plain).match(re);
       if (m) res.push([n, plain, m.index + m[1].length, m[2].length]);
     }
+    res.sort((a, b) => BOOK_IX[VERSES[a[0]].split('.')[0]] - BOOK_IX[VERSES[b[0]].split('.')[0]] || a[0] - b[0]);
     tgt.innerHTML = `<div class="small" style="margin:6px 0">${res.length >= 1000 ? 'First 1000' : res.length} verse${res.length === 1 ? '' : 's'} found</div>` +
       res.map(([n, p, a, l]) => {
-        // folded text keeps the same length for NFD-stripped strings only approximately; highlight using folded positions mapped on a per-char basis
         const mapped = markFolded(p, norm, a, l);
-        return `<div class="result" data-goto="${n}"><div class="ref">${esc(refOf(n))}</div><div class="txt ${t === 'grc' ? 'grc' : ''}">${mapped}</div></div>`;
+        return `<div class="result" data-goto="${n}"><div class="ref">${esc(refOf(n))}</div><div class="txt ${t === 'grc' ? 'grc' : t === 'heb' ? 'heb' : ''}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${mapped}</div></div>`;
       }).join('');
   }
   function markFolded(p, norm, a, l) {
@@ -666,13 +855,42 @@
     return esc(p.slice(0, s)) + '<mark>' + esc(p.slice(s, e)) + '</mark>' + esc(p.slice(e));
   }
 
+  // Old Testament references follow the verse numbers shown in this app: the Hebrew/BSB numbering, except Tobit, Judith,
+  // Esther, the Maccabees, Wisdom, Sirach, Baruch and Daniel, which follow the Vulgate/Douay-Rheims.
+  const PASSAGES_OT = [
+    ['Creation and Covenant', [
+      ['The Creation', 'GEN', 1, 1, 31], ['The Fall, and the first promise of a Redeemer', 'GEN', 3, 1, 15], ['The covenant with Noah', 'GEN', 9, 8, 17],
+      ['Melchizedek offers bread and wine', 'GEN', 14, 17, 20], ['The sacrifice of Isaac', 'GEN', 22, 1, 18], ['Jacob’s ladder', 'GEN', 28, 10, 17],
+      ['The burning bush: “I am who am”', 'EXO', 3, 1, 15], ['The Passover', 'EXO', 12, 1, 14], ['The crossing of the Red Sea', 'EXO', 14, 15, 31],
+      ['The Canticle of Moses', 'EXO', 15, 1, 18], ['Manna from heaven', 'EXO', 16, 1, 15], ['The Ten Commandments', 'EXO', 20, 1, 17],
+      ['The priestly blessing', 'NUM', 6, 22, 27], ['Hear, O Israel (the Shema)', 'DEU', 6, 4, 9]]],
+    ['Kings and Prophets', [
+      ['Ruth: “Whither thou goest, I will go”', 'RUT', 1, 16, 17], ['The Canticle of Hannah', '1SA', 2, 1, 10], ['The call of Samuel', '1SA', 3, 1, 10],
+      ['The promise to David', '2SA', 7, 8, 17], ['Elijah on Horeb: the still small voice', '1KI', 19, 9, 13], ['The call of Isaiah: “Holy, holy, holy”', 'ISA', 6, 1, 8],
+      ['A virgin shall conceive: Emmanuel', 'ISA', 7, 10, 14], ['Unto us a child is born', 'ISA', 9, 2, 7], ['The shoot from the root of Jesse', 'ISA', 11, 1, 9],
+      ['The Suffering Servant', 'ISA', 52, 13, '53:12'], ['The Spirit of the Lord is upon me', 'ISA', 61, 1, 3], ['The new covenant', 'JER', 31, 31, 34],
+      ['The valley of dry bones', 'EZK', 37, 1, 14], ['Water flowing from the Temple', 'EZK', 47, 1, 12], ['The Son of Man on the clouds of heaven', 'DAN', 7, 9, 14],
+      ['The Spirit poured out on all flesh', 'JOL', 2, 28, 32], ['Bethlehem, out of thee shall he come forth', 'MIC', 5, 2, 5],
+      ['Thy king cometh, riding upon an ass', 'ZEC', 9, 9, 10], ['A clean oblation in every place', 'MAL', 1, 11, 11]]],
+    ['Psalms, Canticles and Wisdom', [
+      ['Psalm 1: Blessed is the man', 'PSA', 1, 1, 6], ['Psalm 22 (21): My God, my God, why hast thou forsaken me?', 'PSA', 22, 1, 31],
+      ['Psalm 23 (22): The Lord is my shepherd', 'PSA', 23, 1, 6], ['Psalm 51 (50): The Miserere', 'PSA', 51, 1, 19],
+      ['Psalm 110 (109): Dixit Dominus', 'PSA', 110, 1, 7], ['Psalm 130 (129): De profundis', 'PSA', 130, 1, 8],
+      ['The Canticle of the Three Young Men (Benedicite)', 'DAN', 3, 57, 88], ['I know that my Redeemer liveth', 'JOB', 19, 25, 27],
+      ['Wisdom at the creation of the world', 'PRO', 8, 22, 31], ['A time for every thing', 'ECC', 3, 1, 8], ['Thou art all fair, my love (Tota pulchra)', 'SNG', 4, 7, 7],
+      ['The souls of the just are in the hand of God', 'WIS', 3, 1, 9]]],
+    ['The Deuterocanonical Books', [
+      ['The angel Raphael makes himself known', 'TOB', 12, 6, 15], ['Thou art the glory of Jerusalem', 'JDT', 15, 10, 11],
+      ['The mother and her seven sons', '2MA', 7, 1, 41], ['Prayer for the dead', '2MA', 12, 38, 46], ['Wisdom seen upon earth', 'BAR', 3, 36, 38],
+      ['Susanna', 'DAN', 13, 1, 64]]],
+  ];
   const PASSAGES = [
     ['The Gospels and Our Lord', [
       ['The Prologue of St. John (the “Last Gospel”)', 'JHN', 1, 1, 14], ['The Annunciation', 'LUK', 1, 26, 38], ['The Visitation', 'LUK', 1, 39, 45],
       ['The Nativity', 'LUK', 2, 1, 20], ['The Presentation in the Temple', 'LUK', 2, 22, 40], ['The Finding in the Temple', 'LUK', 2, 41, 52],
       ['The Baptism of the Lord', 'MAT', 3, 13, 17], ['The Wedding at Cana', 'JHN', 2, 1, 11], ['The Sermon on the Mount', 'MAT', 5, 1, 48],
       ['The Transfiguration', 'MAT', 17, 1, 9], ['The Bread of Life Discourse', 'JHN', 6, 22, 71], ['The Good Shepherd', 'JHN', 10, 1, 18],
-      ['The Raising of Lazarus', 'JHN', 11, 1, 45], ['The Passion according to St. John', 'JHN', 18, 1, 42], ['The Resurrection', 'MAT', 28, 1, 10],
+      ['The Raising of Lazarus', 'JHN', 11, 1, 45], ['The Passion according to St. John', 'JHN', 18, 1, '19:42'], ['The Resurrection', 'MAT', 28, 1, 10],
       ['The Road to Emmaus', 'LUK', 24, 13, 35], ['The Great Commission', 'MAT', 28, 16, 20], ['The Ascension', 'ACT', 1, 6, 11]]],
     ['Prayers and Canticles', [
       ['The Our Father (Pater Noster)', 'MAT', 6, 9, 13], ['The Hail Mary — the Angel’s greeting', 'LUK', 1, 28, 28], ['The Hail Mary — St. Elizabeth’s greeting', 'LUK', 1, 42, 42],
@@ -694,18 +912,21 @@
       ['The new heaven and the new earth', 'REV', 21, 1, 8]]],
   ];
   function openPassages() {
-    dialog(`<h2>Notable passages ${closeBtn}</h2><div class="plist">${PASSAGES.map(([h, items]) => `<h3>${esc(h)}</h3>` +
-      items.map(([t, b, c, v1, v2]) => `<a href="#/${b}/${c}/${v1}" data-close>${esc(t)}<span>${esc(navName(BOOK[b]))} ${c}:${v1}${v2 !== v1 ? '–' + v2 : ''}</span></a>`).join('')).join('')}</div>`);
+    const tm = tmOf(current.book || 'GEN');
+    const list = (title, groups) => `<h3 class="tm-h">${title}</h3>` + groups.map(([h, items]) => `<h3>${esc(h)}</h3>` +
+      items.filter(x => BOOK[x[1]]).map(([t, b, c, v1, v2]) => `<a href="#/${b}/${c}/${v1}" data-close>${esc(t)}<span>${esc(navName(BOOK[b]))} ${c}:${v1}${v2 !== v1 ? '–' + v2 : ''}</span></a>`).join('')).join('');
+    const ot = OT_BOOKS.length ? list('Old Testament', PASSAGES_OT) : '', nt = list('New Testament', PASSAGES);
+    dialog(`<h2>Notable passages ${closeBtn}</h2><div class="plist">${tm === 'OT' ? ot + nt : nt + ot}</div>`);
   }
 
   function openNotes() {
-    const refs = [...new Set([...bookmarks, ...Object.keys(notes)])].filter(r => VNUM[r] !== undefined).sort((a, b) => VNUM[a] - VNUM[b]);
+    const refs = [...new Set([...bookmarks, ...Object.keys(notes)])].filter(r => VNUM[r] !== undefined).sort((a, b) => BOOK_IX[a.split('.')[0]] - BOOK_IX[b.split('.')[0]] || VNUM[a] - VNUM[b]);
     dialog(`<h2>Bookmarks &amp; notes ${closeBtn}</h2>${refs.length ? '' : '<div class="none">No bookmarks or notes yet. Click a verse number to bookmark a verse or write a note.</div>'}
       ${refs.map(r => `<div class="result" data-goto="${VNUM[r]}"><div class="ref">${bookmarks.includes(r) ? '★ ' : ''}${esc(refOf(VNUM[r]))}</div>${notes[r] ? `<div class="txt">${esc(notes[r])}</div>` : ''}</div>`).join('')}
       <div class="btnrow" style="margin-top:14px"><button id="exportNotes">Export notes, bookmarks &amp; flashcards (.json)</button><label class="small"><button id="importBtn">Import…</button><input type="file" id="importNotes" accept=".json" class="hidden"></label></div>`);
     $('#exportNotes').onclick = () => {
       const blob = new Blob([JSON.stringify({ notes, bookmarks, flashcards: { srs, studied } }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nt-study-notes.json'; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biblia-notes.json'; a.click();
     };
     $('#importBtn').onclick = () => $('#importNotes').click();
     $('#importNotes').onchange = e => {
@@ -728,9 +949,9 @@
       <div class="set-grid">
         <label>Theme</label><div><select id="setTheme"><option value="auto">Match system</option><option value="light">Light</option><option value="sepia">Sepia</option><option value="dark">Dark</option></select></div>
         <label>Text size</label><div><input type="range" id="setSize" min="15" max="30" value="${S.size}"> <span id="sizeVal">${S.size}px</span></div>
-        <label>Interlinear glosses</label><div><label><input type="checkbox" id="setInter"${S.interlinear ? ' checked' : ''}> show English under each Greek and Latin word (with Greek parsing codes)</label></div>
+        <label>Interlinear glosses</label><div><label><input type="checkbox" id="setInter"${S.interlinear ? ' checked' : ''}> show English under each Hebrew, Greek and Latin word (with Hebrew and Greek parsing codes)</label></div>
         <label>Section headings</label><div><label><input type="checkbox" id="setHead"${S.headings ? ' checked' : ''}> show section headings and cross-references</label></div>
-        <label>Words of Christ</label><div><label><input type="checkbox" id="setRed"${S.red ? ' checked' : ''}> in red (BSB)</label></div>
+        <label>Words of Christ</label><div><label><input type="checkbox" id="setRed"${S.red ? ' checked' : ''}> in red (BSB New Testament)</label></div>
         <label>Supplied words</label><div><label><input type="checkbox" id="setSup"${S.supplied ? ' checked' : ''}> show words supplied by the translator in italics (BSB)</label></div>
         <label>Challoner’s notes</label><div><label><input type="checkbox" id="setCh"${S.challoner ? ' checked' : ''}> show the Douay-Rheims book introductions, chapter summaries and notes (‡)</label></div>
       </div>
@@ -741,14 +962,18 @@
         <h3>About the texts</h3>
         <p><b>Douay-Rheims Bible</b> (Challoner revision, 1899 American edition) — the traditional Catholic English Bible, translated from the Latin Vulgate. Public domain. <i>The Revised Standard Version (including the RSV–Catholic Edition) is still under copyright and cannot be distributed with this app.</i></p>
         <p><b>Clementine Vulgate</b> (1592/1598) — the Latin Bible of the Church, declared authentic by the Council of Trent. Public domain.</p>
+        <p><b>Hebrew Old Testament</b> — the Westminster Leningrad Codex (the Masoretic text, with the Aramaic parts of Ezra, Daniel and Jeremiah 10:11), with parsing and Strong’s numbers from the Berean interlinear tables. Public domain. Tobit, Judith, Wisdom, Sirach, Baruch, 1–2 Maccabees and the Greek parts of Esther and Daniel have come down in Greek, so they have no Hebrew text here.</p>
+        <p><b>Greek Septuagint</b> — the ancient Greek Old Testament quoted by the Apostles and the Fathers, in Sir Lancelot Brenton’s edition (1851) of the Sixtine text of 1587, which follows Codex Vaticanus. Public domain (eBible.org). Lemmas and parsing come from the Morpheus analysis of Swete’s Septuagint (QuantForge, CC BY-SA 4.0), applied here word by word. The Septuagint often renders the Hebrew freely or follows a different Hebrew text, and it numbers some books differently; the app matches its verses to the Hebrew by content.</p>
         <p><b>Greek New Testament</b> — the base text of the Berean Interlinear Bible, a modern critical text, with parsing and Strong’s numbers. Public domain. Where the Vulgate follows a different manuscript tradition (for example Luke 1:28 “blessed art thou among women”), a Latin or Douay-Rheims word may have no Greek counterpart.</p>
-        <p><b>Berean Standard Bible</b> — a modern English translation made directly from the Greek, with word-for-word links to it. Public domain (2023). It is an ecumenical translation, not an approved Catholic edition; it is included for its exact Greek–English word links.</p>
+        <p><b>Berean Standard Bible</b> — a modern English translation made directly from the Hebrew and Greek, with word-for-word links to them. Public domain (2023). It is an ecumenical translation, not an approved Catholic edition; it is included for its exact Hebrew–English and Greek–English word links, and it does not contain the deuterocanonical books.</p>
+        <h3>Verse numbers</h3>
+        <p>The Old Testament follows the Hebrew and English verse numbers (as the Catholic lectionary and modern Catholic Bibles do: Psalm 23 is “The Lord is my shepherd”). The Vulgate and Douay-Rheims number many Psalms one lower (Psalm 22 there); a note under each chapter heading gives their number, and each Latin verse is placed beside the Hebrew verse it translates. Tobit, Judith, Esther, 1–2 Maccabees, Wisdom, Sirach, Baruch and Daniel follow the Vulgate and Douay-Rheims numbering, which includes the parts found only in Greek (Esther 10:4–16:24, Daniel 3:24–90 and chapters 13–14).</p>
         <h3>How words are linked</h3>
-        <p>BSB ↔ Greek links come from the Berean interlinear tables. Vulgate ↔ Greek and Douay-Rheims ↔ Vulgate links were computed by statistical word alignment across the whole New Testament; they are reliable for most content words but are machine-made, so treat an occasional odd link with caution.</p>
+        <p>BSB ↔ Hebrew and BSB ↔ Greek links come from the Berean interlinear tables. The other links (Vulgate ↔ Hebrew, Septuagint ↔ Hebrew, Vulgate ↔ Greek, Douay-Rheims ↔ Vulgate) were computed by statistical word alignment across each Testament; they are reliable for most content words but are machine-made, so treat an occasional odd link with caution.</p>
         <h3>Notes and commentary</h3>
-        <p><b>Challoner’s notes</b>: the annotations, book introductions and chapter summaries printed with the Douay-Rheims (from the Project Gutenberg edition, public domain). <b>Catena Aurea</b>: St. Thomas Aquinas’s chain of patristic commentary on the four Gospels, translated under John Henry Newman (Oxford, 1841–45; public domain; text from isidore.co).</p>
+        <p><b>Challoner’s notes</b>: the annotations, book introductions and chapter summaries printed with the Douay-Rheims, for both Testaments (from the Project Gutenberg edition, public domain). <b>Catena Aurea</b>: St. Thomas Aquinas’s chain of patristic commentary on the four Gospels, translated under John Henry Newman (Oxford, 1841–45; public domain; text from isidore.co).</p>
         <h3>Lexicons</h3>
-        <p>Greek: <i>Strong’s Exhaustive Concordance</i> Greek dictionary (1890; Open Scriptures edition, CC BY-SA) plus the BSB interlinear glosses. Latin: William Whitaker’s <i>WORDS</i> dictionary and inflection tables, with the Latin forms analysed by this app.</p>
+        <p>Hebrew: <i>Strong’s Exhaustive Concordance</i> Hebrew dictionary (1890; Open Scriptures edition, CC BY-SA) plus the BSB interlinear glosses. Greek: Strong’s Greek dictionary (Open Scriptures, CC BY-SA) and, for Septuagint words not in Strong’s, the Liddell–Scott–Jones lexicon (Perseus Digital Library, CC BY-SA 4.0). Latin: William Whitaker’s <i>WORDS</i> dictionary and inflection tables, with the Latin forms analysed by this app.</p>
         <h3>Keyboard</h3>
         <p>← / → previous / next chapter · / search · Esc close panels.</p>
       </div>`);
@@ -799,7 +1024,10 @@
       if (a === 'catena') showCatena(n);
       if (a === 'copy') {
         const strip = h => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        const txt = `${refOf(n)}\nDouay-Rheims: ${strip(plainVerse(V, 'dra'))}\nVulgate: ${strip(plainVerse(V, 'lat'))}\nGreek: ${strip(plainVerse(V, 'grc'))}\nBSB: ${strip(plainVerse(V, 'bsb'))}`;
+        const code = r.split('.')[0];
+        const txt = [`${refOf(n)}`, `Douay-Rheims: ${strip(plainVerse(V, 'dra'))}`, `Vulgate: ${strip(plainVerse(V, 'lat'))}`,
+          V.hb && V.hb.length ? `Hebrew: ${strip(plainVerse(V, 'heb'))}` : '', V.g.length ? `${isOT(code) ? 'Septuagint' : 'Greek'}: ${strip(plainVerse(V, 'grc'))}` : '',
+          V.e.length ? `BSB: ${strip(plainVerse(V, 'bsb'))}` : ''].filter(Boolean).join('\n');
         navigator.clipboard?.writeText(txt);
       }
       if (a === 'link') { const [b, c, v] = r.split('.'); navigator.clipboard?.writeText(location.href.split('#')[0] + `#/${b}/${c}/${v}`); }
@@ -808,7 +1036,7 @@
   }
 
   // ------------------------------------------------------------------ parsing tables (declensions and conjugations)
-  // Latin tables are generated from Whitaker's stems and endings; Greek tables show every form found in the NT.
+  // Latin tables are generated from Whitaker's stems and endings; Greek and Hebrew tables show every form found in that Testament.
   const CASES_L = ['NOM', 'GEN', 'DAT', 'ACC', 'ABL', 'VOC'];
   const CASE_NAME = { NOM: 'Nominative', GEN: 'Genitive', DAT: 'Dative', ACC: 'Accusative', ABL: 'Ablative', VOC: 'Vocative', LOC: 'Locative',
     N: 'Nominative', G: 'Genitive', D: 'Dative', A: 'Accusative', V: 'Vocative' };
@@ -868,8 +1096,8 @@
     const cell = c => { const k = foldLat(c || ''); return `<td${c && hi && k === hi ? ' class="hit"' : ''}>${c ? esc(c) : '<span class="nf">—</span>'}</td>`; };
     return `<div class="para-wrap"><table class="para"><thead><tr><th></th>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, cs]) => `<tr><th>${esc(l)}</th>${cs.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
-  function latinParadigm(ix, hiForm) {
-    const P = D.paradigms.latin, e = P.ent[ix], L = LEX.latinEntries[ix];
+  function latinParadigm(ix, hiForm, ot) {
+    const P = (ot ? D.paradigmsOT : D.paradigms).latin, e = P.ent[ix], L = (ot ? D.lexOT : LEX).latinEntries[ix];
     if (!e) return '<div class="none">Whitaker’s dictionary lists this word as an irregular or unique form, so it has no table.</div>';
     if (e[1][0] === "9") return `<div class="para-head"><span class="big lat">${esc(latCite(L[0]))}</span> <span class="small">${esc(L[1])} — ${esc(L[2])}</span></div><div class="none">This word is indeclinable: it keeps the same form in every case (common with Hebrew names in the Vulgate).</div>`;
     const F = latForms(e, P.infl);
@@ -938,8 +1166,8 @@
   const G_TENSE = { P: 'Present', I: 'Imperfect', F: 'Future', A: 'Aorist', R: 'Perfect', L: 'Pluperfect' };
   const G_MOOD = { I: 'Indicative', S: 'Subjunctive', O: 'Optative', M: 'Imperative', N: 'Infinitive', P: 'Participle' };
   const G_VOICE = { A: 'active', M: 'middle', P: 'passive', 'M/P': 'middle/passive' };
-  function greekParadigm(strong, hiMorph) {
-    const forms = Object.assign({}, D.paradigms.greek[strong] || {});
+  function greekParadigm(strong, hiMorph, ot) {
+    const forms = Object.assign({}, (ot ? D.paradigmsOT : D.paradigms).greek[strong] || {});
     // A few forms (mostly of εἰμί) are tagged without a voice, e.g. V-PI-3S, while the rest are V-PIA-3S:
     // file them with the active forms so the table has one row per tense.
     for (const c of Object.keys(forms)) {
@@ -950,7 +1178,7 @@
       delete forms[c];
     }
     if (hiMorph) hiMorph = hiMorph.replace(/^V-([PIFARL])([ISOMNP])(-|$)/, 'V-$1$2A$3');
-    const lx = LEX.greek[strong] || [];
+    const lx = (ot ? D.lexOT : LEX).greek[strong] || [];
     const lower = lx[0] && lx[0][0] === lx[0][0].toLowerCase();
     const show = f => (lower && f ? f[0].toLowerCase() + f.slice(1) : f);
     const codes = Object.keys(forms);
@@ -995,16 +1223,63 @@
       h += table(head, ['N', 'G', 'D', 'A', 'V'].map(cs => [CASE_NAME[cs], cols.map(([g, n]) => `${pre}-${cs}${g}${person}${n}${deg ? '-' + deg : ''}`)])
         .filter(([, cs]) => cs.some(c => forms[c])));
     }
-    if (!h) h = '<div class="none">This word does not change its form (or has only one form in the New Testament).</div>';
-    return `<div class="para-head"><span class="big grc">${esc(lx[0] || '')}</span> <span class="small">G${strong} — ${esc((lx[2] || '').slice(0, 140))}</span></div>` + h +
-      '<p class="small">Every form of this word that occurs in the New Testament, arranged by its parsing. A dash means the form does not occur in the New Testament (it still exists in Greek).</p>';
+    const where = ot ? "the Septuagint" : "the New Testament";
+    if (!h) h = `<div class="none">This word does not change its form (or has only one form in ${where}).</div>`;
+    return `<div class="para-head"><span class="big grc">${esc(lx[0] || "")}</span> <span class="small">${/^\d+$/.test(strong) ? "G" + strong : "LSJ"} — ${esc((lx[2] || "").slice(0, 140))}</span></div>` + h +
+      `<p class="small">Every form of this word that occurs in ${where}, arranged by its parsing. A dash means the form does not occur in ${where} (it still exists in Greek).</p>`;
+  }
+  // Hebrew: every form of the word found in the Old Testament (without prefixes or pronoun suffixes), by its parsing.
+  const H_STEMS = ['Qal', 'QalPass', 'Nifal', 'Piel', 'Pual', 'Hifil', 'Hofal', 'Hitpael', 'Hitpoel', 'Hitpolel', 'Polel', 'Polal', 'Poel', 'Pilpel', 'Hishtafel', 'Peal', 'Peil', 'Pael', 'Haphel', 'Aphel', 'Hithpeel', 'Hithpaal', 'Ithpeel', 'Ithpaal', 'Shaphel'];
+  const H_CONJ = [['Perf', 'Perfect'], ['Imperf', 'Imperfect'], ['ConsecImperf', 'Imperfect with waw consecutive (wayyiqtol)'], ['ConjPerf', 'Perfect with waw (weqatal)'],
+    ['ConjImperf', 'Imperfect with waw'], ['Imperf.Jus', 'Jussive'], ['Imperf.Cohort', 'Cohortative'], ['Imp', 'Imperative']];
+  const H_PGN = ['3ms', '3fs', '3cs', '2ms', '2fs', '1cs', '3mp', '3fp', '3cp', '2mp', '2fp', '1cp'];
+  const H_PGN_LBL = { '3ms': '3rd m. sg.', '3fs': '3rd f. sg.', '3cs': '3rd c. sg.', '2ms': '2nd m. sg.', '2fs': '2nd f. sg.', '1cs': '1st sg.', '3mp': '3rd m. pl.', '3fp': '3rd f. pl.', '3cp': '3rd pl.', '2mp': '2nd m. pl.', '2fp': '2nd f. pl.', '1cp': '1st pl.', ms: 'masc. sg.', fs: 'fem. sg.', mp: 'masc. pl.', fp: 'fem. pl.', md: 'masc. du.', fd: 'fem. du.', cs: 'common sg.', cp: 'common pl.', cd: 'common du.', bs: 'sg.', bp: 'pl.' };
+  function hebrewParadigm(strong, hiMorph) {
+    const forms = D.paradigmsOT.hebrew[strong] || {}, lx = D.lexOT.hebrew[strong] || [];
+    const codes = Object.keys(forms);
+    const cell = code => { const f = code && forms[code]; return `<td${code && code === hiMorph ? ' class="hit"' : ''}>${f ? `<span class="heb" lang="he">${esc(f)}</span>` : '<span class="nf">—</span>'}</td>`; };
+    const table = (head, rows) => `<div class="para-wrap"><table class="para"><thead><tr><th></th>${head.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, cs]) => `<tr><th>${esc(l)}</th>${cs.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
+    let h = '';
+    // imperatives are coded by gender and number only (V-Qal-Imp-ms): file them under the 2nd person
+    const verbs = codes.map(c => { const m = c.match(/^V-([A-Za-z]+)-([A-Za-z.]+)(?:-(\w+))?$/); if (m && /^Imp/.test(m[2]) && /^[mfc][sp]$/.test(m[3] || '')) { m[3] = '2' + m[3]; m.code = c; } return { c, m }; }).filter(x => x.m);
+    const stems = [...new Set(verbs.map(x => x.m[1]))].sort((a, b) => (H_STEMS.indexOf(a) + 1 || 99) - (H_STEMS.indexOf(b) + 1 || 99));
+    for (const st of stems) {
+      const mine = verbs.filter(x => x.m[1] === st);
+      const fin = mine.filter(x => x.m[3] && /^[123]/.test(x.m[3]));
+      const cols = H_PGN.filter(p => fin.some(x => x.m[3] === p));
+      h += `<h3>${esc(st)}</h3>`;
+      if (fin.length) {
+        const conj = [...H_CONJ.filter(([k]) => fin.some(x => x.m[2] === k)), ...[...new Set(fin.map(x => x.m[2]))].filter(k => !H_CONJ.some(([q]) => q === k)).map(k => [k, k])];
+        const codeAt = (k, p) => { const x = fin.find(y => y.m[2] === k && y.m[3] === p); return x ? x.c : null; };
+        h += table(cols.map(p => H_PGN_LBL[p] || p), conj.map(([k, l]) => [l, cols.map(p => codeAt(k, p))]));
+      }
+      const non = mine.filter(x => !(x.m[3] && /^[123]/.test(x.m[3]))).sort((a, b) => a.c.localeCompare(b.c));
+      if (non.length) h += table(['Form'], non.map(x => [`${{ Inf: 'Infinitive construct', InfAbs: 'Infinitive absolute', Prtcpl: 'Participle', QalPassPrtcpl: 'Passive participle' }[x.m[2]] || x.m[2]}${x.m[3] ? ', ' + (H_PGN_LBL[x.m[3].replace(/c$/, '')] || x.m[3]) + (/[sdp]c$/.test(x.m[3]) ? ' construct' : '') : ''}`, [x.c]]));
+    }
+    // nouns, adjectives, numerals: gender x state (absolute / construct) by number
+    const noms = codes.map(c => ({ c, m: c.match(/^(N|Adj|Number)-(?:proper-)?([mfcbo]?)([sdp])(c?)$/) })).filter(x => x.m);
+    if (noms.length) {
+      const rows = [];
+      for (const g of [...new Set(noms.map(x => x.m[2]))].sort((a, b) => 'mfcbo'.indexOf(a) - 'mfcbo'.indexOf(b))) {
+        for (const stt of ['', 'c']) {
+          const cs = ['s', 'p', 'd'].map(n => { const x = noms.find(y => y.m[2] === g && y.m[3] === n && y.m[4] === stt); return x ? x.c : null; });
+          if (cs.some(Boolean)) rows.push([`${{ m: 'Masculine', f: 'Feminine', c: 'Common', b: '', o: 'Ordinal' }[g] || ''} ${stt ? 'construct' : 'absolute'}`.trim(), cs]);
+        }
+      }
+      const used = ['s', 'p', 'd'].map((n, k) => rows.some(r => r[1][k]));
+      h += table(['Singular', 'Plural', 'Dual'].filter((_, k) => used[k]), rows.map(([l, cs]) => [l, cs.filter((_, k) => used[k])]));
+    }
+    if (!h) h = '<div class="none">This word does not change its form in the Old Testament (or occurs only with prefixes or suffixes).</div>';
+    return `<div class="para-head"><span class="big heb" lang="he">${esc(lx[0] || '')}</span> <span class="small">H${strong} — ${esc((lx[2] || '').replace(/[{}]/g, '').slice(0, 140))}</span></div>` + h +
+      '<p class="small">Every form of this word that occurs in the Hebrew Old Testament on its own (without prefixes such as “and”, “in”, “the”, or pronoun endings), arranged by its parsing, with the accents removed. A dash means the form does not occur.</p>';
   }
   async function openParadigm(spec) {
     const [kind, key, extra] = spec.split(':');
-    dialog(`<h2>${kind === 'g' ? 'Greek' : 'Latin'} parsing table ${closeBtn}</h2><div id="paraBody" class="small">Loading…</div>`);
-    try { await loadParadigms(); } catch (e) { $('#paraBody').innerHTML = '<div class="none">Could not load the tables. If you are offline, open the app once while connected so they are saved.</div>'; return; }
+    const ot = KIND[kind].tm === 'OT';
+    dialog(`<h2>${{ g: 'Greek', s: 'Greek (Septuagint)', h: 'Hebrew', l: 'Latin', v: 'Latin' }[kind]} parsing table ${closeBtn}</h2><div id="paraBody" class="small">Loading…</div>`);
+    try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { $('#paraBody').innerHTML = '<div class="none">Could not load the tables. If you are offline, open the app once while connected so they are saved.</div>'; return; }
     $('#paraBody').className = '';
-    $('#paraBody').innerHTML = kind === 'g' ? greekParadigm(key, extra) : latinParadigm(+key, extra && decodeURIComponent(extra));
+    $('#paraBody').innerHTML = kind === 'h' ? hebrewParadigm(key, extra) : kind === 'g' || kind === 's' ? greekParadigm(key, extra, ot) : latinParadigm(+key, extra && decodeURIComponent(extra), ot);
     const hit = $("#paraBody .hit"), dlg = $("#dialog");
     if (hit) {
       dlg.scrollTop += hit.getBoundingClientRect().top - dlg.getBoundingClientRect().top - dlg.clientHeight / 2;
@@ -1014,7 +1289,7 @@
   }
 
   // ------------------------------------------------------------------ vocabulary flashcards (spaced repetition)
-  // Card keys: "g:<strong>" (Greek) or "l:<latin entry index>". Review state lives in localStorage.
+  // Card keys: "<kind>:<id>" (see KIND: g/l New Testament Greek/Latin, h/s/v Old Testament Hebrew/Septuagint/Vulgate). Review state lives in localStorage.
   let srs = store.get('srs', {});           // key -> {due, ivl, ef, reps, lapses}
   let studied = store.get('studied', {});   // key -> {n: verse where looked up, t: time}
   let srsDay = store.get('srsDay', { day: 0, fresh: 0 });
@@ -1030,7 +1305,8 @@
   let freqCache = {};
   function freqList(lang) {
     if (freqCache[lang]) return freqCache[lang];
-    const src = lang === 'g' ? LEX.concGreek : LEX.concLatin;
+    const L = KIND[lang].lex(); if (!L) return [];
+    const src = L[KIND[lang].conc];
     return freqCache[lang] = Object.keys(src).map(k => [k, vcount(src[k])]).sort((a, b) => b[1] - a[1]).map(x => lang + ':' + x[0]);
   }
   function deckKeys(lang, deck) {
@@ -1045,12 +1321,18 @@
   }
   function cardInfo(key) {
     const [lang, id] = key.split(':');
-    if (lang === 'g') {
-      const lx = LEX.greek[id] || [];
-      return { lang, id, word: lx[0] || 'G' + id, sub: lx[1] || '', cls: 'grc', pos: '', mean: lx[2] || '', extra: lx[5] ? 'BSB: ' + lx[5].replace(/ \(\d+\)/g, '').split('; ').filter(x => !/^v+$|^-$/.test(x)).join('; ') : '', occ: vcount(LEX.concGreek[id]) };
+    const L = KIND[lang].lex(), occ = vcount(concList(lang, id));
+    const renderings = (lx, label) => lx[5] ? label + ': ' + lx[5].replace(/ \(\d+\)/g, '').split('; ').filter(x => !/^v+$|^-$/.test(x)).join('; ') : '';
+    if (lang === 'g' || lang === 's') {
+      const lx = L.greek[id] || [];
+      return { lang, id, word: lx[0] || id, sub: lx[1] || '', cls: 'grc', pos: '', mean: lx[2] || '', extra: renderings(lx, lang === 'g' ? 'BSB' : 'Renderings'), occ };
     }
-    const e = LEX.latinEntries[id] || ['', '', ''];
-    return { lang, id, word: latCite(e[0]), sub: "", cls: "lat", pos: e[1], mean: e[2], extra: '', occ: vcount(LEX.concLatin[id]) };
+    if (lang === 'h') {
+      const lx = L.hebrew[id] || [];
+      return { lang, id, word: lx[0] || 'H' + id, sub: lx[1] || '', cls: 'heb', pos: '', mean: (lx[2] || '').replace(/[{}]/g, ''), extra: renderings(lx, 'BSB'), occ };
+    }
+    const e = L.latinEntries[id] || ['', '', ''];
+    return { lang, id, word: latCite(e[0]), sub: "", cls: "lat", pos: e[1], mean: e[2], extra: '', occ };
   }
   function nextIvl(s, grade) {
     s = s || { ivl: 0, ef: 2.5, reps: 0 };
@@ -1071,8 +1353,13 @@
   }
 
   let fc = { lang: 'g', deck: '100' };
-  function openCards() {
+  async function openCards() {
     fc = Object.assign(fc, store.get('fcPrefs', {}));
+    if (!KIND[fc.lang] || (KIND[fc.lang].tm === 'OT' && !OT_BOOKS.length)) fc.lang = 'g';
+    if (KIND[fc.lang].tm === 'OT' && !D.lexOT) {
+      dialog(`<h2>Vocabulary flashcards ${closeBtn}</h2><div class="small">Loading the Old Testament dictionary…</div>`);
+      try { await loadLexOT(); } catch (e) { fc.lang = 'g'; }
+    }
     const nStudied = l => Object.keys(studied).filter(k => k[0] === l).length;
     const keys = deckKeys(fc.lang, fc.deck), st = deckStats(keys);
     const d = today();
@@ -1080,7 +1367,7 @@
     const newLeft = Math.max(0, S.newPerDay - srsDay.fresh);
     dialog(`<h2>Vocabulary flashcards ${closeBtn}</h2>
       <div class="srow">
-        <select id="fcLang"><option value="g">Greek</option><option value="l">Latin</option></select>
+        <select id="fcLang">${OT_BOOKS.length ? '<optgroup label="Old Testament"><option value="h">Hebrew</option><option value="s">Greek (Septuagint)</option><option value="v">Latin (Vulgate)</option></optgroup>' : ''}<optgroup label="New Testament"><option value="g">Greek</option><option value="l">Latin</option></optgroup></select>
         <select id="fcDeck">
           <option value="studied">Words I have looked up (${nStudied(fc.lang)})</option>
           <option value="100">Most frequent 100</option><option value="300">Most frequent 300</option>
@@ -1090,7 +1377,7 @@
       <div class="fc-stats"><div><b>${st.due}</b><span>due for review</span></div><div><b>${Math.min(st.fresh, newLeft)}</b><span>new today (of ${st.fresh} unseen)</span></div><div><b>${st.learned}</b><span>in progress or learned</span></div></div>
       <div class="btnrow"><button id="fcStart" class="primary"${st.due + Math.min(st.fresh, newLeft) ? '' : ' disabled'}>Study now</button>
         <label class="small">New cards per day <input type="number" id="fcNew" min="0" max="200" value="${S.newPerDay}" style="width:4.5em"></label></div>
-      <p class="small">Cards come back on a spaced-repetition schedule: the better you know a word, the longer until you see it again. Your progress is saved in this browser (and included in Notes → Export). Clicking any Greek or Latin word while reading adds it to “Words I have looked up”.</p>`);
+      <p class="small">Cards come back on a spaced-repetition schedule: the better you know a word, the longer until you see it again. Your progress is saved in this browser (and included in Notes → Export). Clicking any word while reading adds its Hebrew, Greek and Latin words to “Words I have looked up” for that Testament. Frequency lists count the verses each word appears in.</p>`);
     $('#fcLang').value = fc.lang; $('#fcDeck').value = fc.deck;
     const re = () => { fc.lang = $('#fcLang').value; fc.deck = $('#fcDeck').value; store.set('fcPrefs', fc); openCards(); };
     $('#fcLang').onchange = re; $('#fcDeck').onchange = re;
@@ -1118,7 +1405,7 @@
           <div id="fcBack" class="hidden">
             <div class="fc-mean">${c.pos ? `<i>${esc(c.pos)}.</i> ` : ''}${esc(c.mean)}</div>
             ${c.extra ? `<div class="small">${esc(c.extra)}</div>` : ''}
-            <div class="small">In ${c.occ} verse${c.occ === 1 ? '' : 's'} of the New Testament.</div>
+            <div class="small">In ${c.occ} verse${c.occ === 1 ? '' : 's'} of ${tmWords(c.lang)}.</div>
             <div id="fcEx" class="fc-ex"></div>
           </div>
         </div>
@@ -1145,7 +1432,7 @@
   async function example(key) {
     const [lang, id] = key.split(':');
     const st = studied[key];
-    const list = decode(lang === 'g' ? LEX.concGreek[id] : LEX.concLatin[id]);
+    const list = decode(concList(lang, id));
     const n = st && st.n !== undefined ? st.n : list[0];
     if (n === undefined) return;
     const box = $('#fcEx');                 // this card's box: by the time the book loads, another card may be showing
@@ -1153,16 +1440,16 @@
     try { await loadBook(VERSES[n].split('.')[0]); } catch (e) { return; }
     const V = verseByN(n);
     if (!V || !box.isConnected) return;
-    let idx, t;
-    if (lang === 'g') { t = 'grc'; idx = new Set(V.g.map((g, i) => g[1] == id ? i : -1).filter(i => i >= 0)); }
-    else { t = 'lat'; idx = new Set(LW(V).map((w, j) => { const f = LEX.latinForms[w[1]]; return f[1].length && f[1][w[3] || 0][0] == id ? j : -1; }).filter(j => j >= 0)); }
+    const t = KIND_TEXT[lang], idx = wordsOf(V, lang, id);
     const dra = new Set(); idx.forEach(i => related(V, t, i).dra.forEach(k => dra.add(k)));
-    box.innerHTML = `<div class="conc-ref">${esc(refOf(n))}</div><div class="ctx ${t === 'grc' ? 'grc-txt' : ''}">${plainVerse(V, t, idx)}</div><div class="conc-sub">${plainVerse(V, 'dra', dra)}</div>`;
+    box.innerHTML = `<div class="conc-ref">${esc(refOf(n))}</div><div class="ctx ${t === 'grc' ? 'grc-txt' : t === 'heb' ? 'heb' : ''}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${plainVerse(V, t, idx)}</div><div class="conc-sub">${plainVerse(V, 'dra', dra)}</div>`;
   }
 
   // ------------------------------------------------------------------ offline use (installable app)
-  const DATA_CACHE = 'nt-data-2';   // keep in step with sw.js
-  const DATA_FILES = () => ['paradigms', ...BOOKS.map(b => 'book_' + b.code), ...BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c)].map(k => 'data/' + k + '.js');
+  const DATA_CACHE = 'nt-data-3';   // keep in step with sw.js
+  // New Testament first (it is smaller), then the Old Testament
+  const DATA_FILES = () => ['paradigms', ...NT_BOOKS.map(b => 'book_' + b.code), ...NT_BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c),
+    ...(OT_BOOKS.length ? ['lexicon_ot', 'paradigms_ot'] : []), ...OT_BOOKS.map(b => 'book_' + b.code), ...OT_BOOKS.map(b => 'notes_' + b.code)].map(k => 'data/' + k + '.js');
   const offline = { state: 'off', done: 0, total: 0 };
   async function offlineSync() {
     if (!('caches' in window) || !navigator.serviceWorker || location.protocol === 'file:') return;
@@ -1200,8 +1487,14 @@
   // ------------------------------------------------------------------ wiring
   function init() {
     applySettings();
-    $('#bookSel').innerHTML = BOOKS.map(b => `<option value="${b.code}">${esc(navName(b))}</option>`).join('');
-    $('#textTabs').innerHTML = ORDER.map(t => `<button class="tab" data-t="${t}" role="tab">${TEXTS[t].short}</button>`).join('');
+    if (!OT_BOOKS.length) $('.testament').hidden = true;
+    $$('.testament .seg').forEach(b => b.onclick = () => {
+      const tm = b.dataset.tm;
+      if (tm === tmOf(current.book)) return;
+      const last = store.get('last' + tm, null);   // return to where you were reading in that Testament
+      if (last && BOOK[last[0]]) go(last[0], last[1]); else go(tm === 'OT' ? 'GEN' : 'MAT', 1);
+    });
+    $('#textTabs').innerHTML = ORDER.map(t => `<button class="tab" data-t="${t}" role="tab">${t === "dra" ? `<span class="full">Douay-Rheims</span><span class="phone-only">Douay</span>` : TEXTS[t].short}</button>`).join('');
     $('#bookSel').onchange = e => go(e.target.value, 1);
     $('#chapSel').onchange = e => go(current.book, +e.target.value);
     $('#prevBtn').onclick = () => { const p = prevChapter(current.book, current.c); if (p) go(p[0], p[1]); };
@@ -1246,12 +1539,10 @@
       if (pt) { openParadigm(pt.dataset.ptable); return; }
       const ni = e.target.closest('.note-ico');
       if (ni) { editNote(+ni.dataset.note); return; }
-      const cg = e.target.closest('[data-conc-g]');
-      if (cg) { showConcordance('g', cg.dataset.concG); return; }
-      const cl = e.target.closest('[data-conc-l]');
-      if (cl) { showConcordance('l', cl.dataset.concL); return; }
-      const lg = e.target.closest('[data-lex-g]');
-      if (lg) { closeDialog(); showConcordance('g', lg.dataset.lexG); return; }
+      const cc = e.target.closest('[data-conc]');
+      if (cc) { const [k, id] = cc.dataset.conc.split(':'); showConcordance(k, id); return; }
+      const lg = e.target.closest('[data-lex]');
+      if (lg) { const [k, id] = lg.dataset.lex.split(':'); closeDialog(); showConcordance(k, id); return; }
       const gt = e.target.closest('[data-goto]');
       if (gt) { const [b, c, v] = VERSES[+gt.dataset.goto].split('.'); if (gt.closest('#dialog')) closeDialog(); go(b, +c, +v); return; }
       const vm = e.target.closest('[data-vmenu]');

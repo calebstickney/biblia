@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Novum Testamentum — Study Edition</title>
-<meta name="description" content="A free New Testament study edition for Catholic readers: the Douay-Rheims, the Clementine Vulgate, the Greek New Testament and the Berean Standard Bible, linked word by word. Click any word to see it in Greek, Latin and English.">
+<title>Biblia — Catholic Bible Study</title>
+<meta name="description" content="A free Catholic Bible study edition: the Douay-Rheims, the Clementine Vulgate, the Hebrew Old Testament, the Greek Septuagint and New Testament, and the Berean Standard Bible, linked word by word. Click any word to see it in Hebrew, Greek, Latin and English.">
 <link rel="canonical" href="https://calebstickney.github.io/new-testament-study/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Novum Testamentum — Study Edition">
-<meta property="og:description" content="The New Testament in Douay-Rheims English, Vulgate Latin and Greek, linked word by word, for Catholic study.">
+<meta property="og:title" content="Biblia — Catholic Bible Study">
+<meta property="og:description" content="The whole Bible in Douay-Rheims English, Vulgate Latin, Hebrew and Greek, linked word by word, for Catholic study.">
 <meta property="og:url" content="https://calebstickney.github.io/new-testament-study/">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#7a1f1f">
@@ -17,17 +17,18 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Novum Test.">
+<meta name="apple-mobile-web-app-title" content="Biblia">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@400;600&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="app/style.css">
 </head>
 <body>
 <header id="topbar">
-  <div class="brand" title="Novum Testamentum — Study Edition">
-    <span class="cross">✠</span><span class="brand-text">Novum Testamentum</span>
+  <div class="brand" title="Biblia — Catholic Bible Study">
+    <span class="cross">✠</span><span class="brand-text">Biblia</span>
   </div>
   <nav class="nav">
+    <span class="testament" role="group" aria-label="Testament"><button id="otBtn" class="seg" data-tm="OT" title="Old Testament">OT</button><button id="ntBtn" class="seg" data-tm="NT" title="New Testament">NT</button></span>
     <select id="bookSel" aria-label="Book"></select>
     <select id="chapSel" aria-label="Chapter"></select>
     <button id="prevBtn" class="icon" title="Previous chapter (←)">‹</button>
@@ -40,13 +41,13 @@
   <div class="tools">
     <button id="searchBtn" title="Search (/)">Search</button>
     <button id="passagesBtn" title="Notable passages">Passages</button>
-    <button id="cardsBtn" title="Vocabulary flashcards">Flashcards</button>
+    <button id="cardsBtn" title="Vocabulary flashcards"><span class="full">Flashcards</span><span class="phone-only">Cards</span></button>
     <a id="massBtn" class="btn" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener" title="Today’s Mass readings at the USCCB (opens in a new tab; needs a connection)">Mass<span class="long"> readings</span> ↗</a>
     <button id="notesBtn" title="Bookmarks &amp; notes">Notes</button>
     <button id="settingsBtn" class="icon" title="Settings">⚙</button>
   </div>
 </header>
-<div id="locbar"><span id="locText"></span><span id="locHint">Click any word to see it in Greek, Latin and English</span></div>
+<div id="locbar"><span id="locText"></span><span id="locHint">Click any word to see it in the other languages</span></div>
 <div id="layout">
   <main id="reader" tabindex="-1"><div id="content"></div></main>
   <aside id="panel" class="hidden" aria-label="Word study">
@@ -58,25 +59,29 @@
 <div id="overlay" class="hidden"><div id="dialog" role="dialog" aria-modal="true"></div></div>
 <div id="loading">
   <div class="intro">
-    <h1>Novum Testamentum — Study Edition</h1>
-    <p>A free New Testament study edition for Catholic readers. Read the <strong>Douay-Rheims</strong>, the <strong>Clementine Vulgate</strong>, the <strong>Greek New Testament</strong> and the <strong>Berean Standard Bible</strong>, alone or side by side.</p>
-    <p>Click any word to see it in the other languages, with its dictionary form, grammar, meaning and every verse that uses it. Includes Challoner’s notes, the Catena Aurea of St. Thomas Aquinas on the Gospels, Greek and Latin parsing tables, vocabulary flashcards, search, a concordance, an interlinear view, notes and bookmarks, and a list of key Catholic passages. Works offline once installed.</p>
-    <p class="status">Loading the New Testament…</p>
+    <h1>Biblia — Catholic Bible Study</h1>
+    <p>A free study edition of the whole Bible for Catholic readers, with the books in the Catholic order and the two Testaments kept separate. Read the <strong>Douay-Rheims</strong>, the <strong>Clementine Vulgate</strong>, the <strong>Hebrew</strong> Old Testament, the <strong>Greek</strong> Septuagint and New Testament, and the <strong>Berean Standard Bible</strong>, alone or side by side.</p>
+    <p>Click any word to see it in the other languages, with its dictionary form, grammar, meaning and every verse that uses it. Includes Challoner’s notes on both Testaments, the Catena Aurea of St. Thomas Aquinas on the Gospels, Hebrew, Greek and Latin parsing tables, vocabulary flashcards, search, a concordance, an interlinear view, notes and bookmarks, and a list of key Catholic passages. Works offline once installed.</p>
+    <p class="status">Loading…</p>
     <noscript><p>This study edition needs JavaScript to run.</p></noscript>
   </div>
 </div>
 
 <script>
 // Data files call these when they load. Each data file is named by its key (data/<key>.js).
-window.NTDATA = { lex: null, books: {}, notes: {}, catena: {}, paradigms: null, waiting: {},
+window.NTDATA = { lex: null, booksOT: null, lexOT: null, books: {}, notes: {}, catena: {}, paradigms: null, paradigmsOT: null, waiting: {},
   _done(key, x) { (this.waiting[key] || []).forEach(f => f(x)); delete this.waiting[key]; },
   setLexicon(x) { this.lex = x; },
+  setBooksOT(x) { this.booksOT = x; },
+  setLexiconOT(x) { this.lexOT = x; this._done('lexicon_ot', x); },
+  setParadigmsOT(x) { this.paradigmsOT = x; this._done('paradigms_ot', x); },
   addBook(b) { this.books[b.code] = b; this._done('book_' + b.code, b); },
   addNotes(x) { this.notes[x.code] = x; this._done('notes_' + x.code, x); },
   addCatena(x) { this.catena[x.code] = x; this._done('catena_' + x.code, x); },
   setParadigms(x) { this.paradigms = x; this._done('paradigms', x); } };
 </script>
 <script src="data/lexicon.js"></script>
+<script src="data/books_ot.js"></script>
 <script src="app/app.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
-  "name": "Novum Testamentum — Study Edition",
-  "short_name": "Novum Test.",
-  "description": "The New Testament in Douay-Rheims English, Vulgate Latin and Greek, linked word by word, for Catholic study.",
+  "name": "Biblia — Catholic Bible Study",
+  "short_name": "Biblia",
+  "description": "The Old and New Testaments in Douay-Rheims English, Vulgate Latin, Hebrew and Greek, linked word by word, for Catholic study.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
