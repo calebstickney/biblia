@@ -84,9 +84,15 @@
 // Data files call these when they load. Each data file is named by its key (data/<key>.js).
 window.NTDATA = { lex: null, booksOT: null, lexOT: null, books: {}, notes: {}, catena: {}, paradigms: null, paradigmsOT: null, waiting: {},
   _done(key, x) { (this.waiting[key] || []).forEach(f => f(x)); delete this.waiting[key]; },
-  setLexicon(x) { this.lex = x; },
+  // A few Whitaker's Words entries have no nominative stem, so the build cites them with an ending alone ("us, multi") or nothing.
+  // Matched by the cited word and the start of the meaning (not by number, which changes between builds).
+  LATIN_FIX: [['us, multi (M)', 'many men', 'multi, multorum (M)'], ['a, multae (F)', 'many women', 'multae, multarum (F)'],
+    ['a, adae (M)', 'Adam', 'Adam, Adae (M)'], ['us, a, um', 'low/bad/inferior', 'deter, detera, deterum'],
+    ['', 'worse, less', 'deterius'], ['', 'him/her/it/ones-self', 'se, sui (reflexive)'], ['', 'far; farther; farthest', 'ulter, ulterior, ultimus']],
+  fixLatin(L) { for (const e of L.latinEntries) for (const [w, m, to] of this.LATIN_FIX) if (e[0] === w && (e[2] || '').startsWith(m)) e[0] = to; },
+  setLexicon(x) { this.fixLatin(x); this.lex = x; },
   setBooksOT(x) { this.booksOT = x; },
-  setLexiconOT(x) { this.lexOT = x; this._done('lexicon_ot', x); },
+  setLexiconOT(x) { this.fixLatin(x); this.lexOT = x; this._done('lexicon_ot', x); },
   setParadigmsOT(x) { this.paradigmsOT = x; this._done('paradigms_ot', x); },
   addBook(b) { this.books[b.code] = b; this._done('book_' + b.code, b); },
   addNotes(x) { this.notes[x.code] = x; this._done('notes_' + x.code, x); },

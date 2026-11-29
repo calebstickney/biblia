@@ -29,6 +29,7 @@ use lib $FindBin::Bin;
 use JSON::PP;
 use Unicode::Normalize;
 require "$FindBin::Bin/latin_morph.pm";
+require "$FindBin::Bin/typos.pm";
 
 binmode STDOUT, ':utf8';
 binmode STDERR, ':utf8';
@@ -1076,13 +1077,13 @@ my %mdesc = %morph_desc;
 for my $vid (@vorder) { for my $g (@{ $GD{$vid} }) { $mdesc{ $g->[2] } //= gdesc($g->[2]) if $g->[2] ne ''; } }
 sub enc_list { my $last = 0; return join ',', map { my $d = $_ - $last; $last = $_; $d } @{ $_[0] }; }
 open my $lx, '>:raw', "$OUT/lexicon_ot.js" or die $!;
-print $lx "NTDATA.setLexiconOT(", $json->encode({
+print $lx "NTDATA.setLexiconOT(", fix_typos($json->encode({
   verses => \@verse_index, n0 => $N0, hebrew => \%hlex, greek => \%glex, morph => \%mdesc,
   latinEntries => \@entry_list, latinForms => \@forms_out,
   concHebrew => { map { $_ => enc_list($conc_h{$_}) } keys %conc_h },
   concGreek => { map { $_ => enc_list($conc_g{$_}) } keys %conc_g },
   concLatin => { map { $_ => enc_list($conc_l{$_}) } keys %conc_l },
-}), ");\n";
+})), ");\n";
 close $lx;
 # book list (small; the app loads it at start so the Old Testament books can be listed before their data is needed)
 open my $bm, '>:raw', "$OUT/books_ot.js" or die $!;

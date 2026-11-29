@@ -18,6 +18,7 @@ use lib $FindBin::Bin;
 use JSON::PP;
 use Unicode::Normalize;
 require "$FindBin::Bin/latin_morph.pm";
+require "$FindBin::Bin/typos.pm";
 
 binmode STDOUT, ':utf8';
 binmode STDERR, ':utf8';
@@ -670,9 +671,9 @@ my %cl = map { $_ => enc_list($conc_l{$_}) } keys %conc_l;
 }
 
 open my $fh, '>:raw', "$OUT/lexicon.js" or die $!;
-print $fh "NTDATA.setLexicon(", $json->encode({
+print $fh "NTDATA.setLexicon(", fix_typos($json->encode({
   books => \@book_meta, verses => \@verse_index, greek => \%glex, morph => \%morph_desc,
   latinEntries => \@entry_list, latinForms => \@forms_out, concGreek => \%cg, concLatin => \%cl,
-}), ");\n";
+})), ");\n";
 close $fh;
 print STDERR "done.\n";

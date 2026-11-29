@@ -40,7 +40,7 @@ Keep the `app` and `data` folders next to `index.html`.
 - **Challoner’s notes:** the Douay-Rheims book introductions, chapter summaries and notes for both Testaments (marked ‡ after a verse). Can be turned off in Settings.
 - **Catena Aurea:** for any verse of the Gospels, open St. Thomas Aquinas’s chain of comments from the Fathers (verse menu, or the word panel), in the Newman translation.
 - **Parsing tables:** every Hebrew, Greek and Latin word card has a *Conjugation*, *Declension* or *Inflection table* button. Latin tables are generated in full from Whitaker’s stems and endings. Hebrew and Greek tables show every form of the word that occurs in that Testament.
-- **Flashcards:** Hebrew, Septuagint Greek, New Testament Greek or Latin vocabulary, either the words you have clicked while reading or the 100 / 300 / 1000 most frequent words, with spaced repetition. Progress is saved in the browser and included in the Notes export.
+- **Flashcards:** Hebrew, Septuagint Greek, New Testament Greek or Latin vocabulary, either the words you have clicked while reading or the 100 / 300 / 1000 most frequent words, with spaced repetition. The number of new cards per day is set separately for each language, and “Keep studying” goes on past the daily limit. Progress is saved in the browser and included in the Notes export.
 - **Mass readings:** the **Mass** button (beside OT / NT) shows the day’s readings from the Lectionary for Mass, in whichever text you choose or in parallel, with every word clickable as elsewhere. Pick any date, or step a day at a time with ‹ ›. The calendar is the General Roman Calendar with the proper calendar of the United States (Epiphany, Ascension and Corpus Christi on Sundays); it is worked out for any year, and was checked against the USCCB’s liturgical calendars for 2011–2028. Where a memorial has proper readings they replace the weekday’s; where a reading has a longer and shorter form, or a choice, buttons switch between them. Lectionary citations use the New American Bible’s verse numbers; the app converts them to this edition’s and says so when they differ (Psalm titles, Malachi 3:19 = 4:1, the Greek numbering of Sirach). A few days’ Responsorial Psalms are missing from the data and are noted.
 - **Offline:** installable as an app. All texts, notes, the Catena and the tables are saved on the device after the first visit.
 - Keyboard: `←` / `→` change chapter, `/` opens search, `Esc` closes panels.
@@ -67,6 +67,8 @@ The `build/` folder holds the Perl scripts that produced `data/`. To rebuild, pu
 perl build/build.pl <source-folder> data
 perl build/build_ot.pl <source-folder> data
 ```
+
+Spelling mistakes in the source dictionaries are corrected by the table in `build/typos.pm`, which both scripts apply to the lexicon files they write; add new corrections there rather than editing `data/` by hand.
 
 The notes and the Catena have their own scripts:
 

@@ -1583,8 +1583,16 @@
   // Card keys: "<kind>:<id>" (see KIND: g/l New Testament Greek/Latin, h/s/v Old Testament Hebrew/Septuagint/Vulgate). Review state lives in localStorage.
   let srs = store.get('srs', {});           // key -> {due, ivl, ef, reps, lapses}
   let studied = store.get('studied', {});   // key -> {n: verse where looked up, t: time}
-  let srsDay = store.get('srsDay', { day: 0, fresh: 0 });
+  let srsDay = store.get('srsDay', { day: 0, fresh: {} });   // fresh: new cards started today, per language key
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  // New cards per day is set separately for each language (S.newPerLang); a language never set uses the old single value S.newPerDay.
+  const newLimit = lang => (S.newPerLang && S.newPerLang[lang] !== undefined) ? S.newPerLang[lang] : S.newPerDay;
+  function rollDay() {   // start a fresh day's counters (and upgrade the older single-number counter)
+    const d = today();
+    if (srsDay.day !== d || typeof srsDay.fresh !== 'object' || !srsDay.fresh) srsDay = { day: d, fresh: {} };
+    return d;
+  }
+  const freshToday = lang => (srsDay.fresh && srsDay.fresh[lang]) || 0;
   function noteStudied(key, n) {
     if (!key) return;
     studied[key] = { n, t: Date.now() };
@@ -1600,9 +1608,18 @@
     const src = L[KIND[lang].conc];
     return freqCache[lang] = Object.keys(src).map(k => [k, vcount(src[k])]).sort((a, b) => b[1] - a[1]).map(x => lang + ':' + x[0]);
   }
+  // Cards that would show nothing useful (no word or no meaning in the dictionary) are left out of every deck.
+  const usableCache = {};
+  function cardUsable(key) {
+    if (key in usableCache) return usableCache[key];
+    const c = cardText(key);
+    return usableCache[key] = !!(c.word && c.mean);
+  }
   function deckKeys(lang, deck) {
-    if (deck === 'studied') return Object.keys(studied).filter(k => k[0] === lang).sort((a, b) => studied[b].t - studied[a].t);
-    return freqList(lang).slice(0, +deck);
+    if (deck === 'studied') return Object.keys(studied).filter(k => k[0] === lang && cardUsable(k)).sort((a, b) => studied[b].t - studied[a].t);
+    const out = [];
+    for (const k of freqList(lang)) { if (cardUsable(k)) { out.push(k); if (out.length >= +deck) break; } }
+    return out;
   }
   function deckStats(keys) {
     const d = today();
@@ -1610,20 +1627,113 @@
     for (const k of keys) { const s = srs[k]; if (!s) fresh++; else { learned++; if (s.due <= d) due++; } }
     return { due, fresh, learned };
   }
+  // ---- flashcard wording. The dictionaries come from Strong's / LSJ / Whitaker and some entries are cut off, garbled or empty,
+  // so the text shown on a card is tidied here, and a few hand-checked glosses replace entries that cannot be rescued.
+  // Keys: Greek Strong's number (New Testament and Septuagint share it) or "s:L123" for an LSJ-only Septuagint entry.
+  const FC_GLOSS = {
+    846: 'he, she, it, they; self; the same (αὐτός with the article)', 1473: 'I, me (first person pronoun)', 3756: 'not, no (absolute negative)',
+    3004: 'to say, speak, tell', 3361: 'not, lest (negative of will and condition)', 1537: 'out of, from (+ genitive)',
+    2443: 'in order that, so that', 444: 'man, human being, person', 3326: 'with (+ genitive); after (+ accusative)',
+    3708: 'to see, look at, perceive; passive: to appear', 80: 'brother (also fellow believer)', 1492: 'to know (οἶδα); to see (εἶδον)',
+    2983: 'to take, receive', 5259: 'by (+ genitive); under (+ accusative)', 2309: 'to wish, want, desire', 5037: 'and, both (connecting particle)',
+    3844: 'from beside (+ genitive); beside, at (+ dative); alongside, than (+ accusative)', 3303: 'indeed; on the one hand (answered by δέ)',
+    32: 'messenger, angel', 3972: 'Paul', 302: 'untranslatable particle: “-ever”, “would”; marks something conditional or uncertain',
+    4074: 'Peter (“rock”)', 2992: 'people, nation', 863: 'to let go, leave, forgive, permit', 4862: 'with, together with (+ dative)',
+    2919: 'to judge, decide, condemn', 2046: 'to say, speak (future of λέγω)', 5087: 'to place, put, set, appoint', 5590: 'soul, life, self',
+    2570: 'good, beautiful, noble', 2521: 'to sit, be seated', 5117: 'place, location, room', 5620: 'so that, with the result that; therefore',
+    2504: 'and I, I also, I too', 3123: 'more, rather', 3992: 'to send', 4190: 'evil, wicked, bad; the Evil One', 2411: 'temple (the whole sacred precinct)',
+    5083: 'to keep, guard, observe', 1122: 'scribe, secretary', 3735: 'mountain, hill', 1380: 'to think, suppose; to seem',
+    5225: 'to exist, be at hand; (participle) possessions', 5457: 'light', 2068: 'to eat', 5550: 'time, period of time',
+    2048: 'desert, wilderness; desolate, solitary', 2556: 'bad, evil, harmful', 1377: 'to pursue, persecute', 4572: 'yourself (reflexive, 2nd person)',
+    1683: 'myself (reflexive, 1st person)', 4238: 'to do, practise, accomplish', 2537: 'new (fresh, of a new kind)', 4434: 'poor; a beggar',
+    2246: 'sun', 1451: 'near, close', 1832: 'it is lawful, it is permitted', 4159: 'from where? whence? how?', 3983: 'to be hungry, hunger',
+    4053: 'abundant, superfluous; more, excessive', 5368: 'to love (as a friend), to like; to kiss', 5506: 'military tribune, commander of a thousand soldiers',
+    1911: 'to lay on, throw upon, put on', 4735: 'crown, wreath (of victory or honor)', 5118: 'so great, so much, so many', 1887: 'tomorrow, the next day',
+    3360: 'until, as far as', 5046: 'perfect, complete, mature', 5143: 'to run', 5273: 'hypocrite, pretender (literally an actor)',
+    2647: 'to destroy, tear down; to lodge', 1065: 'indeed, at least, even (emphatic particle)', 2579: 'and if, even if, at least',
+    3606: 'from where, whence; therefore', 4506: 'to rescue, deliver', 5111: 'to dare, be bold', 2359: 'hair', 3113: 'from afar, at a distance',
+    5429: 'prudent, wise, sensible', 509: 'from above; again; from the beginning', 839: 'tomorrow', 2081: 'from within, inside', 4441: 'to inquire, ask',
+    5177: 'to happen, obtain, attain', 5180: 'to strike, beat', 58: 'marketplace, public square', 1388: 'deceit, treachery, guile', 1646: 'least, smallest',
+    1848: 'to despise, treat with contempt', 2289: 'to put to death', 4970: 'very, exceedingly, greatly', 2479: 'strength, might, power', 716: 'chariot',
+    2073: 'evening', 5053: 'to die, come to an end', 561: 'opposite, in front of, before', 2943: 'all around, round about', 4769: 'pillar, column',
+    4496: 'to throw, cast', 5147: 'path, track', 5603: 'song', 2530: 'as, inasmuch as, because', 3741: 'holy, devout, pious', 5007: 'talent (a large weight of silver or gold)',
+    3727: 'oath', 5567: 'to sing praise; to play a stringed instrument', 3068: 'to wash, bathe', 3565: 'bride; daughter-in-law', 2524: 'to let down, lower',
+    's:L25': 'to say (aorist εἶπον of λέγω)', 's:L13': 'to know', 's:L94': 'to leave behind, forsake', 's:L523': 'to pity, have mercy on',
+    's:L711': 'to love, desire', 's:L2550': 'Elam; (in Ezekiel) porch, vestibule', 's:L221': 'north wind; the north', 's:L1055': 'Jesus (Joshua)',
+  };
+  const FC_WORD = { 's:L25': 'εἶπον', 's:L221': 'Βορέας', 's:L1055': 'Ἰησοῦς' };   // εἶπον is filed under the unrelated εἶπος; the others have a stray “-πλ” or a final σ
+  const FC_STOP = new Set('and of to the a an so then but for in with by from when as that is are was were o his her their its my your our he she it they i we you not moreover now also however him them himself there here this these those what who which yet still just even all one two'.split(' '));
+  const fcShorten = (m, max) => {   // cut a long definition at a clause break outside any bracket
+    if (m.length <= max) return m;
+    let depth = 0, cut = -1;
+    for (let i = 0; i < m.length && i < max; i++) { const c = m[i]; if (c === '(') depth++; else if (c === ')') depth--; else if (depth === 0 && (c === ';' || c === ',')) cut = i; }
+    let t = (cut > 40 ? m.slice(0, cut) : m.slice(0, max).replace(/\s+\S*$/, '')).replace(/[\s,;(]+$/, '');
+    let open = 0;
+    for (const c of t) { if (c === '(') open++; else if (c === ')') open--; }
+    return t + ')'.repeat(Math.max(0, open)) + '…';
+  };
+  function fcClean(m, kjv) {   // kjv: a list of King James renderings, where Strong's marks idiom with "X" and "+"
+    m = (m || '').replace(/[{}]/g, '').replace(/\s*\(compare [GH]\d+\)/g, '').replace(/\b[GH]\d{1,4} \(([^()]*)\)/g, '$1').replace(/^(?:perhaps|probably|apparently)\s+/i, '').replace(/\[(?:idiom|phrase)\]\s*/g, '');
+    if (kjv) m = m.replace(/(^|[\s(,])[X+]\s+/g, '$1');
+    let depth = 0, bad = -1;
+    for (let i = 0; i < m.length; i++) { if (m[i] === '(') depth++; else if (m[i] === ')') { if (depth === 0) { bad = i; break; } depth--; } }
+    if (bad >= 0 && !m.slice(0, bad).includes(';')) m = m.slice(bad + 1);    // the front is a fragment of a cut-off etymology
+    let out = '';
+    depth = 0;
+    for (const c of m) { if (c === '(') depth++; if (c === ')') { if (depth === 0) continue; depth--; } out += c; }
+    out = out.replace(/\s+([,;])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,;.:]+|[\s,;:]+$/g, '').replace(/\(\s*\)/g, '');
+    return fcShorten(out + ')'.repeat(depth), 170);
+  }
+  const fcJunk = m => !m || /[a-z]\)\s*[\/=]|[a-z]\/[a-z]|, ,|\bB\.C\.|\bv\. \*/.test(m);   // LSJ beta-code left in a definition
+  function fcRender(lx5, name) {   // a meaning made from how the word is rendered in English (for names and entries with no definition)
+    if (!lx5) return '';
+    const seen = [];
+    for (let r of lx5.replace(/ \(\d+\)/g, '').split('; ')) {
+      r = r.replace(/[{}()]/g, '').replace(/[’']s$/, '').trim().toLowerCase();
+      const w = r.split(/\s+/);
+      while (w.length > 1 && FC_STOP.has(w[0])) w.shift();
+      r = w.join(' ');
+      if (!r || FC_STOP.has(r) || /^v+$|^-$|[;),’']/.test(r) || (name && w.length > 1) || seen.includes(r)) continue;
+      seen.push(r);
+      if (seen.length === 3) break;
+    }
+    if (!seen.length) return '';
+    const cap = s => s.replace(/(^|[ -])(\S)/g, (m, a, b) => a + b.toUpperCase());
+    return name ? 'Proper name: ' + seen.map(cap).join(', ') : seen.join(', ');
+  }
+  const fcWord = w => (w || '').replace(/-πλ$/, '').replace(/σ$/, 'ς');
+  function cardText(key) {   // just the word and its meaning (shared by the card and by the “is this card usable” check)
+    const [lang, id] = key.split(':');
+    const L = KIND[lang].lex();
+    if (!L) return { word: '', mean: '' };
+    if (lang === 'g' || lang === 's') {
+      const lx = L.greek[id] || [];
+      const gk = /^\d+$/.test(id) ? +id : lang + ':' + id;
+      const word = FC_WORD[lang + ':' + id] || fcWord(lx[0]);
+      const mean = FC_GLOSS[gk] || (fcJunk(lx[2]) ? '' : fcClean(lx[2])) || fcClean(lx[3], true) || fcRender(lx[5], /^\p{Lu}/u.test(word));
+      return { word, mean };
+    }
+    if (lang === 'h') {
+      const lx = L.hebrew[id] || [];
+      return { word: lx[0] || '', mean: fcClean(lx[2]) || fcClean(lx[3], true) || fcRender(lx[5], false) };
+    }
+    const e = L.latinEntries[id] || ['', '', ''];
+    return { word: latCite(e[0] || ''), mean: fcClean(e[2]), pos: e[1] };
+  }
   function cardInfo(key) {
     const [lang, id] = key.split(':');
     const L = KIND[lang].lex(), occ = vcount(concList(lang, id));
     const renderings = (lx, label) => lx[5] ? label + ': ' + lx[5].replace(/ \(\d+\)/g, '').split('; ').filter(x => !/^v+$|^-$/.test(x)).join('; ') : '';
+    const t = cardText(key);
     if (lang === 'g' || lang === 's') {
       const lx = L.greek[id] || [];
-      return { lang, id, word: lx[0] || id, sub: lx[1] || '', cls: 'grc', pos: '', mean: lx[2] || '', extra: renderings(lx, lang === 'g' ? 'BSB' : 'Renderings'), occ };
+      return { lang, id, word: t.word || id, sub: lx[1] || '', cls: 'grc', pos: '', mean: t.mean, extra: renderings(lx, lang === 'g' ? 'BSB' : 'Renderings'), occ };
     }
     if (lang === 'h') {
       const lx = L.hebrew[id] || [];
-      return { lang, id, word: lx[0] || 'H' + id, sub: lx[1] || '', cls: 'heb', pos: '', mean: (lx[2] || '').replace(/[{}]/g, ''), extra: renderings(lx, 'BSB'), occ };
+      return { lang, id, word: t.word || 'H' + id, sub: lx[1] || '', cls: 'heb', pos: '', mean: t.mean, extra: renderings(lx, 'BSB'), occ };
     }
-    const e = L.latinEntries[id] || ['', '', ''];
-    return { lang, id, word: latCite(e[0]), sub: "", cls: "lat", pos: e[1], mean: e[2], extra: '', occ };
+    return { lang, id, word: t.word, sub: "", cls: "lat", pos: t.pos, mean: t.mean, extra: '', occ };
   }
   function nextIvl(s, grade) {
     s = s || { ivl: 0, ef: 2.5, reps: 0 };
@@ -1653,9 +1763,9 @@
     }
     const nStudied = l => Object.keys(studied).filter(k => k[0] === l).length;
     const keys = deckKeys(fc.lang, fc.deck), st = deckStats(keys);
-    const d = today();
-    if (srsDay.day !== d) srsDay = { day: d, fresh: 0 };
-    const newLeft = Math.max(0, S.newPerDay - srsDay.fresh);
+    const d = rollDay();
+    const limit = newLimit(fc.lang), newLeft = Math.max(0, limit - freshToday(fc.lang));
+    const moreOk = !newLeft && (st.fresh > 0 || st.learned > st.due);   // today's new-card limit is used up but there is more to study
     dialog(`<h2>Vocabulary flashcards ${closeBtn}</h2>
       <div class="srow">
         <select id="fcLang">${OT_BOOKS.length ? '<optgroup label="Old Testament"><option value="h">Hebrew</option><option value="s">Greek (Septuagint)</option><option value="v">Latin (Vulgate)</option></optgroup>' : ''}<optgroup label="New Testament"><option value="g">Greek</option><option value="l">Latin</option></optgroup></select>
@@ -1667,26 +1777,38 @@
       </div>
       <div class="fc-stats"><div><b>${st.due}</b><span>due for review</span></div><div><b>${Math.min(st.fresh, newLeft)}</b><span>new today (of ${st.fresh} unseen)</span></div><div><b>${st.learned}</b><span>in progress or learned</span></div></div>
       <div class="btnrow"><button id="fcStart" class="primary"${st.due + Math.min(st.fresh, newLeft) ? '' : ' disabled'}>Study now</button>
-        <label class="small">New cards per day <input type="number" id="fcNew" min="0" max="200" value="${S.newPerDay}" style="width:4.5em"></label></div>
+        ${moreOk ? '<button id="fcMore">Keep studying</button>' : ''}
+        <label class="small">New ${esc(KIND[fc.lang].name)} cards per day <input type="number" id="fcNew" min="0" max="200" value="${limit}" style="width:4.5em"></label></div>
+      ${moreOk ? `<p class="small">You have reached today’s limit of ${limit} new ${esc(KIND[fc.lang].name)} cards. “Keep studying” goes on with ${st.fresh > 0 ? 'more new cards' : 'cards that are not due yet'}.</p>` : ''}
       <p class="small">Cards come back on a spaced-repetition schedule: the better you know a word, the longer until you see it again. Your progress is saved in this browser (and included in Notes → Export). Clicking any word while reading adds its Hebrew, Greek and Latin words to “Words I have looked up” for that Testament. Frequency lists count the verses each word appears in.</p>`);
     $('#fcLang').value = fc.lang; $('#fcDeck').value = fc.deck;
     const re = () => { fc.lang = $('#fcLang').value; fc.deck = $('#fcDeck').value; store.set('fcPrefs', fc); openCards(); };
     $('#fcLang').onchange = re; $('#fcDeck').onchange = re;
-    $('#fcNew').onchange = e => { S.newPerDay = Math.max(0, Math.min(200, +e.target.value || 0)); saveSettings(); openCards(); };
-    $('#fcStart').onclick = () => startSession(keys);
+    $('#fcNew').onchange = e => { S.newPerLang = Object.assign({}, S.newPerLang, { [fc.lang]: Math.max(0, Math.min(200, +e.target.value || 0)) }); saveSettings(); openCards(); };
+    $('#fcStart').onclick = () => startSession(keys, fc.lang);
+    if ($('#fcMore')) $('#fcMore').onclick = () => startSession(keys, fc.lang, true);
   }
-  function startSession(keys) {
-    const d = today();
-    if (srsDay.day !== d) srsDay = { day: d, fresh: 0 };
+  // The cards a "Keep studying" round adds beyond today's limit: more new cards, or, when none are left unseen, those due soonest.
+  function extraBatch(keys, lang, d) {
+    const batch = Math.max(5, Math.min(newLimit(lang) || 10, 50));
+    const fresh = keys.filter(k => !srs[k]).slice(0, batch);
+    if (fresh.length) return fresh;
+    return keys.filter(k => srs[k] && srs[k].due > d).sort((a, b) => srs[a].due - srs[b].due).slice(0, batch);
+  }
+  function startSession(keys, lang, extra) {
+    const d = rollDay();
     const due = keys.filter(k => srs[k] && srs[k].due <= d).sort((a, b) => srs[a].due - srs[b].due);
-    const fresh = keys.filter(k => !srs[k]).slice(0, Math.max(0, S.newPerDay - srsDay.fresh));
+    const fresh = extra ? extraBatch(keys, lang, d) : keys.filter(k => !srs[k]).slice(0, Math.max(0, newLimit(lang) - freshToday(lang)));
     const queue = [...due, ...fresh];
     let done = 0;
     const show = () => {
       const key = queue.shift();
       if (!key) {
-        dialog(`<h2>Flashcards ${closeBtn}</h2><div class="fc-done">Done for now — ${done} card${done === 1 ? '' : 's'} reviewed. Come back tomorrow for the next ones.</div><div class="btnrow"><button id="fcBack">Back to decks</button></div>`);
-        $('#fcBack').onclick = openCards; return;
+        const more = extraBatch(keys, lang, today()).length > 0;
+        dialog(`<h2>Flashcards ${closeBtn}</h2><div class="fc-done">Done for now — ${done} card${done === 1 ? '' : 's'} reviewed.${more ? ' Want to go on? Keep studying adds a few more cards, or come back tomorrow for the next ones.' : ' Come back tomorrow for the next ones.'}</div><div class="btnrow">${more ? '<button id="fcMore" class="primary">Keep studying</button>' : ''}<button id="fcBack">Back to decks</button></div>`);
+        $('#fcBack').onclick = openCards;
+        if ($('#fcMore')) $('#fcMore').onclick = () => startSession(keys, lang, true);
+        return;
       }
       const c = cardInfo(key), isNew = !srs[key];
       dialog(`<h2>Flashcards <span class="small" style="font-weight:400">${queue.length + 1} left</span> ${closeBtn}</h2>
@@ -1706,7 +1828,7 @@
       $('#fcShow').onclick = reveal;
       $$('#fcGrades [data-grade]').forEach(b => b.onclick = () => grade(+b.dataset.grade));
       const grade = g => {
-        if (isNew) { srsDay.fresh++; store.set('srsDay', srsDay); }
+        if (isNew) { rollDay(); srsDay.fresh[lang] = freshToday(lang) + 1; store.set('srsDay', srsDay); }
         gradeCard(key, g); done++;
         if (g === 0) queue.splice(Math.min(3, queue.length), 0, key);   // see it again shortly
         show();
