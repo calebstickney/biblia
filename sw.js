@@ -3,12 +3,13 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-7';
+const SHELL_CACHE = 'nt-shell-8';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-1';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
-// so a small rebuild does not re-download everything. Replace the list at each such rebuild.
-const DATA_REFRESH = ['data/lexicon.js', 'data/lexicon_ot.js'];   // dictionary typos fixed (Nov 2026)
+// so a small rebuild does not re-download everything. At each such rebuild, list the files and give the refresh a new id.
+// Each refresh runs once per device: a marker entry in DATA_CACHE records it, so later app updates do not download the files again.
+const DATA_REFRESH = { id: 'lexicon-typos-2026-11', files: ['data/lexicon.js', 'data/lexicon_ot.js'] };
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
 
@@ -20,7 +21,13 @@ self.addEventListener('activate', e => {
   const keep = [SHELL_CACHE, DATA_CACHE, FONT_CACHE];
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('nt-') && !keep.includes(k)).map(k => caches.delete(k))))
-    .then(() => caches.open(DATA_CACHE)).then(c => Promise.all(DATA_REFRESH.map(f => c.delete(new URL(f, self.registration.scope).href, { ignoreSearch: true }))))
+    .then(() => caches.open(DATA_CACHE)).then(async c => {
+      if (!DATA_REFRESH.id) return;
+      const mark = new URL('__refreshed/' + DATA_REFRESH.id, self.registration.scope).href;
+      if (await c.match(mark)) return;
+      await Promise.all(DATA_REFRESH.files.map(f => c.delete(new URL(f, self.registration.scope).href, { ignoreSearch: true })));
+      await c.put(mark, new Response('1'));
+    })
     .then(() => self.clients.claim()));
 });
 

@@ -693,7 +693,7 @@
     document.body.classList.remove('mass');
     document.body.classList.add('prayer');
     syncPrayerNav(p);
-    const codes = [...new Set((p.passages || []).map(x => x[0]).filter(c => BOOK[c]))];
+    const codes = p.text ? [] : [...new Set((p.passages || []).map(x => x[0]).filter(c => BOOK[c]))];
     try { await Promise.all(codes.map(c => loadBook(c))); }
     catch (e) { if (!p.text) { if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">This prayer comes from a book not yet saved on this device. Open the app once with a connection and it will save every book for offline reading.</div>'; return; } }
     if (seq !== goSeq) return;
@@ -737,12 +737,14 @@
         h += prayerTextHTML(p, lang);
       }
       if (langs.length > 1 && S.mode === 'reading') h += `<div class="pr-langs small">${langs.map(l => `<button data-prlang="${l}" class="${LANG_OF[S.text] === l ? 'on' : ''}">${LANG_NAME[l]}</button>`).join('')}<button data-prlang="all">Side by side</button></div>`;
-      if (h.includes('class="pw"')) h += '<div class="r-note">Click a Hebrew, Greek or Latin word of the prayer to find it in the Scriptures.</div>';
+      if (h.includes('class="pw"')) h += '<div class="r-note">Click a Hebrew, Greek or Latin word of the prayer for its dictionary entry and grammar.</div>';
     }
-    if (p.note) h += `<div class="pr-note">${esc(p.note)}</div>`;
-    const ps = (p.passages || []).map(prayerPassage);
+    // a prayer with its own text lists its Scripture sources as links; a prayer that is Scripture shows the passages themselves
+    const links = p.text ? (p.passages || []).filter(x => BOOK[x[0]]).map(([code, c1, v1, c2, v2, label]) =>
+      `<a href="#/${code}/${c1}/${v1}">${esc(refName(code))} ${c1}:${v1}${c2 !== c1 ? `–${c2}:${v2}` : v2 !== v1 ? `–${v2}` : ''}</a>${label ? ` (${esc(label.charAt(0).toLowerCase() + label.slice(1))})` : ''}`) : [];
+    if (p.note || links.length) h += `<div class="pr-note">${p.note ? esc(p.note) : ''}${links.length ? `<div class="pr-src">In Scripture: ${links.join(' · ')}</div>` : ''}</div>`;
+    const ps = p.text ? [] : (p.passages || []).map(prayerPassage);
     if (ps.length) {
-      if (p.text) h += `<div class="mass-label" role="heading" aria-level="2">${ps.length > 1 ? 'Its sources in Scripture' : 'Its source in Scripture'}</div>`;
       for (const P of ps) {
         if (!P) continue;
         h += `<section class="reading"><div class="r-head" role="heading" aria-level="3">${P.label ? `<span class="r-type">${esc(P.label)}</span> ` : ''}<span class="r-ref">${esc(P.ref)}</span></div>${passageHTML(P)}</section>`;
@@ -764,13 +766,142 @@
     dialog(h + '</div>');
   }
   function stepPrayer(k) { const i = PRAYERS.findIndex(p => p.id === prayerId), p = PRAYERS[i + k]; if (p) showPrayer(p.id); }
-  // a Hebrew, Greek or Latin word of a prayer: find it in the Scriptures (Hebrew in the Old Testament; Greek and Latin in the
-  // Testament the prayer comes from)
-  function prayerWord(el) {
+  // A Hebrew, Greek or Latin word of a prayer opens the word-study card of that word: the same form found in the Scriptures
+  // (the prayer's own Testament first), else the dictionary form; failing both, a search.
+  const formIndex = {};   // "grc|NT" => Map(folded form => [n, i]) and exact forms
+  function buildFormIndex(lang, tm) {
+    const key = `${lang}|${tm}`;
+    if (formIndex[key]) return formIndex[key];
+    const exact = new Map(), folded = new Map(), norm = lang === 'la' ? foldLat : fold;
+    const [lo, hi] = tm === 'OT' ? [N0, VERSES.length] : [0, N0];
+    for (let n = lo; n < hi; n++) {
+      const V = verseByN(n);
+      if (!V) continue;
+      const words = lang === 'grc' ? V.g.map(g => g[0]) : lang === 'he' ? (V.hb || []).map(h => h[0].replace(/[׃׀־]/g, '')) : LW(V).map(w => w[0]);
+      words.forEach((w, i) => {
+        const bare = w.replace(/[^\p{L}\p{M}’']/gu, '');
+        if (!bare) return;
+        if (!exact.has(bare)) exact.set(bare, [n, i]);
+        const f = norm(bare);
+        if (!folded.has(f)) folded.set(f, [n, i]);
+      });
+    }
+    return formIndex[key] = { exact, folded, norm };
+  }
+  // Latin forms that do not occur in the Vulgate (e.g. "meruisti"): parse them with Whitaker's stems and endings (the data of the
+  // parsing tables). Returns the best [entry index, ending rule, enclitic] or null.
+  const latStems = {};
+  function latAnalyze(word, ot) {
+    const P = (ot ? D.paradigmsOT : D.paradigms), L = ot ? D.lexOT : LEX;
+    if (!P || !L) return null;
+    const key = ot ? 'OT' : 'NT';
+    if (!latStems[key]) {
+      const m = new Map();
+      P.latin.ent.forEach((e, ix) => { if (e) e[2].forEach((s, k) => { if (s === '') return; const f = foldLat(s); if (!m.has(f)) m.set(f, []); m.get(f).push([ix, k + 1]); }); });
+      latStems[key] = m;
+    }
+    const stems = latStems[key], kind = ot ? 'v' : 'l';
+    const tries = [[foldLat(word), '']];
+    for (const enc of ['que', 'ne', 've']) if (foldLat(word).endsWith(enc) && word.length > enc.length + 2) tries.push([foldLat(word).slice(0, -enc.length), enc]);
+    const all = [];
+    for (const [w, enc] of tries) for (const inf of P.latin.infl) {
+      const end = inf[0];
+      if (!w.endsWith(end)) continue;
+      for (const [ix, k] of stems.get(w.slice(0, w.length - end.length)) || []) {
+        if (k !== inf[3] || !latMatch(P.latin.ent[ix], inf)) continue;
+        all.push([(FREQ_SCORE[inf[4]] ?? 3) + (concList(kind, ix) ? 4 : 0) - (enc ? 1 : 0), ix, inf, enc]);
+      }
+    }
+    if (!all.length) return null;
+    all.sort((a, b) => b[0] - a[0]);
+    const [, ix, , enc] = all[0];
+    // every way this form can be parsed as that word ("dative or ablative singular")
+    const parses = [...new Set(all.filter(a => a[1] === ix && a[3] === enc).map(a => latParse(a[2])))];
+    return [ix, parses, enc];
+  }
+  const PARSE_WORD = { NOM: 'nominative', GEN: 'genitive', DAT: 'dative', ACC: 'accusative', ABL: 'ablative', VOC: 'vocative', LOC: 'locative',
+    S: 'singular', P: 'plural', M: 'masculine', F: 'feminine', N: 'neuter', C: 'common', X: '', POS: '', COMP: 'comparative', SUPER: 'superlative',
+    PRES: 'present', IMPF: 'imperfect', FUT: 'future', PERF: 'perfect', PLUP: 'pluperfect', FUTP: 'future perfect', ACTIVE: 'active', PASSIVE: 'passive',
+    IND: 'indicative', SUB: 'subjunctive', IMP: 'imperative', INF: 'infinitive', 1: '1st person', 2: '2nd person', 3: '3rd person', 0: '' };
+  function latParse(inf) {
+    const [, pos, p] = inf;
+    const w = xs => xs.map(x => PARSE_WORD[x] ?? x).filter(Boolean).join(' ');
+    if (pos === 'V') return w([p[2], p[3], p[4], p[5], p[6]]) + ' — verb';
+    if (pos === 'VPAR') return w([p[2], p[3], p[4], p[5], p[6]]) + ' participle';
+    if (pos === 'SUPINE') return w([p[2]]) + ' supine';
+    return w([p[2], p[3], p[4], p[5]]) + ` — ${{ N: 'noun', ADJ: 'adjective', PRON: 'pronoun', NUM: 'numeral' }[pos] || pos.toLowerCase()}`;
+  }
+  function latAnalysisCard(word, ix, parses, enc, ot) {
+    const L = ot ? D.lexOT : LEX, e = L.latinEntries[ix], kind = ot ? 'v' : 'l';
+    const tbl = /^(noun|verb|adjective|pronoun|numeral)/.test(e[1]);
+    const ob = occBtn(kind, ix, esc(latCite(e[0].split(',')[0])));
+    return `<div class="card primary"><h4><span>Latin</span><span>${enc ? 'with enclitic -' + esc(enc) : ''}</span></h4><div class="big lat">${esc(word)}</div>
+      <div class="kv"><div class="k">Dictionary form</div><div class="v lat">${esc(latCite(e[0]))}</div><div class="k">Part of speech</div><div class="v">${esc(e[1])}</div>
+      <div class="k">Parsing</div><div class="v">${parses.slice(0, 4).map(x => `<span class="parse">${esc(x)}</span>`).join(' or ')}</div></div>
+      <div class="def"><b>Meaning.</b> ${esc(e[2])}${enc ? ` <span class="small">(+ -${esc(enc)}: ${({ que: 'and', ne: 'interrogative particle', ve: 'or' }[enc])})</span>` : ''}</div>
+      ${ob || tbl ? `<div class="btnrow">${ob}${tbl ? `<button data-ptable="${kind}:${ix}:${encodeURIComponent(enc ? word.slice(0, -enc.length) : word)}">${/^verb/.test(e[1]) ? 'Conjugation' : 'Declension'} table</button>` : ''}</div>` : ''}</div>`;
+  }
+  // a word of the prayers that is in neither the Scriptures nor the dictionaries' forms: app/prayers.js gives its dictionary form,
+  // parsing and meaning; the dictionary form is linked to its entry when this edition has one
+  function curatedCard(lang, w, x) {
+    const [lemma, parse, gloss] = x;
+    // a Greek dictionary form that the Scriptures use: its Strong's / LSJ entry and every verse with it
+    let more = '';
+    if (lang === 'grc') for (const [L, kind] of [[LEX, 'g'], [D.lexOT, 's']]) {
+      if (!L) continue;
+      const fl = fold(lemma);
+      const k = Object.keys(L.greek).find(k => fold(L.greek[k][0] || '') === fl && concList(kind, k));
+      if (k) { more = `<div class="btnrow">${occBtn(kind, k, esc(L.greek[k][0]))}</div>`; break; }
+    }
+    return `<div class="card primary"><h4><span>${LANG_NAME[lang]}</span></h4><div class="big ${LANG_CLS[lang]}">${esc(w)}</div>
+      <div class="kv"><div class="k">Dictionary form</div><div class="v ${LANG_CLS[lang]}">${esc(lemma)}</div><div class="k">Parsing</div><div class="v"><span class="parse">${esc(parse)}</span></div></div>
+      <div class="def"><b>Meaning.</b> ${esc(gloss)}</div>${more}</div>`;
+  }
+  async function prayerWord(el) {
     const [lang, w] = el.dataset.pw.split('|');
     const p = PRAYER[prayerId];
-    const tm = lang === 'he' || (p && p.tm === 'OT') ? 'OT' : 'NT';
-    openSearch(w, { text: LANG_TEXT[lang], tm: tm === 'OT' && !OT_BOOKS.length ? 'NT' : tm, whole: true });
+    $$('#content .pw.sel').forEach(x => x.classList.remove('sel'));
+    el.classList.add('sel');
+    const first = lang === 'he' || (p && p.tm === 'OT') ? 'OT' : 'NT';
+    const tms = (lang === 'he' ? ['OT'] : [first, first === 'OT' ? 'NT' : 'OT']).filter(tm => tm === 'NT' || OT_BOOKS.length);
+    const t = LANG_TEXT[lang];
+    openPanel(`“⁨${w}⁩”`, '<div class="small">Looking the word up…</div>');
+    for (const tm of tms) {
+      try { if (tm === 'OT') await loadLexOT(); await loadAll(tm); } catch (e) { continue; }
+      const X = buildFormIndex(lang, tm);
+      // Latin spellings of the liturgical books that the Clementine Vulgate spells otherwise
+      const variants = lang !== 'la' ? [w] : [w, w.replace(/^cot/i, 'quot'), w.replace(/^quot/i, 'cot'), w.replace(/tent/i, 'tempt'),
+        w.replace(/^exs/i, 'ex'), w.replace(/^Ev/, 'Hev'), w.replace(/ae/g, 'e'), w.replace(/ae/g, 'oe'), w.replace(/oe/g, 'ae'), w.replace(/^her/i, 'haer'), w.replace(/^lacrim/i, 'lacrym')];
+      let hit = null;
+      for (const v of variants) { hit = X.exact.get(v) || X.folded.get(X.norm(v)); if (hit) break; }
+      let how = 'form';
+      if (!hit && lang === 'grc') {   // the dictionary form itself (e.g. a vocative not used in Scripture)
+        const L = tm === 'OT' ? D.lexOT : LEX, kind = tm === 'OT' ? 's' : 'g', fw = fold(w);
+        const k = Object.keys(L.greek).find(k => fold(L.greek[k][0] || '') === fw && concList(kind, k));
+        const n0 = k && decode(concList(kind, k))[0];
+        const V = n0 !== undefined && verseByN(n0);
+        if (V) { const i = [...wordsOf(V, kind, k)][0]; if (i !== undefined) { hit = [n0, i]; how = 'lemma'; } }
+      }
+      if (!hit) continue;
+      const [n, i] = hit, V = verseByN(n);
+      const card = t === 'grc' ? greekCard(V, i, true) : t === 'heb' ? hebrewCard(V, i, true) : latinCard(V, i, true);
+      const where = `<a href="#/${VERSES[n].replace(/\./g, '/')}">${esc(refOf(n))}</a>`;
+      openPanel(`“⁨${w}⁩” — ${p ? p.title : 'Prayer'}`, card +
+        `<div class="card small">${how === 'form' ? `The grammar is that of this form where it occurs in Scripture, first at ${where}; in the prayer the same form may be parsed otherwise.` : `This form does not occur in Scripture; shown is its dictionary entry, first used at ${where}.`}
+        <div class="btnrow" style="margin-top:6px"><button data-pwsearch="${esc(lang)}|${esc(w)}|${tm}">Find “${esc(w)}” in ${tm === 'OT' ? 'the Old Testament' : 'the New Testament'}</button></div></div>`);
+      return;
+    }
+    const title = `“⁨${w}⁩” — ${p ? p.title : 'Prayer'}`;
+    const cur = (window.BibliaPrayerWords || {})[lang + ':' + w];
+    if (cur) { openPanel(title, curatedCard(lang, w, cur) + '<div class="card small">This form does not occur in the Scriptures of this edition.</div>'); return; }
+    // not in Scripture: parse a Latin form with Whitaker's endings
+    if (lang === 'la') for (const tm of tms) {
+      const ot = tm === 'OT';
+      try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { continue; }
+      const a = latAnalyze(w, ot);
+      if (a) { openPanel(title, latAnalysisCard(w, a[0], a[1], a[2], ot) + `<div class="card small">This form does not occur in the Vulgate; it is parsed from Whitaker’s dictionary.</div>`); return; }
+    }
+    openPanel(title, `<div class="card"><div class="none">“${esc(w)}” was not found in the Scriptures or the dictionary of this edition.</div><div class="btnrow"><button data-pwsearch="${esc(lang)}|${esc(w)}|${first}">Search for it</button></div></div>`);
   }
 
   // ------------------------------------------------------------------ navigation
@@ -2108,6 +2239,8 @@
       if (prl) { const l = prl.dataset.prlang; if (l === 'all') S.mode = 'parallel'; else if (LANG_OF[S.text] !== l) S.text = LANG_TEXT[l]; saveSettings(); refresh(); return; }
       const pw = e.target.closest('.pw');
       if (pw) { prayerWord(pw); return; }
+      const pws = e.target.closest('[data-pwsearch]');
+      if (pws) { const [l, w, tm] = pws.dataset.pwsearch.split('|'); openSearch(w, { text: LANG_TEXT[l], tm, whole: true }); return; }
       const md = e.target.closest('[data-massday]');
       if (md) { showMass(md.dataset.massday); return; }
       const al = e.target.closest('[data-alt]');

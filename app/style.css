@@ -447,3 +447,6 @@ body.prayer .reading .r-note { text-align: left; }
 @media (max-width: 700px) {
   .prayer-par { grid-template-columns: minmax(0, 1fr); }
 }
+.pw.sel { background: var(--hl, rgba(201, 162, 39, .28)); }
+.pr-src { margin-top: 6px; font-size: 13.5px; }
+.pr-src a { color: var(--accent); }

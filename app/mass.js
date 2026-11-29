@@ -24,7 +24,7 @@
 
   const ORD = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth',
     'Thirteenth', 'Fourteenth', 'Fifteenth', 'Sixteenth', 'Seventeenth', 'Eighteenth', 'Nineteenth', 'Twentieth'];
-  const ordinal = k => k <= 20 ? ORD[k] : (k >= 30 ? 'Thirty-' : 'Twenty-') + ORD[k % 10].toLowerCase();
+  const ordinal = k => k <= 20 ? ORD[k] : k === 30 ? 'Thirtieth' : (k > 30 ? 'Thirty-' : 'Twenty-') + ORD[k % 10].toLowerCase();
   const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
