@@ -304,9 +304,9 @@ sub match_verses {
   }
   # A beam of the best 30 partial matches keeps the long books fast; the in-order matches (Hebrew of Esther and Daniel, whose
   # Greek additions leave long runs of verses with no Hebrew) are small enough to search exhaustively, which they need.
-  my $SKIP = 0.35; my $JUMP = 2.2; my $BEAM = $nojump ? 1e9 : 30;
+  my $SKIP = 0.35; my $JUMP = 2.2; my $BEAM = ($nojump // 0) == 1 ? 1e9 : 30;
   # a base verse with no counterpart: rare in general, but expected where the Vulgate has the Greek additions (Esther, Daniel)
-  my $NONE = $nojump ? 0.25 : 0.9;
+  my $NONE = ($nojump // 0) == 1 ? 0.25 : 0.9;
   my @R;   # row i (base verses consumed) => { c (last cand consumed, -1 none) => [score, prev_i, prev_c, op] }
   $R[0] = { -1 => [0] };
   for my $i (1 .. $n) {
@@ -329,7 +329,7 @@ sub match_verses {
           $put->($c, $ps + 2 * dice(uni($bw[$bi - 1], $bw[$bi]), $cw[$c]) - 0.6 + 2 * $lp->($cl[$c], $bl[$bi - 1] + $bl[$bi]) - $SKIP * $s, $i - 2, $pc, '12'); }
       }
     }
-    for my $c ($nojump ? () : @{ $far[$bi] }) { $put->($c, $bests + $sim1->($bi, $c) - $JUMP, $i - 1, $bestc, '11'); }
+    for my $c (($nojump // 0) == 1 ? () : @{ $far[$bi] }) { $put->($c, $bests + $sim1->($bi, $c) - $JUMP, $i - 1, $bestc, '11'); }
     my @keep = sort { $row{$b}[0] <=> $row{$a}[0] } keys %row;
     splice @keep, $BEAM if @keep > $BEAM;
     $R[$i] = { map { $_ => $row{$_} } @keep };
@@ -447,14 +447,33 @@ for my $bk (@BOOKS) {
   } elsif ($kind eq 'H') {
     $VB{$_}{heb} = [$_] for @vids;
   }
-  # Greek
+  # Greek. In Tobit, Judith, Maccabees, Wisdom and Baruch the Greek runs in the Vulgate's order, so no long jumps there
+  # (they only let a verse grab a look-alike from another chapter, e.g. Tobit 3:1's weeping put at Vulgate 2:15).
+  my %INORDER = map { $_ => 1 } qw(TOB JDT 1MA 2MA WIS BAR);
   my @grefs;
   for my $s (@{ $bk->[5] }) {
     my ($g, $c1, $c2) = @$s;
     push @grefs, grep { my (undef, $c) = split / /; (!defined $c1 || ($c >= $c1 && $c <= $c2)) } @{ $lxx_order{$g} // [] };
   }
   my @cand = map { my (undef, $c, $v) = split / /; [ "$c $v", $lxx_eng{$_} // '' ] } @grefs;
-  my ($as, $ip) = match_verses(\@base, \@cand, $kind eq 'H' ? 1.1 : 1.0, "$code Greek");
+  my ($as, $ip) = match_verses(\@base, \@cand, $kind eq q(H) ? 1.1 : 1.0, "$code Greek");
+  if ($INORDER{$code}) {
+    # a weakly matched Greek verse placed outside the span of its two neighbours (verses c-1 and c+1, at most four verses apart) goes back
+    # between them: into the empty verse just before c+1's, else after c-1
+    my %own; for my $k (0 .. $#$as) { $own{$_} = $k for @{ $as->[$k] }; }
+    my $moved = 0;
+    for my $c (sort { $a <=> $b } keys %own) {
+      my ($i, $j, $k) = ($own{$c}, $own{$c - 1}, $own{$c + 1});
+      next unless defined $j && defined $k && $k - $j <= 4 && $k >= $j && ($i < $j || $i > $k);
+      next if dice(wset($base[$i][1]), wset($cand[$c][1])) >= 0.2;   # only weak placements (some verses really are reordered)
+      my $to = ($k - 1 > $j && !@{ $as->[$k - 1] }) ? $k - 1 : $j;
+      $as->[$i] = [ grep { $_ != $c } @{ $as->[$i] } ];
+      $as->[$to] = [ sort { $a <=> $b } @{ $as->[$to] }, $c ];
+      $ip->[$to] = 0 if $to == $k - 1;
+      $own{$c} = $to; $moved++;
+    }
+    print STDERR "  $code Greek: $moved verses put back in order\n" if $moved;
+  }
   for my $k (0 .. $#vids) { $VB{ $vids[$k] }{grc} = [ map { $grefs[$_] } @{ $as->[$k] } ]; $VB{ $vids[$k] }{gp} = 1 if $ip->[$k]; }
 }
 print STDERR "OT verses: ", scalar(@vorder), "\n";

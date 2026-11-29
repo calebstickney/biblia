@@ -1,11 +1,14 @@
 /* Service worker: lets the app open and run with no connection.
  * - App files (page, script, styles, icons): network first, so updates arrive when online; cached copy when offline.
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
- *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js whenever data/ is rebuilt.
+ *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Google Fonts: cached after first use. */
 const SHELL_CACHE = 'nt-shell-3';
 const DATA_CACHE = 'nt-data-3';
 const FONT_CACHE = 'nt-fonts-1';
+// Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
+// so a small rebuild does not re-download everything. Replace the list at each such rebuild.
+const DATA_REFRESH = ['TOB', 'JDT', '1MA', '2MA', 'DAN', 'EXO', 'PRO', 'SIR', 'WIS'].map(b => `data/book_${b}.js`).concat(['data/lexicon_ot.js']);
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'data/lexicon.js', 'data/books_ot.js'];
 
@@ -17,6 +20,7 @@ self.addEventListener('activate', e => {
   const keep = [SHELL_CACHE, DATA_CACHE, FONT_CACHE];
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('nt-') && !keep.includes(k)).map(k => caches.delete(k))))
+    .then(() => caches.open(DATA_CACHE)).then(c => Promise.all(DATA_REFRESH.map(f => c.delete(new URL(f, self.registration.scope).href, { ignoreSearch: true }))))
     .then(() => self.clients.claim()));
 });
 
