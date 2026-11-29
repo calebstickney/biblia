@@ -443,11 +443,213 @@
     return i < L.length - 1 ? [L[i + 1].code, 1] : null;
   }
 
+  // ------------------------------------------------------------------ Mass readings
+  // The day's readings (app/mass.js gives the celebration and the Lectionary citations), shown in the chosen text or in
+  // parallel, like a chapter. Citations follow the New American Bible's verse numbers; they are converted to this edition's.
+  const NAB_BOOK = { Gn: 'GEN', Ex: 'EXO', Lv: 'LEV', Nm: 'NUM', Dt: 'DEU', Jos: 'JOS', Jgs: 'JDG', Ru: 'RUT', '1 Sm': '1SA', '2 Sm': '2SA',
+    '1 Kgs': '1KI', '2 Kgs': '2KI', '1 Chr': '1CH', '2 Chr': '2CH', Ezr: 'EZR', Neh: 'NEH', Tb: 'TOB', Jdt: 'JDT', Est: 'EST', '1 Mc': '1MA',
+    '2 Mc': '2MA', Jb: 'JOB', Ps: 'PSA', Pss: 'PSA', Prv: 'PRO', Eccl: 'ECC', Sg: 'SNG', Wis: 'WIS', Sir: 'SIR', Is: 'ISA', Jer: 'JER', Lam: 'LAM',
+    Bar: 'BAR', Ez: 'EZK', Dn: 'DAN', Hos: 'HOS', Jl: 'JOL', Am: 'AMO', Ob: 'OBA', Jon: 'JON', Mi: 'MIC', Na: 'NAM', Hb: 'HAB', Zep: 'ZEP',
+    Hg: 'HAG', Zec: 'ZEC', Mal: 'MAL', Mt: 'MAT', Mk: 'MRK', Lk: 'LUK', Jn: 'JHN', Acts: 'ACT', Rom: 'ROM', '1 Cor': '1CO', '2 Cor': '2CO',
+    Gal: 'GAL', Eph: 'EPH', Phil: 'PHP', Col: 'COL', '1 Thes': '1TH', '2 Thes': '2TH', '1 Tm': '1TI', '2 Tm': '2TI', Ti: 'TIT', Phlm: 'PHM',
+    Heb: 'HEB', Jas: 'JAS', '1 Pt': '1PE', '2 Pt': '2PE', '1 Jn': '1JN', '2 Jn': '2JN', '3 Jn': '3JN', Jude: 'JUD', Rv: 'REV', Psalm: 'PSA', Psalms: 'PSA', Isaiah: 'ISA', Daniel: 'DAN', Luke: 'LUK', Exodus: 'EXO', Tobit: 'TOB', Judith: 'JDT' };
+  // Where the Hebrew (and so the NAB) divides chapters differently from the English Bibles this edition follows:
+  // [book, Hebrew chapter, first verse, last verse, English chapter, English first verse]
+  const HEB_ENG = [['GEN', 32, 1, 1, 31, 55], ['GEN', 32, 2, 33, 32, 1], ['EXO', 7, 26, 29, 8, 1], ['EXO', 8, 1, 28, 8, 5], ['EXO', 21, 37, 37, 22, 1],
+    ['EXO', 22, 1, 30, 22, 2], ['LEV', 5, 20, 26, 6, 1], ['LEV', 6, 1, 23, 6, 8], ['NUM', 17, 1, 15, 16, 36], ['NUM', 17, 16, 28, 17, 1], ['NUM', 30, 1, 1, 29, 40],
+    ['NUM', 30, 2, 17, 30, 1], ['DEU', 13, 1, 1, 12, 32], ['DEU', 13, 2, 19, 13, 1], ['DEU', 23, 1, 1, 22, 30], ['DEU', 23, 2, 26, 23, 1], ['DEU', 28, 69, 69, 29, 1],
+    ['DEU', 29, 1, 28, 29, 2], ['1SA', 21, 1, 1, 20, 42], ['1SA', 21, 2, 16, 21, 1], ['1SA', 24, 1, 1, 23, 29], ['1SA', 24, 2, 23, 24, 1], ['2SA', 19, 1, 1, 18, 33],
+    ['2SA', 19, 2, 44, 19, 1], ['1KI', 5, 1, 14, 4, 21], ['1KI', 5, 15, 32, 5, 1], ['2KI', 12, 1, 1, 11, 21], ['2KI', 12, 2, 22, 12, 1], ['1CH', 5, 27, 41, 6, 1],
+    ['1CH', 6, 1, 66, 6, 16], ['2CH', 1, 18, 18, 2, 1], ['2CH', 2, 1, 17, 2, 2], ['2CH', 13, 23, 23, 14, 1], ['2CH', 14, 1, 14, 14, 2], ['NEH', 3, 33, 38, 4, 1],
+    ['NEH', 4, 1, 17, 4, 7], ['NEH', 10, 1, 1, 9, 38], ['NEH', 10, 2, 40, 10, 1], ['JOB', 40, 25, 32, 41, 1], ['JOB', 41, 1, 26, 41, 9], ['ECC', 4, 17, 17, 5, 1],
+    ['ECC', 5, 1, 19, 5, 2], ['SNG', 7, 1, 1, 6, 13], ['SNG', 7, 2, 14, 7, 1], ['ISA', 8, 23, 23, 9, 1], ['ISA', 9, 1, 20, 9, 2], ['ISA', 64, 1, 11, 64, 2],
+    ['JER', 8, 23, 23, 9, 1], ['JER', 9, 1, 25, 9, 2], ['EZK', 21, 1, 5, 20, 45], ['EZK', 21, 6, 37, 21, 1], ['HOS', 2, 1, 2, 1, 10], ['HOS', 2, 3, 25, 2, 1],
+    ['HOS', 12, 1, 1, 11, 12], ['HOS', 12, 2, 15, 12, 1], ['HOS', 14, 1, 1, 13, 16], ['HOS', 14, 2, 10, 14, 1], ['JOL', 3, 1, 5, 2, 28], ['JOL', 4, 1, 21, 3, 1],
+    ['JON', 2, 1, 1, 1, 17], ['JON', 2, 2, 11, 2, 1], ['MIC', 4, 14, 14, 5, 1], ['MIC', 5, 1, 14, 5, 2], ['NAM', 2, 1, 1, 1, 15], ['NAM', 2, 2, 14, 2, 1],
+    ['ZEC', 2, 1, 4, 1, 18], ['ZEC', 2, 5, 17, 2, 1], ['MAL', 3, 19, 24, 4, 1]];
+  // Esther's Greek additions, lettered A-F in the NAB, sit at the end of the book in the Vulgate: [letter, first, last, chapter, verse]
+  const EST_ADD = [['A', 1, 11, 11, 2], ['A', 12, 17, 12, 1], ['B', 1, 7, 13, 1], ['C', 1, 11, 13, 8], ['C', 12, 30, 14, 1], ['D', 1, 16, 15, 4], ['E', 1, 24, 16, 1], ['F', 1, 10, 10, 4], ['F', 11, 11, 11, 1]];
+  const GREEK_NUMBERED = new Set(['TOB', 'JDT', '1MA', '2MA', 'WIS', 'SIR', 'BAR', 'DAN']);
+  const chapterOf = (book, c) => book.chapters[c - 1] || [];
+  const refsOf = (V, c, key) => V[key] && V[key].length ? V[key].map(r => r.replace(/^[A-Za-z ]+ (?=\d)/, '').replace(/[a-z]+$/, '')) : (key === 'gr' && !V.g.length ? [] : [`${c}.${V.v}`]);
+  // one NAB chapter:verse => the verse of this edition [chapter, verse object], or null
+  function nabVerse(book, c, v, end) {
+    const code = book.code;
+    const at = (cc, vv) => { const V = chapterOf(book, cc).find(x => x.v == vv); return V ? [cc, V] : null; };
+    if (code === 'EST' && /^[A-F]$/.test(c)) {
+      const r = EST_ADD.find(([l, a, b]) => l === c && v >= a && v <= b);
+      return r ? at(r[3], r[4] + v - r[1]) : null;
+    }
+    c = +c;
+    if (code === 'PSA') {   // the Hebrew counts a psalm's title as its first verse or two
+      const V1 = chapterOf(book, c)[0];
+      const off = V1 && V1.gr && V1.gr.length ? Math.max(0, +V1.gr[V1.gr.length - 1].split('.').pop().replace(/\D+$/, '') - 1) : 0;
+      const ch = chapterOf(book, c);
+      return at(c, Math.min(Math.max(1, v - off), ch.length ? ch[ch.length - 1].v : 1));
+    }
+    if (GREEK_NUMBERED.has(code)) {   // numbered as in the Greek: find the verse through its Septuagint reference
+      const want = `${c}.${v}`;
+      for (let cc = Math.max(1, c - 2); cc <= Math.min(book.chapters.length, c + 2); cc++) {
+        const hits = chapterOf(book, cc).filter(V => refsOf(V, cc, 'gr').includes(want));
+        if (hits.length) return [cc, end ? hits[hits.length - 1] : hits[0]];
+      }
+      return at(c, v);
+    }
+    const m = HEB_ENG.find(([b, hc, a, z]) => b === code && hc === c && v >= a && v <= z);
+    if (m) return at(m[4], m[5] + v - m[2]);
+    return at(c, v);
+  }
+  // a parsed citation alternative => { code, verses: [verse objects in order], ref: this edition's reference }
+  function massPassage(alt) {
+    const code = NAB_BOOK[alt.book];
+    const book = code && D.books[code];
+    if (!book) return null;
+    const out = [], seen = new Set();
+    let shifted = false;
+    for (const [c1, v1, c2, v2] of alt.spans) {
+      const a = nabVerse(book, c1, v1, false), b = nabVerse(book, c2, v2, true);
+      if (!a || !b) continue;
+      if (a[0] != c1 || a[1].v != v1 || b[0] != c2 || b[1].v != v2) shifted = true;
+      let started = false;
+      for (let c = a[0]; c <= b[0]; c++) for (const V of chapterOf(book, c)) {
+        if (V === a[1]) started = true;
+        if (started && !seen.has(V)) { seen.add(V); out.push([c, V]); }
+        if (V === b[1]) { started = false; c = b[0] + 1; break; }
+      }
+    }
+    if (!out.length) return null;
+    // this edition's reference, run by run: "Isaiah 63:16-17, 19; 64:3-8"
+    const runs = [];
+    for (const [c, V] of out) {
+      const r = runs[runs.length - 1];
+      const next = r && ((c === r.c2 && +V.v === +r.v2 + 1) || (c === r.c2 + 1 && +V.v === 1 && +r.v2 === +chapterOf(book, r.c2).slice(-1)[0].v));
+      if (next) { r.c2 = c; r.v2 = V.v; } else runs.push({ c1: c, v1: V.v, c2: c, v2: V.v });
+    }
+    let ref = '', lastC = null;
+    for (const r of runs) {
+      const span = r.c2 !== r.c1 ? `${r.v1}\u2013${r.c2}:${r.v2}` : r.v2 !== r.v1 ? `${r.v1}\u2013${r.v2}` : `${r.v1}`;
+      ref += lastC === null ? `${r.c1}:${span}` : r.c1 === lastC ? `, ${span}` : `; ${r.c1}:${span}`;
+      lastC = r.c2;
+    }
+    ref = `${refName(code)} ${ref}`;
+    return { code, verses: out.map(x => x[1]), ref, shifted };
+  }
+  const READING_NAME = { PG: 'Gospel at the Procession with Palms', 1: 'First Reading', P: 'Responsorial Psalm', 2: 'Second Reading', E: 'Epistle', G: 'Gospel' };
+  const readingName = t => READING_NAME[t] || (/^R(\d)$/.test(t) ? `${ORD_WORD[+t.slice(1)]} Reading` : t);
+  const ORD_WORD = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];
+  const nabRefName = alt => { const code = NAB_BOOK[alt.book]; return code ? alt.text.replace(alt.book, refName(code)) : alt.text; };
+  let massDate = null, massDay = null;
+  const massAlt = {};   // chosen alternative per reading ("date|mass|reading" => index)
+  const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const shiftDay = (iso, k) => { const t = Date.UTC(...iso.split('-').map((x, i) => +x - (i === 1 ? 1 : 0))) + k * 86400000; return new Date(t).toISOString().slice(0, 10); };
+  const loadLect = () => D.lect ? Promise.resolve(D.lect) : loadData('lectionary');
+
+  async function showMass(date, opts = {}) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(date || '')) date = todayISO();
+    const seq = ++goSeq;
+    massDate = date;
+    document.body.classList.add('mass');
+    syncMassNav();
+    const slow = setTimeout(() => { if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;text-align:center">Loading the readings…</div>'; }, 250);
+    let L;
+    try { L = await loadLect(); } catch (e) { clearTimeout(slow); $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load the Mass readings. You seem to be offline and they have not been saved on this device yet.</div>'; return; }
+    const M = BibliaMass.day(date, L);
+    // the books these readings come from
+    const codes = new Set();
+    for (const ms of M.masses) for (const r of ms.readings) for (const a of BibliaMass.parse(r[1])) if (NAB_BOOK[a.book]) codes.add(NAB_BOOK[a.book]);
+    try { await Promise.all([...codes].map(c => loadBook(c))); }
+    catch (e) { clearTimeout(slow); if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Some of these readings come from books not yet saved on this device. Open the app once with a connection and it will save every book for offline reading.</div>'; return; }
+    clearTimeout(slow);
+    if (seq !== goSeq) return;
+    massDay = M;
+    renderMass(M);
+    const hash = `#/mass/${date}`;
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+    if (!opts.keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
+    $('#locText').textContent = `${M.long}  ·  ${M.title}`;
+    store.set('lastMass', date);
+  }
+  function syncMassNav() {
+    $$('.testament .seg').forEach(b => b.classList.toggle('on', b.dataset.tm === 'MASS'));
+    $('#massDate').value = massDate;
+    $$('#textTabs .tab').forEach(b => {
+      const t = b.dataset.t;
+      b.classList.remove('na'); b.hidden = false;
+      b.classList.toggle('on', S.mode === 'reading' ? t === S.text : S.parallel.includes(t));
+      b.classList.toggle('par', S.mode === 'parallel');
+      b.setAttribute('aria-selected', b.classList.contains('on'));
+      b.title = S.mode === 'parallel' ? 'Show/hide this column' : TEXTS[t].long;
+    });
+    $$('.modes .seg').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  }
+  function renderMass(M) {
+    document.body.classList.toggle('parallel', S.mode === 'parallel');
+    const rankName = { 1: '', 2: '', 3: 'Solemnity', 5: 'Feast', 7: 'Feast', 10: 'Memorial' }[M.rank] || '';
+    let h = `<div class="mass-head"><div class="mass-date">${esc(M.long)}</div><div class="title" role="heading" aria-level="1">${esc(M.title)}</div>`;
+    h += `<div class="sub">${[rankName, M.also, `${M.season}`, `Sunday cycle ${M.cycle} · weekday cycle ${M.weekdayCycle}`].filter(Boolean).map(esc).join('  ·  ')}</div><div class="rule">✠ ✠ ✠</div></div>`;
+    if (!M.masses.length || !M.masses.some(ms => ms.readings.length)) h += '<div class="none" style="text-align:center">No readings are listed for this day.</div>';
+    M.masses.forEach((ms, mi) => {
+      if (M.masses.length > 1 || ms.label) h += `<div class="mass-label" role="heading" aria-level="2">${esc(ms.label || 'Mass')}</div>`;
+      ms.readings.forEach((r, ri) => {
+        const alts = BibliaMass.parse(r[1]);
+        const key = `${M.date}|${mi}|${ri}`;
+        const ai = Math.min(massAlt[key] || 0, Math.max(0, alts.length - 1));
+        const alt = alts[ai];
+        const P = alt && massPassage(alt);
+        h += `<section class="reading"><div class="r-head" role="heading" aria-level="3"><span class="r-type">${esc(readingName(r[0]))}</span> <span class="r-ref">${esc(alt ? nabRefName(alt) : r[1])}</span></div>`;
+        if (alts.length > 1) h += `<div class="r-alts">${alts.map((a, k) => `<button class="${k === ai ? 'on' : ''}" data-alt="${key}|${k}">${esc(nabRefName(a))}</button>`).join('<span class="or">or</span>')}</div>`;
+        const notes = [];
+        if (P && P.shifted) notes.push(`In this edition’s numbering: ${P.ref}`);
+        if (alt && alt.partial) notes.push('Verses marked a, b, c are read in part; the whole verse is shown.');
+        if (notes.length) h += `<div class="r-note">${notes.map(esc).join(' ')}</div>`;
+        if (!P) { h += '<div class="none">This passage could not be found in this edition.</div></section>'; return; }
+        h += passageHTML(P) + '</section>';
+      });
+      if (ms.readings.some(r => r[0] === '1') && !ms.readings.some(r => r[0] === 'P')) h += '<div class="r-note" style="margin-top:-6px">(The Responsorial Psalm for this day is not in this edition’s data.)</div>';
+    });
+    h += `<div class="mass-foot small">Readings of the Lectionary for Mass as listed in the USCCB’s liturgical calendar (proper calendar of the United States: Epiphany, Ascension and Corpus Christi on Sundays). Psalm citations from the catholic-readings-api and lectio-api projects. Citations use the New American Bible’s verse numbers; the text shown is this edition’s (Douay-Rheims, Vulgate, Hebrew, Septuagint, Greek New Testament, BSB), so wording and verse divisions may differ from the Lectionary’s translation.</div>`;
+    h += `<div class="btnrow" style="justify-content:space-between;margin-top:24px"><button data-massday="${shiftDay(M.date, -1)}">‹ ${esc(prettyDate(shiftDay(M.date, -1)))}</button><button data-massday="${shiftDay(M.date, 1)}">${esc(prettyDate(shiftDay(M.date, 1)))} ›</button></div>`;
+    $('#content').innerHTML = h;
+    keyPrep();
+  }
+  const prettyDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+  // a reading's verses in the chosen text (with the Douay-Rheims where that text lacks the book), or in parallel columns
+  function passageHTML(P) {
+    if (S.mode === 'parallel') {
+      let cols = ORDER.filter(t => S.parallel.includes(t) && hasText(P.code, t));
+      if (!cols.length) cols = ['dra'];
+      let h = `<table class="ptable mass-ptable"><colgroup><col style="width:44px">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${cols.map(t => `<th>${textLong(t, P.code)}</th>`).join('')}</tr></thead><tbody>`;
+      for (const V of P.verses) {
+        const [, c] = VERSES[V.n].split('.');
+        h += `<tr class="verse" id="v${V.n}" data-n="${V.n}"><td><sup class="vn cn" data-vn="${V.n}" title="${refOf(V.n)}">${c}:${V.v}</sup>${verseMarks(V)}</td>`;
+        for (const t of cols) h += `<td class="text ${TEXTS[t].cls}" data-label="${TEXTS[t].short}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${t === 'bsb' ? (V.e.length ? V.e.map((s, k) => bsbSegment(V, s, k)).join(' ') : BSB_NONE(V)) : verseWords(V, t)}</td>`;
+        h += '</tr>';
+      }
+      return h + '</tbody></table>';
+    }
+    const text = hasText(P.code, S.text) ? S.text : 'dra';
+    let h = text !== S.text ? `<div class="r-note">Not in the ${S.text === 'heb' ? 'Hebrew Bible' : 'Berean Standard Bible'}; shown in the Douay-Rheims.</div>` : '';
+    h += `<div class="text ${TEXTS[text].cls}"${text === 'heb' ? ' dir="rtl" lang="he"' : ''}><p>`;
+    let lastC = null;
+    for (const V of P.verses) {
+      const [, c] = VERSES[V.n].split('.');
+      const label = lastC !== null && c !== lastC ? `${c}:${V.v}` : V.v;
+      lastC = c;
+      const body = text === 'bsb' ? (V.e.length ? V.e.map((s, k) => bsbSegment(V, s, k)).join(' ') : BSB_NONE(V)) : verseWords(V, text);
+      h += `<span class="verse" id="v${V.n}" data-n="${V.n}"><sup class="vn" data-vn="${V.n}" title="${refOf(V.n)}">${label}</sup>${body}${verseMarks(V)}</span> `;
+    }
+    return h + '</p></div>';
+  }
+  function leaveMass() { massDate = null; massDay = null; document.body.classList.remove('mass'); }
+  // re-show what is on the page after a change of text, mode or settings
+  function refresh() { if (massDate) showMass(massDate, { keepScroll: true }); else go(current.book, current.c, null, { rerender: true }); }
+
   // ------------------------------------------------------------------ navigation
   let current = { book: null, c: 0 };
   async function go(code, c, v, opts = {}) {
     if (!BOOK[code]) code = BOOK.GEN ? 'GEN' : 'MAT';
     c = Math.max(1, Math.min(BOOK[code].chapters.length, c || 1));
+    leaveMass();
     const seq = ++goSeq;
     let book;
     const slow = setTimeout(() => {
@@ -579,6 +781,7 @@
       for (const e of entries) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); }
       let best = null, bt = Infinity;
       for (const el of visible) { const r = el.getBoundingClientRect(); if (r.bottom > 70 && r.top < bt) { bt = r.top; best = el; } }
+      if (massDate) return;
       if (pinned && Math.abs($('#reader').scrollTop - pinned.top) < 60) return;
       pinned = null;
       if (best) setLoc(+best.dataset.n);
@@ -1019,7 +1222,7 @@
     $('#importBtn').onclick = () => $('#importNotes').click();
     $('#importNotes').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
-      f.text().then(txt => { const x = JSON.parse(txt); notes = Object.assign(notes, x.notes || {}); bookmarks = [...new Set([...bookmarks, ...(x.bookmarks || [])])]; if (x.flashcards) { srs = Object.assign(srs, x.flashcards.srs || {}); studied = Object.assign(studied, x.flashcards.studied || {}); store.set('srs', srs); store.set('studied', studied); } store.set('notes', notes); store.set('bookmarks', bookmarks); openNotes(); go(current.book, current.c, null, { rerender: true }); });
+      f.text().then(txt => { const x = JSON.parse(txt); notes = Object.assign(notes, x.notes || {}); bookmarks = [...new Set([...bookmarks, ...(x.bookmarks || [])])]; if (x.flashcards) { srs = Object.assign(srs, x.flashcards.srs || {}); studied = Object.assign(studied, x.flashcards.studied || {}); store.set('srs', srs); store.set('studied', studied); } store.set('notes', notes); store.set('bookmarks', bookmarks); openNotes(); refresh(); });
     };
   }
   function editNote(n) {
@@ -1028,8 +1231,8 @@
       <textarea class="note" id="noteTxt" placeholder="Your reflection, a cross-reference, a point from the Catechism or the Fathers…">${esc(notes[r] || '')}</textarea>
       <div class="btnrow"><button id="noteSave">Save</button>${notes[r] ? '<button id="noteDel">Delete note</button>' : ''}</div>`);
     setTimeout(() => $('#noteTxt').focus(), 30);
-    $('#noteSave').onclick = () => { const t = $('#noteTxt').value.trim(); if (t) notes[r] = t; else delete notes[r]; store.set('notes', notes); closeDialog(); go(current.book, current.c, null, { rerender: true }); };
-    if ($('#noteDel')) $('#noteDel').onclick = () => { delete notes[r]; store.set('notes', notes); closeDialog(); go(current.book, current.c, null, { rerender: true }); };
+    $('#noteSave').onclick = () => { const t = $('#noteTxt').value.trim(); if (t) notes[r] = t; else delete notes[r]; store.set('notes', notes); closeDialog(); refresh(); };
+    if ($('#noteDel')) $('#noteDel').onclick = () => { delete notes[r]; store.set('notes', notes); closeDialog(); refresh(); };
   }
 
   function openSettings() {
@@ -1070,10 +1273,10 @@
     $('#setTheme').onchange = e => { S.theme = e.target.value; applySettings(); };
     $('#setSize').oninput = e => { S.size = +e.target.value; $('#sizeVal').textContent = S.size + 'px'; e.target.setAttribute('aria-valuetext', S.size + ' pixels'); applySettings(); };
     $('#setInter').onchange = e => { S.interlinear = e.target.checked; applySettings(); };
-    $('#setHead').onchange = e => { S.headings = e.target.checked; applySettings(); go(current.book, current.c, null, { rerender: true }); };
+    $('#setHead').onchange = e => { S.headings = e.target.checked; applySettings(); refresh(); };
     $('#setRed').onchange = e => { S.red = e.target.checked; applySettings(); };
     $('#setSup').onchange = e => { S.supplied = e.target.checked; applySettings(); };
-    $('#setCh').onchange = e => { S.challoner = e.target.checked; applySettings(); go(current.book, current.c, null, { rerender: true }); };
+    $('#setCh').onchange = e => { S.challoner = e.target.checked; applySettings(); refresh(); };
   }
   function applySettings() {
     const root = document.documentElement;
@@ -1106,7 +1309,7 @@
       const a = e.target.dataset.a; if (!a) return;
       m.remove();
       const V = verseByN(n);
-      if (a === 'bm') { bookmarks = bookmarks.includes(r) ? bookmarks.filter(b => b !== r) : [...bookmarks, r]; store.set('bookmarks', bookmarks); go(current.book, current.c, null, { rerender: true }); }
+      if (a === 'bm') { bookmarks = bookmarks.includes(r) ? bookmarks.filter(b => b !== r) : [...bookmarks, r]; store.set('bookmarks', bookmarks); refresh(); }
       if (a === 'note') editNote(n);
       if (a === 'chnote') showChalloner(n);
       if (a === 'catena') showCatena(n);
@@ -1536,7 +1739,7 @@
   // ------------------------------------------------------------------ offline use (installable app)
   const DATA_CACHE = 'nt-data-4';   // keep in step with sw.js
   // New Testament first (it is smaller), then the Old Testament
-  const DATA_FILES = () => ['paradigms', ...NT_BOOKS.map(b => 'book_' + b.code), ...NT_BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c),
+  const DATA_FILES = () => ['paradigms', 'lectionary', ...NT_BOOKS.map(b => 'book_' + b.code), ...NT_BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c),
     ...(OT_BOOKS.length ? ['lexicon_ot', 'paradigms_ot'] : []), ...OT_BOOKS.map(b => 'book_' + b.code), ...OT_BOOKS.map(b => 'notes_' + b.code)].map(k => 'data/' + k + '.js');
   const offline = { state: 'off', done: 0, total: 0 };
   async function offlineSync() {
@@ -1579,28 +1782,30 @@
     $$('.testament .seg').forEach(b => b.onclick = () => {
       const tm = b.dataset.tm;
       closeMenu();
-      if (tm === tmOf(current.book)) return;
+      if (tm === 'MASS') { showMass(todayISO()); return; }
+      if (massDate && current.book && tm === tmOf(current.book)) { go(current.book, current.c); return; }
+      if (!massDate && current.book && tm === tmOf(current.book)) return;
       const last = store.get('last' + tm, null);   // return to where you were reading in that Testament
       if (last && BOOK[last[0]]) go(last[0], last[1]); else go(tm === 'OT' ? 'GEN' : 'MAT', 1);
     });
     $('#textTabs').innerHTML = ORDER.map(t => `<button class="tab" data-t="${t}" role="tab">${t === "dra" ? `<span class="full">Douay-Rheims</span><span class="phone-only">Douay</span>` : TEXTS[t].short}</button>`).join('');
     $('#bookSel').onchange = e => go(e.target.value, 1);
     $('#chapSel').onchange = e => go(current.book, +e.target.value);
-    $('#prevBtn').onclick = () => { const p = prevChapter(current.book, current.c); if (p) go(p[0], p[1]); };
-    $('#nextBtn').onclick = () => { const p = nextChapter(current.book, current.c); if (p) go(p[0], p[1]); };
+    $('#prevBtn').onclick = () => { if (massDate) return showMass(shiftDay(massDate, -1)); const p = prevChapter(current.book, current.c); if (p) go(p[0], p[1]); };
+    $('#nextBtn').onclick = () => { if (massDate) return showMass(shiftDay(massDate, 1)); const p = nextChapter(current.book, current.c); if (p) go(p[0], p[1]); };
+    $('#massDate').onchange = e => { if (e.target.value) showMass(e.target.value); };
+    $('#todayBtn').onclick = () => showMass(todayISO());
     $('#textTabs').onclick = e => {
       const t = e.target.closest("[data-t]")?.dataset.t; if (!t) return;
       if (S.mode === 'reading') { S.text = t; closeMenu(); }
       else { S.parallel = S.parallel.includes(t) ? S.parallel.filter(x => x !== t) : [...S.parallel, t]; if (!S.parallel.length) S.parallel = [t]; }
       saveSettings();
-      go(current.book, current.c, null, { rerender: true });
+      refresh();
     };
-    $$('.modes .seg').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; saveSettings(); go(current.book, current.c, null, { rerender: true }); });
+    $$('.modes .seg').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; saveSettings(); refresh(); });
     $('#searchBtn').onclick = () => openSearch();
     $('#passagesBtn').onclick = openPassages;
     $('#cardsBtn').onclick = openCards;
-    const setMass = () => { const now = new Date(), p2 = x => String(x).padStart(2, "0"); $("#massBtn").href = `https://bible.usccb.org/bible/readings/${p2(now.getMonth() + 1)}${p2(now.getDate())}${p2(now.getFullYear() % 100)}.cfm`; };
-    setMass(); $("#massBtn").addEventListener("click", setMass);
     $('#notesBtn').onclick = openNotes;
     $('#settingsBtn').onclick = openSettings;
     // phones: ☰ opens the menu (testament, text, view, tools); a tool or a tap elsewhere closes it
@@ -1642,6 +1847,10 @@
       if (gt) { const [b, c, v] = VERSES[+gt.dataset.goto].split('.'); if (gt.closest('#dialog')) closeDialog(); go(b, +c, +v); return; }
       const vm = e.target.closest('[data-vmenu]');
       if (vm) { const r = vm.getBoundingClientRect(); verseMenu(+vm.dataset.vmenu, r.left - 120, r.bottom + 4); e.stopPropagation(); return; }
+      const md = e.target.closest('[data-massday]');
+      if (md) { showMass(md.dataset.massday); return; }
+      const al = e.target.closest('[data-alt]');
+      if (al) { const [d, mi, ri, k] = al.dataset.alt.split('|'); massAlt[`${d}|${mi}|${ri}`] = +k; if (massDay) { const top = $('#reader').scrollTop; renderMass(massDay); $('#reader').scrollTop = top; } return; }
       const g = e.target.closest('[data-go]');
       if (g) { const [b, c] = g.dataset.go.split('/'); go(b, +c); return; }
     });
@@ -1678,6 +1887,7 @@
     let h = location.hash.replace(/^#\/?/, '');
     try { h = decodeURIComponent(h); } catch (e) { }
     const [b, c, v] = h.split('/');
+    if (/^mass$/i.test(b)) { showMass(c); return true; }
     const code = findBook(b);
     if (!code) {   // nothing usable: stay where we are and say so in the address bar
       if (current.book) { history.replaceState(null, '', `#/${current.book}/${current.c}`); return true; }

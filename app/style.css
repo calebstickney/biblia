@@ -397,3 +397,33 @@ body.interlinear .text.heb p { text-align: right; }
   .vn { position: relative; }
   .vn::after { content: ''; position: absolute; left: -8px; right: -8px; top: -14px; bottom: -14px; }
 }
+
+/* ---------- Mass readings */
+.mass-only { display: none; }
+body.mass .mass-only { display: inline-block; }
+body.mass #bookSel, body.mass #chapSel { display: none; }
+#massDate { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color: inherit; font: inherit; }
+.mass-head { text-align: center; margin: 22px 0 10px; }
+.mass-head .mass-date { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.mass-head .title { font-family: var(--font-text); font-size: 30px; color: var(--accent); line-height: 1.2; margin-top: 6px; }
+.mass-head .sub { font-family: var(--font-text); color: var(--muted); font-size: 15px; font-style: italic; margin-top: 6px; }
+.mass-head .rule { color: var(--accent-2); margin-top: 8px; letter-spacing: .5em; }
+.mass-label { font-family: var(--font-text); font-size: 20px; color: var(--accent); text-align: center; margin: 26px 0 4px; font-style: italic; }
+.reading { margin: 22px 0 8px; }
+.reading .r-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 6px; }
+.reading .r-type { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.reading .r-ref { font-family: var(--font-text); font-size: 17px; color: var(--ink); }
+.reading .text p { margin: 0 0 .4em; }
+.r-alts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 6px; }
+.r-alts button { font-size: 12.5px; padding: 2px 9px; border-radius: 12px; }
+.r-alts button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.r-alts .or { font-size: 12px; color: var(--muted); font-style: italic; }
+.r-note { font-size: 12.5px; color: var(--muted); font-style: italic; margin: 2px 0 6px; }
+.mass-foot { margin-top: 30px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); line-height: 1.5; }
+.mass-ptable { margin-bottom: 6px; }
+.mass-ptable .vn.cn { white-space: nowrap; }
+@media (max-width: 600px) {
+  body.mass #massDate { flex: 1 1 auto; min-width: 0; width: 0; height: 42px; }
+  body.mass #todayBtn { height: 42px; padding: 0 10px; }
+  .mass-head .title { font-size: 24px; }
+}

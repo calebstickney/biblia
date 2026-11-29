@@ -33,15 +33,17 @@
   </div>
   <nav class="nav">
     <button id="menuBtn" class="icon" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
-    <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button></span>
+    <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button><button class="seg" data-tm="MASS" title="The Mass readings of the day">Mass</button></span>
     <select id="bookSel" aria-label="Book"></select>
     <select id="chapSel" aria-label="Chapter"></select>
+    <input type="date" id="massDate" class="mass-only" aria-label="Date of the Mass readings">
+    <button id="todayBtn" class="mass-only" title="Today’s readings">Today</button>
     <button id="prevBtn" class="icon" title="Previous chapter (←)" aria-label="Previous chapter">‹</button>
     <button id="nextBtn" class="icon" title="Next chapter (→)" aria-label="Next chapter">›</button>
   </nav>
   <div id="menu">
-    <div class="menu-lbl">Testament</div>
-    <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button></span>
+    <div class="menu-lbl">Read</div>
+    <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button><button class="seg" data-tm="MASS" title="The Mass readings of the day">Mass</button></span>
     <div class="menu-lbl">Text</div>
     <div class="texts" id="textTabs" role="tablist" aria-label="Text"></div>
     <div class="menu-lbl">View</div>
@@ -53,7 +55,6 @@
       <button id="searchBtn" title="Search (/)">Search</button>
       <button id="passagesBtn" title="Notable passages">Passages</button>
       <button id="cardsBtn" title="Vocabulary flashcards">Flashcards</button>
-      <a id="massBtn" class="btn" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener" title="Today’s Mass readings at the USCCB (opens in a new tab; needs a connection)">Mass<span class="long"> readings</span> ↗</a>
       <button id="notesBtn" title="Bookmarks &amp; notes">Notes</button>
       <button id="settingsBtn" class="icon" title="Settings" aria-label="Settings"><span class="gear">⚙︎</span><span class="menu-txt"> Settings</span></button>
     </div>
@@ -90,10 +91,12 @@ window.NTDATA = { lex: null, booksOT: null, lexOT: null, books: {}, notes: {}, c
   addBook(b) { this.books[b.code] = b; this._done('book_' + b.code, b); },
   addNotes(x) { this.notes[x.code] = x; this._done('notes_' + x.code, x); },
   addCatena(x) { this.catena[x.code] = x; this._done('catena_' + x.code, x); },
+  setLectionary(x) { this.lect = x; this._done('lectionary', x); },
   setParadigms(x) { this.paradigms = x; this._done('paradigms', x); } };
 </script>
 <script src="data/lexicon.js"></script>
 <script src="data/books_ot.js"></script>
+<script src="app/mass.js"></script>
 <script src="app/app.js"></script>
 </body>
 </html>

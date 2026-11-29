@@ -1,6 +1,6 @@
 # Biblia — Catholic Bible Study
 
-A study edition of the whole Bible for Catholic readers, with the books in the Catholic order and the Old and New Testaments kept separate (the **OT / NT** buttons switch between them). Its texts are shown side by side and linked word by word:
+A study edition of the whole Bible for Catholic readers, with the books in the Catholic order and the Old and New Testaments kept separate (the **OT / NT** buttons switch between them; **Mass** shows the readings of the day). Its texts are shown side by side and linked word by word:
 
 | Text | What it is | Licence |
 |---|---|---|
@@ -41,7 +41,7 @@ Keep the `app` and `data` folders next to `index.html`.
 - **Catena Aurea:** for any verse of the Gospels, open St. Thomas Aquinas’s chain of comments from the Fathers (verse menu, or the word panel), in the Newman translation.
 - **Parsing tables:** every Hebrew, Greek and Latin word card has a *Conjugation*, *Declension* or *Inflection table* button. Latin tables are generated in full from Whitaker’s stems and endings. Hebrew and Greek tables show every form of the word that occurs in that Testament.
 - **Flashcards:** Hebrew, Septuagint Greek, New Testament Greek or Latin vocabulary, either the words you have clicked while reading or the 100 / 300 / 1000 most frequent words, with spaced repetition. Progress is saved in the browser and included in the Notes export.
-- **Mass readings:** opens today’s readings on the USCCB site (needs a connection).
+- **Mass readings:** the **Mass** button (beside OT / NT) shows the day’s readings from the Lectionary for Mass, in whichever text you choose or in parallel, with every word clickable as elsewhere. Pick any date, or step a day at a time with ‹ ›. The calendar is the General Roman Calendar with the proper calendar of the United States (Epiphany, Ascension and Corpus Christi on Sundays); it is worked out for any year, and was checked against the USCCB’s liturgical calendars for 2011–2028. Where a memorial has proper readings they replace the weekday’s; where a reading has a longer and shorter form, or a choice, buttons switch between them. Lectionary citations use the New American Bible’s verse numbers; the app converts them to this edition’s and says so when they differ (Psalm titles, Malachi 3:19 = 4:1, the Greek numbering of Sirach). A few days’ Responsorial Psalms are missing from the data and are noted.
 - **Offline:** installable as an app. All texts, notes, the Catena and the tables are saved on the device after the first visit.
 - Keyboard: `←` / `→` change chapter, `/` opens search, `Esc` closes panels.
 
@@ -77,6 +77,18 @@ perl build/catena.pl <folder with CAMatthew.htm, CAMark.htm, CALuke.htm, CAJohn.
 
 After rebuilding anything in `data/`, change `DATA_CACHE` in both `sw.js` and `app/app.js` (and `SHELL_CACHE` in `sw.js` if `lexicon.js` or `books_ot.js` changed), so installed copies fetch the new files.
 
+The Mass readings (`data/lectionary.js`) are built from the USCCB’s yearly liturgical calendars (<https://www.usccb.org/resources/2011cal.pdf> … `2028cal.pdf`) and, for the Responsorial Psalms, the daily readings of <https://github.com/cpbjr/catholic-readings-api> and the Sunday tables of <https://github.com/asachs01/lectio-api> (both MIT). From the folder holding the PDFs and those two repositories:
+
+```
+for y in 2011 … 2028; do osascript -l JavaScript build/lectionary/pdftext.js ${y}cal.pdf > $y.txt; done
+perl build/lectionary/parse_cal.pl 20??.txt > days.tsv          # one line per day (later calendars win where years overlap)
+perl -F'\t' -lane '$h{$F[0]}=$_; END { print $h{$_} for sort keys %h }' days.tsv > days1.tsv
+perl build/lectionary/parse_days.pl days1.tsv > days.jsonl       # celebration, rank, Masses and readings with Lectionary numbers
+perl build/lectionary/build_lect.pl days.jsonl catholic-readings-api/readings data expected.json lectio-api/src/data
+```
+
+`pdftext.js` uses macOS's PDFKit. `expected.json` lists each day's Lectionary numbers, for checking `app/mass.js` against the calendars.
+
 The source files are:
 
 - `bsb_tables.tsv`, from <https://bereanbible.com/bsb_tables.tsv>
@@ -100,6 +112,7 @@ The source files are:
 - Strong's Hebrew and Greek Dictionaries: Open Scriptures, CC BY-SA
 - Latin dictionary and inflection data: William Whitaker's *WORDS*
 - Challoner’s notes: from the Project Gutenberg Douay-Rheims (public domain)
+- Mass readings: Lectionary citations from the USCCB liturgical calendars (Lectionary for Mass, second typical edition, USA); Responsorial Psalm citations from catholic-readings-api (MIT) and lectio-api (MIT)
 - Catena Aurea: St. Thomas Aquinas, translated under John Henry Newman (Oxford, 1841–45; public domain), text from isidore.co
 
 The data files derived from CC BY-SA sources (`data/lexicon.js`, `data/lexicon_ot.js`, `data/book_*.js` for the Septuagint parsing, `data/paradigms*.js`) are shared under the same licence.
