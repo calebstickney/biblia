@@ -311,9 +311,9 @@ table.para .nf { color: var(--line); }
   body.panel-open #content { padding-bottom: 46vh; }
   /* iPhones zoom the page when a field under 16px is tapped; keep fields at 16px */
   input, select, textarea { font-size: 16px; }
-  #topbar { padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); }
-  #overlay { padding: calc(10px + env(safe-area-inset-top)) 8px 10px; }
-  #dialog { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px - env(safe-area-inset-top)); padding: 14px 14px; }
+  #topbar { padding: calc(16px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); }
+  #overlay { padding: calc(20px + env(safe-area-inset-top)) 8px 10px; }
+  #dialog { max-height: calc(100vh - 20px); max-height: calc(100dvh - 30px - env(safe-area-inset-top)); padding: 14px 14px; }
   .set-grid { grid-template-columns: 1fr; gap: 4px 0; }
   .set-grid > label { margin-top: 8px; font-weight: 600; }
   .fc-btns button { min-width: 0; flex: 1; padding: 8px 4px; font-size: 14px; }
