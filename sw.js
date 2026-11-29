@@ -3,13 +3,13 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-6';
+const SHELL_CACHE = 'nt-shell-7';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-1';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
 // so a small rebuild does not re-download everything. Replace the list at each such rebuild.
 const DATA_REFRESH = ['data/lexicon.js', 'data/lexicon_ot.js'];   // dictionary typos fixed (Nov 2026)
-const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/style.css', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
 
 self.addEventListener('install', e => {
