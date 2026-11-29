@@ -196,16 +196,18 @@ for my $vid (@vorder) {
       elsif ($p =~ /<p /) { $par = 'p'; }
       elsif ($p =~ /<br/) { $par = 'br'; }
     }
-    my $txt = $r->{eng}; $txt =~ s/^\s+|\s+$//g;
-    my $post = $r->{pnc} . $r->{endq};
+    my $txt = $r->{eng}; $txt =~ s/<[^>]+>/ /g; $txt =~ s/\s{2,}/ /g; $txt =~ s/^\s+|\s+$//g;
     my $endt = $r->{endt};
     my $red_after = $red;
-    if ($endt =~ /<\/span>/) { $red_after = 0; }
-    $endt =~ s/<[^>]+>//g;
-    $post .= $endt;
+    # the words of Christ end with </span>, which the tables put after the punctuation or the closing quotation mark as often as
+    # after the text; the HTML itself must never reach the page
+    if ("$r->{pnc}$r->{endq}$endt" =~ /<\/span>/) { $red_after = 0; }
+    my $post = $r->{pnc} . $r->{endq} . $endt;
+    $post =~ s/<[^>]+>//g;
     $post =~ s/\s+$//;
+    my $pre = $r->{begq}; $pre =~ s{<span class=\|reftext\|>.*?</span>}{}g; $pre =~ s/<[^>]+>//g;   # a verse-number marker goes with its number
     my $seg = { g => $row2g{$ri}, t => $txt };
-    $seg->{pre} = $r->{begq} if $r->{begq} ne '';
+    $seg->{pre} = $pre if $pre ne '';
     $seg->{post} = $post if $post ne '';
     $seg->{par} = $par if $par ne '';
     $seg->{red} = 1 if $red;

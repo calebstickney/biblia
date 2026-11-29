@@ -216,11 +216,12 @@ sub heb_verse {
       elsif ($p =~ /<p /) { $par = 'p'; }
       elsif ($p =~ /<br/) { $par = 'br'; }
     }
-    my $txt = $r->{eng}; $txt =~ s/^\s+|\s+$//g;
-    my $endt = $r->{endt}; $endt =~ s/<[^>]+>//g;
-    my $post = $r->{pnc} . $r->{endq} . $endt; $post =~ s/\s+$//;
+    # the tables carry some HTML (verse-number spans after a psalm's title, paragraph tags, closing spans): keep it off the page
+    my $txt = $r->{eng}; $txt =~ s/<[^>]+>/ /g; $txt =~ s/\s{2,}/ /g; $txt =~ s/^\s+|\s+$//g;
+    my $post = $r->{pnc} . $r->{endq} . $r->{endt}; $post =~ s/<[^>]+>//g; $post =~ s/\s+$//;
+    my $pre = $r->{begq}; $pre =~ s{<span class=\|reftext\|>.*?</span>}{}g; $pre =~ s/<[^>]+>//g;   # a verse-number marker goes with its number
     my $seg = { g => $row2h{$ri}, t => $txt };
-    $seg->{pre} = $r->{begq} if $r->{begq} ne '';
+    $seg->{pre} = $pre if $pre ne '';
     $seg->{post} = $post if $post ne '';
     $seg->{par} = $par if $par ne '';
     $seg->{fn} = $r->{fn} if $r->{fn} ne '';
