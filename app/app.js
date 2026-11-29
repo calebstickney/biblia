@@ -755,15 +755,63 @@
     $('#content').innerHTML = h;
     keyPrep();
   }
-  function openPrayers() {
-    let h = `<h2>Prayers ${closeBtn}</h2><div class="plist">`;
-    for (const [group, list] of window.BibliaPrayers || []) {
-      h += `<h3>${esc(group)}</h3>` + list.map(p => {
-        const langs = p.text ? prayerLangs(p).map(l => LANG_NAME[l]).join(', ') : p.langs ? p.langs : p.tm === 'OT' ? 'Hebrew, Greek, Latin, English' : 'Greek, Latin, English';
-        return `<a href="#/prayer/${p.id}" data-close data-prayer="${p.id}">${esc(p.title)}<span>${esc(p.alt ? p.alt.split(' · ')[0] + ' — ' : '')}${esc(langs)}</span></a>`;
-      }).join('');
+  const prayerItem = (p, extra = '', lang = '') => {
+    const langs = p.text ? prayerLangs(p).map(l => LANG_NAME[l]).join(', ') : p.langs ? p.langs : p.tm === 'OT' ? 'Hebrew, Greek, Latin, English' : 'Greek, Latin, English';
+    return `<a href="#/prayer/${p.id}" data-close data-prayer="${p.id}"${lang ? ` data-pqlang="${lang}"` : ''}>${esc(p.title)}<span>${esc(p.alt ? p.alt.split(' · ')[0] + ' — ' : '')}${esc(langs)}</span>${extra}</a>`;
+  };
+  // Search the prayers: titles, Latin/Greek names and notes, every language of each prayer's text (accents, vowel points and Latin
+  // spellings ignored: æ/ae, j/i, v/u) and, for prayers that are Scripture, their references and the Douay-Rheims text once loaded.
+  function prayerHaystack(p) {
+    const parts = [['', [p.title, p.alt, p.group, p.note].filter(Boolean).join(' · ')]];
+    for (const l of prayerLangs(p)) parts.push([l, p.text[l].join(' ').replace(/\n/g, ' ')]);
+    for (const x of p.passages || []) {
+      const P = BOOK[x[0]] && D.books[x[0]] && prayerPassage(x);
+      parts.push(['', `${BOOK[x[0]] ? refName(x[0]) : x[0]} ${x[1]}:${x[2]}`]);
+      if (P && !p.text) parts.push(['en', P.verses.map(V => plainVerse(V, 'dra').replace(/<[^>]+>/g, '')).join(' ')]);
     }
-    dialog(h + '</div>');
+    return parts;
+  }
+  function searchPrayers(q) {
+    const nq = foldLat(q.trim());
+    if (!nq) return null;
+    const words = nq.split(/\s+/);
+    const out = [];
+    for (const p of PRAYERS) {
+      const parts = prayerHaystack(p);
+      const all = parts.map(([, s]) => foldLat(s)).join(' ');
+      if (!words.every(w => all.includes(w))) continue;
+      // a snippet from the text where the words occur, in that language
+      let snip = '', lang = '';
+      for (const [l, s] of parts) {
+        const f = foldLat(s), i = f.indexOf(words[0]);
+        if (!l || i < 0) continue;
+        const a = Math.max(0, i - 40), b = Math.min(s.length, i + words[0].length + 70);   // fold keeps the length of Latin-script text
+        lang = l;
+        snip = `<span class="pq-snip ${LANG_CLS[l]}">${LANG_NAME[l]}: ${a ? '…' : ''}${esc(s.slice(a, b))}${b < s.length ? '…' : ''}</span>`;
+        break;
+      }
+      out.push(prayerItem(p, snip, p.text ? lang : ''));
+    }
+    return out;
+  }
+  function openPrayers() {
+    let list = '';
+    for (const [group, ps] of window.BibliaPrayers || []) list += `<h3>${esc(group)}</h3>` + ps.map(p => prayerItem(PRAYER[p.id])).join('');
+    dialog(`<h2>Prayers ${closeBtn}</h2><div class="srow"><input type="text" id="prq" placeholder="Search the prayers — e.g. kingdom, gratia plena, ἐλέησον" aria-label="Search the prayers"></div><div class="plist" id="prlist">${list}</div>`);
+    const run = () => {
+      const r = searchPrayers($('#prq').value);
+      $('#prlist').innerHTML = r === null ? list : r.length ? `<div class="small" style="margin:4px 0 8px">${r.length} prayer${r.length === 1 ? '' : 's'} found</div>${r.join('')}` : '<div class="none">No prayer contains these words.</div>';
+    };
+    $('#prq').oninput = run;
+    // a result found in Latin, Greek or Hebrew opens the prayer in that language
+    $('#prlist').addEventListener('click', e => {
+      const a = e.target.closest('[data-pqlang]');
+      if (!a || S.mode !== 'reading' || LANG_OF[S.text] === a.dataset.pqlang) return;
+      S.text = LANG_TEXT[a.dataset.pqlang]; saveSettings();
+      if (prayerId === a.dataset.prayer) refresh();
+    });
+    $('#prq').onkeydown = e => { if (e.key === 'Enter') { const a = $('#prlist a'); if (a) a.click(); } };
+    setTimeout(() => $('#prq').focus(), 30);
   }
   function stepPrayer(k) { const i = PRAYERS.findIndex(p => p.id === prayerId), p = PRAYERS[i + k]; if (p) showPrayer(p.id); }
   // A Hebrew, Greek or Latin word of a prayer opens the word-study card of that word: the same form found in the Scriptures

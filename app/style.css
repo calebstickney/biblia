@@ -450,3 +450,6 @@ body.prayer .reading .r-note { text-align: left; }
 .pw.sel { background: var(--hl, rgba(201, 162, 39, .28)); }
 .pr-src { margin-top: 6px; font-size: 13.5px; }
 .pr-src a { color: var(--accent); }
+.plist a .pq-snip { display: block; margin: 1px 0 3px; font-size: 13.5px; color: var(--muted); }
+.plist a .pq-snip.grc { font-family: var(--font-greek); }
+#prq { width: 100%; box-sizing: border-box; }
