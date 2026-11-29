@@ -547,7 +547,7 @@
   async function showMass(date, opts = {}) {
     if (!/^\d{4}-\d\d-\d\d$/.test(date || '')) date = todayISO();
     const seq = ++goSeq;
-    massDate = date; prayerId = null;
+    massDate = date; prayerId = null; current = { ...current, stale: true };   // the chapter is no longer on the page
     document.body.classList.remove('prayer');
     document.body.classList.add('mass');
     syncMassNav();
@@ -689,10 +689,10 @@
     if (!p) return;
     const seq = ++goSeq;
     massDate = null; massDay = null;
-    prayerId = p.id;
+    prayerId = p.id; current = { ...current, stale: true };
     document.body.classList.remove('mass');
     document.body.classList.add('prayer');
-    syncPrayerNav(p);
+    syncPrayerNav();
     const codes = p.text ? [] : [...new Set((p.passages || []).map(x => x[0]).filter(c => BOOK[c]))];
     try { await Promise.all(codes.map(c => loadBook(c))); }
     catch (e) { if (!p.text) { if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">This prayer comes from a book not yet saved on this device. Open the app once with a connection and it will save every book for offline reading.</div>'; return; } }
@@ -704,40 +704,32 @@
     $('#locText').textContent = `Prayers  ·  ${p.title}`;
     store.set('lastPrayer', p.id);
   }
-  function syncPrayerNav(p) {
-    const langs = prayerLangs(p);
-    $$('.testament .seg').forEach(b => b.classList.remove('on'));
-    $$('#textTabs .tab').forEach(b => {
-      const t = b.dataset.t;
-      const avail = !p.text || langs.includes(LANG_OF[t]) || (p.passages || []).length > 0;
-      b.hidden = false;
-      b.classList.toggle('na', !avail);
-      b.classList.toggle('on', S.mode === 'reading' ? t === S.text : S.parallel.includes(t));
-      b.classList.toggle('par', S.mode === 'parallel');
-      b.setAttribute('aria-selected', b.classList.contains('on'));
-      b.title = p.text && !langs.includes(LANG_OF[t]) ? `This prayer has no ${LANG_NAME[LANG_OF[t]]} form; its Scripture source can be read in this text` : S.mode === 'parallel' ? 'Show/hide this column' : TEXTS[t].long;
-      if (!avail) b.title = `This prayer has no ${LANG_NAME[LANG_OF[t]]} form`;
-    });
-    $$('.modes .seg').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
-  }
+  // The prayer view keeps its own choice of language (its buttons sit on the page; the Bible's text tabs and Reading/Parallel are
+  // hidden there, and changing one never changes the other): pv.lang for a prayer's own text, pv.text for a prayer that is Scripture.
+  const pv = Object.assign({ lang: 'en', text: 'dra', par: false }, store.get('prayerView', {}));
+  const savePV = () => store.set('prayerView', pv);
+  function syncPrayerNav() { $$('.testament .seg').forEach(b => b.classList.remove('on')); }
+  // the texts a Scripture prayer can be read in (the Hebrew only where its books have it)
+  const prayerTexts = p => ORDER.filter(t => (p.passages || []).some(x => BOOK[x[0]] && hasText(x[0], t)));
+  const prChips = (attr, items, cur) => `<div class="pr-langs small" role="group" aria-label="Language">${items.map(([k, label]) => {
+    const on = k === 'all' ? pv.par : !pv.par && k === cur;
+    return `<button ${attr}="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(label)}</button>`;
+  }).join('')}</div>`;
   function renderPrayer(p) {
-    document.body.classList.toggle('parallel', S.mode === 'parallel');
+    document.body.classList.toggle('parallel', pv.par);
     const langs = prayerLangs(p);
     let h = `<div class="mass-head"><div class="mass-date">Prayers</div><div class="title" role="heading" aria-level="1">${esc(p.title)}</div>`;
     h += `<div class="sub">${[p.alt, p.text ? langs.map(l => LANG_NAME[l]).join(' · ') : ''].filter(Boolean).map(esc).join('  ·  ')}</div><div class="rule">✠ ✠ ✠</div></div>`;
     if (p.text) {
-      if (S.mode === 'parallel') {
-        let cols = [...new Set(ORDER.filter(t => S.parallel.includes(t)).map(t => LANG_OF[t]))].filter(l => langs.includes(l));
-        if (cols.length < 2) cols = langs;
-        h += `<div class="prayer-par" style="--cols:${cols.length}">${cols.map(l => `<div class="pp-col"><div class="pp-head">${LANG_NAME[l]}</div>${prayerTextHTML(p, l)}</div>`).join('')}</div>`;
-      } else {
-        const want = LANG_OF[S.text];
-        const lang = langs.includes(want) ? want : langs.includes('en') ? 'en' : langs[0];
-        if (lang !== want) h += `<div class="r-note">${esc(p.title)} has no ${LANG_NAME[want]} form; shown in ${LANG_NAME[lang]}. It is prayed in ${langs.map(l => LANG_NAME[l]).join(', ')}.</div>`;
-        h += prayerTextHTML(p, lang);
-      }
-      if (langs.length > 1 && S.mode === 'reading') h += `<div class="pr-langs small">${langs.map(l => `<button data-prlang="${l}" class="${LANG_OF[S.text] === l ? 'on' : ''}">${LANG_NAME[l]}</button>`).join('')}<button data-prlang="all">Side by side</button></div>`;
+      const lang = langs.includes(pv.lang) ? pv.lang : langs.includes('en') ? 'en' : langs[0];
+      if (langs.length > 1) h += prChips('data-prlang', [...langs.map(l => [l, LANG_NAME[l]]), ['all', 'Side by side']], lang);
+      if (pv.par && langs.length > 1) h += `<div class="prayer-par" style="--cols:${langs.length}">${langs.map(l => `<div class="pp-col"><div class="pp-head">${LANG_NAME[l]}</div>${prayerTextHTML(p, l)}</div>`).join('')}</div>`;
+      else h += prayerTextHTML(p, lang);
       if (h.includes('class="pw"')) h += '<div class="r-note">Click a Hebrew, Greek or Latin word of the prayer for its dictionary entry and grammar.</div>';
+    } else {
+      const texts = prayerTexts(p);
+      p._text = texts.includes(pv.text) ? pv.text : 'dra'; p._texts = texts;
+      h += prChips('data-prtext', [...texts.map(t => [t, t === 'dra' ? 'Douay-Rheims' : TEXTS[t].short]), ['all', 'Side by side']], p._text);
     }
     // a prayer with its own text lists its Scripture sources as links; a prayer that is Scripture shows the passages themselves
     const links = p.text ? (p.passages || []).filter(x => BOOK[x[0]]).map(([code, c1, v1, c2, v2, label]) =>
@@ -747,7 +739,11 @@
     if (ps.length) {
       for (const P of ps) {
         if (!P) continue;
-        h += `<section class="reading"><div class="r-head" role="heading" aria-level="3">${P.label ? `<span class="r-type">${esc(P.label)}</span> ` : ''}<span class="r-ref">${esc(P.ref)}</span></div>${passageHTML(P)}</section>`;
+        // shown in the prayer view's own choice of text, without touching the Bible's settings
+        const keep = [S.mode, S.text, S.parallel];
+        S.mode = pv.par ? 'parallel' : 'reading'; S.text = p._text; S.parallel = p._texts;
+        try { h += `<section class="reading"><div class="r-head" role="heading" aria-level="3">${P.label ? `<span class="r-type">${esc(P.label)}</span> ` : ''}<span class="r-ref">${esc(P.ref)}</span></div>${passageHTML(P)}</section>`; }
+        finally { [S.mode, S.text, S.parallel] = keep; }
       }
     }
     const i = PRAYERS.indexOf(p), prev = PRAYERS[i - 1], next = PRAYERS[i + 1];
@@ -806,8 +802,8 @@
     // a result found in Latin, Greek or Hebrew opens the prayer in that language
     $('#prlist').addEventListener('click', e => {
       const a = e.target.closest('[data-pqlang]');
-      if (!a || S.mode !== 'reading' || LANG_OF[S.text] === a.dataset.pqlang) return;
-      S.text = LANG_TEXT[a.dataset.pqlang]; saveSettings();
+      if (!a || (!pv.par && pv.lang === a.dataset.pqlang)) return;
+      pv.lang = a.dataset.pqlang; pv.par = false; savePV();
       if (prayerId === a.dataset.prayer) refresh();
     });
     $('#prq').onkeydown = e => { if (e.key === 'Enter') { const a = $('#prlist a'); if (a) a.click(); } };
@@ -2238,6 +2234,8 @@
     $('#searchBtn').onclick = () => openSearch();
     $('#passagesBtn').onclick = openPassages;
     $('#prayersBtn').onclick = openPrayers;
+    // the prayer view's way back: the chapter last read (or where the app was last left)
+    $('#backBible').onclick = () => { closeMenu(); go(current.book || S.book || 'MAT', current.c || S.chapter || 1); };
     $('#cardsBtn').onclick = openCards;
     $('#notesBtn').onclick = openNotes;
     $('#settingsBtn').onclick = openSettings;
@@ -2284,7 +2282,9 @@
       if (prb) { showPrayer(prb.dataset.prayer); return; }
       if (e.target.closest('[data-prayers]')) { openPrayers(); return; }
       const prl = e.target.closest('[data-prlang]');
-      if (prl) { const l = prl.dataset.prlang; if (l === 'all') S.mode = 'parallel'; else if (LANG_OF[S.text] !== l) S.text = LANG_TEXT[l]; saveSettings(); refresh(); return; }
+      if (prl) { const l = prl.dataset.prlang; if (l === 'all') pv.par = !pv.par; else { pv.lang = l; pv.par = false; } savePV(); refresh(); return; }
+      const prt = e.target.closest('[data-prtext]');
+      if (prt) { const t = prt.dataset.prtext; if (t === 'all') pv.par = !pv.par; else { pv.text = t; pv.par = false; } savePV(); refresh(); return; }
       const pw = e.target.closest('.pw');
       if (pw) { prayerWord(pw); return; }
       const pws = e.target.closest('[data-pwsearch]');

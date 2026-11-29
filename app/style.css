@@ -453,3 +453,13 @@ body.prayer .reading .r-note { text-align: left; }
 .plist a .pq-snip { display: block; margin: 1px 0 3px; font-size: 13.5px; color: var(--muted); }
 .plist a .pq-snip.grc { font-family: var(--font-greek); }
 #prq { width: 100%; box-sizing: border-box; }
+
+/* Prayer view: none of the Bible's controls, only a button back to the Bible (and the tools) */
+.prayer-only { display: none; }
+body.prayer .prayer-only { display: inline-flex; align-items: center; gap: 4px; }
+body.prayer #topbar .testament, body.prayer #textTabs, body.prayer .modes, body.prayer #prevBtn, body.prayer #nextBtn,
+body.prayer #bookSel, body.prayer #chapSel, body.prayer .bible-only, body.prayer #locHint { display: none !important; }
+#backBible { font-weight: 600; }
+@media (max-width: 600px) {
+  body.prayer #backBible { height: 42px; padding: 0 12px; font-size: 15px; }
+}

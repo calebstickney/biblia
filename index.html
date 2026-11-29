@@ -33,6 +33,7 @@
   </div>
   <nav class="nav">
     <button id="menuBtn" class="icon" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+    <button id="backBible" class="prayer-only" title="Back to the Bible, where you were reading">‹ <span class="full">Back to the Bible</span><span class="phone-only">Bible</span></button>
     <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button><button class="seg" data-tm="MASS" title="The Mass readings of the day">Mass</button></span>
     <select id="bookSel" aria-label="Book"></select>
     <select id="chapSel" aria-label="Chapter"></select>
@@ -42,11 +43,11 @@
     <button id="nextBtn" class="icon" title="Next chapter (→)" aria-label="Next chapter">›</button>
   </nav>
   <div id="menu">
-    <div class="menu-lbl">Read</div>
+    <div class="menu-lbl bible-only">Read</div>
     <span class="testament" role="group" aria-label="Testament"><button class="seg" data-tm="OT" title="Old Testament">OT</button><button class="seg" data-tm="NT" title="New Testament">NT</button><button class="seg" data-tm="MASS" title="The Mass readings of the day">Mass</button></span>
-    <div class="menu-lbl">Text</div>
+    <div class="menu-lbl bible-only">Text</div>
     <div class="texts" id="textTabs" role="tablist" aria-label="Text"></div>
-    <div class="menu-lbl">View</div>
+    <div class="menu-lbl bible-only">View</div>
     <div class="modes">
       <button id="modeReading" class="seg" data-mode="reading">Reading</button><button id="modeParallel" class="seg" data-mode="parallel">Parallel</button>
     </div>
