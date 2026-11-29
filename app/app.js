@@ -1528,7 +1528,7 @@
     $('#importBtn').onclick = () => $('#importNotes').click();
     $('#importNotes').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
-      f.text().then(txt => { const x = JSON.parse(txt); notes = Object.assign(notes, x.notes || {}); bookmarks = [...new Set([...bookmarks, ...(x.bookmarks || [])])]; if (x.flashcards) { srs = Object.assign(srs, x.flashcards.srs || {}); studied = Object.assign(studied, x.flashcards.studied || {}); store.set('srs', srs); store.set('studied', studied); } store.set('notes', notes); store.set('bookmarks', bookmarks); openNotes(); refresh(); });
+      f.text().then(txt => { const x = JSON.parse(txt); notes = Object.assign(notes, x.notes || {}); bookmarks = [...new Set([...bookmarks, ...(x.bookmarks || [])])]; if (x.flashcards) { srs = Object.assign(srs, x.flashcards.srs || {}); studied = Object.assign(studied, x.flashcards.studied || {}); linkSrs(); store.set('srs', srs); store.set('studied', studied); } store.set('notes', notes); store.set('bookmarks', bookmarks); openNotes(); refresh(); });
     };
   }
   function editNote(n) {
@@ -1887,7 +1887,7 @@
 
   // ------------------------------------------------------------------ vocabulary flashcards (spaced repetition)
   // Card keys: "<kind>:<id>" (see KIND: g/l New Testament Greek/Latin, h/s/v Old Testament Hebrew/Septuagint/Vulgate). Review state lives in localStorage.
-  let srs = store.get('srs', {});           // key -> {due, ivl, ef, reps, lapses}
+  let srs = store.get('srs', {});           // word key (see wordKey) -> {due, ivl, ef, reps, lapses}
   let studied = store.get('studied', {});   // key -> {n: verse where looked up, t: time}
   let srsDay = store.get('srsDay', { day: 0, fresh: {} });   // fresh: new cards started today, per language key
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
@@ -1906,6 +1906,56 @@
     if (ks.length > 3000) { ks.sort((a, b) => studied[a].t - studied[b].t).slice(0, ks.length - 3000).forEach(k => delete studied[k]); }
     store.set('studied', studied);
   }
+  // One word, one review record, whichever deck it is studied in: the 100 / 300 / 1000 decks of a language share their keys,
+  // and the same word in both Testaments is linked — Greek by its Strong's number (the Septuagint's "s:2316" is the New
+  // Testament's "g:2316"), Latin by its dictionary entry (the Vulgate Old Testament's entry for "dominus" is the New
+  // Testament's). Words found only in the Old Testament keep their own key.
+  // Latin entries are the same word when their dictionary form, part of speech and meaning agree (Whitaker's dictionary also
+  // lists a few words twice): each maps to the first such entry, the New Testament's where there is one.
+  let latNT = null, latOT = null;   // entry index -> word key
+  function latLinks(ot) {
+    if (!latNT) {
+      const first = new Map();
+      latNT = new Map();
+      LEX.latinEntries.forEach((e, i) => { if (!e) return; const sig = e.join('|'); if (!first.has(sig)) first.set(sig, i); latNT.set(String(i), 'l:' + first.get(sig)); });
+      latNT.first = first;
+    }
+    if (!ot) return latNT;
+    if (!latOT && D.lexOT) {
+      const first = new Map();
+      latOT = new Map();
+      D.lexOT.latinEntries.forEach((e, j) => {
+        if (!e) return;
+        const sig = e.join('|'), i = latNT.first.get(sig);
+        if (i !== undefined) { latOT.set(String(j), 'l:' + i); return; }
+        if (!first.has(sig)) first.set(sig, j);
+        latOT.set(String(j), 'v:' + first.get(sig));
+      });
+    }
+    return latOT;
+  }
+  function wordKey(k) {
+    const [lang, id] = k.split(':');
+    if (lang === 's' && /^\d+$/.test(id)) return 'g:' + id;
+    if (lang === 'l') return latLinks(false).get(id) || k;
+    if (lang === 'v') { const m = latLinks(true); return (m && m.get(id)) || k; }
+    return k;
+  }
+  const getS = k => srs[wordKey(k)];
+  // records saved under a deck's own key before the words were linked (or imported from such a copy) join their word's record,
+  // keeping the further-advanced of two
+  function linkSrs() {
+    let changed = false;
+    for (const k of Object.keys(srs)) {
+      const w = wordKey(k);
+      if (w === k) continue;
+      const a = srs[k], b = srs[w];
+      if (!b || (a.ivl || 0) > (b.ivl || 0) || ((a.ivl || 0) === (b.ivl || 0) && (a.due || 0) > (b.due || 0))) srs[w] = a;
+      delete srs[k];
+      changed = true;
+    }
+    if (changed) store.set('srs', srs);
+  }
   const vcount = s => (s ? s.split(',').length : 0);
   let freqCache = {};
   function freqList(lang) {
@@ -1922,15 +1972,16 @@
     return usableCache[key] = !!(c.word && c.mean);
   }
   function deckKeys(lang, deck) {
-    if (deck === 'studied') return Object.keys(studied).filter(k => k[0] === lang && cardUsable(k)).sort((a, b) => studied[b].t - studied[a].t);
+    const seen = new Set(), once = k => !seen.has(wordKey(k)) && seen.add(wordKey(k));
+    if (deck === 'studied') return Object.keys(studied).filter(k => k[0] === lang && cardUsable(k)).sort((a, b) => studied[b].t - studied[a].t).filter(once);
     const out = [];
-    for (const k of freqList(lang)) { if (cardUsable(k)) { out.push(k); if (out.length >= +deck) break; } }
+    for (const k of freqList(lang)) { if (cardUsable(k) && once(k)) { out.push(k); if (out.length >= +deck) break; } }
     return out;
   }
   function deckStats(keys) {
     const d = today();
     let due = 0, fresh = 0, learned = 0;
-    for (const k of keys) { const s = srs[k]; if (!s) fresh++; else { learned++; if (s.due <= d) due++; } }
+    for (const k of keys) { const s = getS(k); if (!s) fresh++; else { learned++; if (s.due <= d) due++; } }
     return { due, fresh, learned };
   }
   // ---- flashcard wording. The dictionaries come from Strong's / LSJ / Whitaker and some entries are cut off, garbled or empty,
@@ -2050,12 +2101,12 @@
   }
   const ivlLabel = d => d === 0 ? '<1 day' : d < 30 ? d + (d === 1 ? ' day' : ' days') : d < 365 ? Math.round(d / 30) + ' mo' : (d / 365).toFixed(1) + ' yr';
   function gradeCard(key, grade) {
-    const s = srs[key] || { ivl: 0, ef: 2.5, reps: 0, lapses: 0 };
+    const s = getS(key) || { ivl: 0, ef: 2.5, reps: 0, lapses: 0 };
     const ivl = nextIvl(s, grade);
     if (grade === 0) { s.lapses = (s.lapses || 0) + 1; s.reps = 0; s.ef = Math.max(1.3, s.ef - 0.2); }
     else { s.reps++; s.ef = Math.max(1.3, s.ef + (grade === 1 ? -0.15 : grade === 3 ? 0.15 : 0)); }
     s.ivl = ivl; s.due = today() + ivl;
-    srs[key] = s;
+    srs[wordKey(key)] = s;
     store.set('srs', srs);
   }
 
@@ -2067,6 +2118,8 @@
       dialog(`<h2>Vocabulary flashcards ${closeBtn}</h2><div class="small">Loading the Old Testament dictionary…</div>`);
       try { await loadLexOT(); } catch (e) { fc.lang = 'g'; }
     }
+    if (OT_BOOKS.length && !D.lexOT && Object.keys(srs).some(k => k[0] === 'v')) { try { await loadLexOT(); } catch (e) { } }
+    linkSrs();
     const nStudied = l => Object.keys(studied).filter(k => k[0] === l).length;
     const keys = deckKeys(fc.lang, fc.deck), st = deckStats(keys);
     const d = rollDay();
@@ -2097,14 +2150,14 @@
   // The cards a "Keep studying" round adds beyond today's limit: more new cards, or, when none are left unseen, those due soonest.
   function extraBatch(keys, lang, d) {
     const batch = Math.max(5, Math.min(newLimit(lang) || 10, 50));
-    const fresh = keys.filter(k => !srs[k]).slice(0, batch);
+    const fresh = keys.filter(k => !getS(k)).slice(0, batch);
     if (fresh.length) return fresh;
-    return keys.filter(k => srs[k] && srs[k].due > d).sort((a, b) => srs[a].due - srs[b].due).slice(0, batch);
+    return keys.filter(k => getS(k) && getS(k).due > d).sort((a, b) => getS(a).due - getS(b).due).slice(0, batch);
   }
   function startSession(keys, lang, extra) {
     const d = rollDay();
-    const due = keys.filter(k => srs[k] && srs[k].due <= d).sort((a, b) => srs[a].due - srs[b].due);
-    const fresh = extra ? extraBatch(keys, lang, d) : keys.filter(k => !srs[k]).slice(0, Math.max(0, newLimit(lang) - freshToday(lang)));
+    const due = keys.filter(k => getS(k) && getS(k).due <= d).sort((a, b) => getS(a).due - getS(b).due);
+    const fresh = extra ? extraBatch(keys, lang, d) : keys.filter(k => !getS(k)).slice(0, Math.max(0, newLimit(lang) - freshToday(lang)));
     const queue = [...due, ...fresh];
     let done = 0;
     const show = () => {
@@ -2116,7 +2169,7 @@
         if ($('#fcMore')) $('#fcMore').onclick = () => startSession(keys, lang, true);
         return;
       }
-      const c = cardInfo(key), isNew = !srs[key];
+      const c = cardInfo(key), isNew = !getS(key);
       dialog(`<h2>Flashcards <span class="small" style="font-weight:400">${queue.length + 1} left</span> ${closeBtn}</h2>
         <div class="fc-card">${isNew ? '<span class="fc-new">new</span>' : ''}
           <div class="fc-word ${c.cls}">${esc(c.cls === 'lat' ? c.word.split(',')[0] : c.word)}</div>
@@ -2129,7 +2182,7 @@
           </div>
         </div>
         <div class="btnrow fc-btns" id="fcShowRow"><button id="fcShow" class="primary">Show answer <span class="kbd">Space</span></button></div>
-        <div class="btnrow fc-btns hidden" id="fcGrades">${['Again', 'Hard', 'Good', 'Easy'].map((l, g) => `<button data-grade="${g}" class="g${g}">${l}<span>${ivlLabel(nextIvl(srs[key], g))}</span></button>`).join('')}</div>`);
+        <div class="btnrow fc-btns hidden" id="fcGrades">${['Again', 'Hard', 'Good', 'Easy'].map((l, g) => `<button data-grade="${g}" class="g${g}">${l}<span>${ivlLabel(nextIvl(getS(key), g))}</span></button>`).join('')}</div>`);
       const reveal = () => { $('#fcBack').classList.remove('hidden'); $('#fcShowRow').classList.add('hidden'); $('#fcGrades').classList.remove('hidden'); example(key); };
       $('#fcShow').onclick = reveal;
       $$('#fcGrades [data-grade]').forEach(b => b.onclick = () => grade(+b.dataset.grade));
