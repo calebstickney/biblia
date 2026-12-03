@@ -17,6 +17,8 @@
 #   lsj/*.xml                       Liddell-Scott-Jones Greek lexicon (Perseus, CC BY-SA 4.0)
 #                                   https://github.com/PerseusDL/lexica (CTS_XML_TEI/perseus/pdllex/grc/lsj)
 #   strongs-greek-dictionary.js, strongs-hebrew-dictionary.js   (Open Scriptures, CC BY-SA)
+#   strongsgreek.xml                Strong's Greek, MorphGNT edition, to restore words the Open Scriptures edition drops
+#                                   https://github.com/morphgnt/strongs-dictionary-xml
 #   DICTLINE.GEN INFLECTS.LAT UNIQUES.LAT ADDONS.LAT              William Whitaker's WORDS
 #
 # Every Old Testament verse gets one global number after the New Testament's (the app numbers
@@ -30,6 +32,7 @@ use JSON::PP;
 use Unicode::Normalize;
 require "$FindBin::Bin/latin_morph.pm";
 require "$FindBin::Bin/typos.pm";
+require "$FindBin::Bin/strongs_fill.pm";
 
 binmode STDOUT, ':utf8';
 binmode STDERR, ':utf8';
@@ -146,6 +149,7 @@ sub hstrip { my $w = shift; $w =~ s/[\x{0591}-\x{05AF}\x{05BD}\x{05C0}\x{05C3}\x
 
 # ---------------------------------------------------------------- lexicons
 my $SG = load_js_json("$SRC/strongs-greek-dictionary.js", 'strongsGreekDictionary');
+strongs_fill($SG, "$SRC/strongsgreek.xml");   # restore the Greek words and Hebrew references that edition drops (MorphGNT edition)
 my $SH = load_js_json("$SRC/strongs-hebrew-dictionary.js", 'strongsHebrewDictionary');
 print STDERR "Strong's: ", scalar(keys %$SG), " Greek, ", scalar(keys %$SH), " Hebrew\n";
 my %strong_of_lemma;   # bare Greek lemma -> Strong's number (lowest)

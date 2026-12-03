@@ -69,7 +69,7 @@ perl build/build.pl <source-folder> data
 perl build/build_ot.pl <source-folder> data
 ```
 
-Spelling mistakes in the source dictionaries are corrected by the table in `build/typos.pm`, which both scripts apply to the lexicon files they write; add new corrections there rather than editing `data/` by hand.
+The Open Scriptures edition of Strong’s Greek dictionary drops every Greek word that has no Strong’s number of its own (“perhaps from (much)” for “perhaps from ἄγαν (much)”) and prints Hebrew references as Greek ones; put the MorphGNT edition (`strongsgreek.xml`, <https://github.com/morphgnt/strongs-dictionary-xml>) in the source folder and `build/strongs_fill.pm` restores them, changing an entry only where the two editions otherwise agree word for word. Spelling mistakes in the source dictionaries are corrected by the table in `build/typos.pm`, which both scripts apply to the lexicon files they write; add new corrections there rather than editing `data/` by hand.
 
 The notes and the Catena have their own scripts:
 

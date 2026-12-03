@@ -9,6 +9,8 @@
 #   vuc/latVUC_vpl.txt             Clementine Vulgate, verse-per-line (public domain)
 #                                  https://ebible.org/Scriptures/latVUC_vpl.zip
 #   strongs-greek-dictionary.js    Strong's Greek Dictionary (Open Scriptures, CC-BY-SA)
+#   strongsgreek.xml               the same dictionary, MorphGNT edition (https://github.com/morphgnt/strongs-dictionary-xml),
+#                                  used to restore the Greek words and Hebrew references the Open Scriptures edition drops
 #   DICTLINE.GEN INFLECTS.LAT UNIQUES.LAT   William Whitaker's WORDS data files
 use strict;
 use warnings;
@@ -19,6 +21,7 @@ use JSON::PP;
 use Unicode::Normalize;
 require "$FindBin::Bin/latin_morph.pm";
 require "$FindBin::Bin/typos.pm";
+require "$FindBin::Bin/strongs_fill.pm";
 
 binmode STDOUT, ':utf8';
 binmode STDERR, ':utf8';
@@ -92,6 +95,8 @@ my $strongs;
   utf8::encode($s);
   $strongs = $json->decode($s);
 }
+# words and Hebrew references that edition drops, restored from the MorphGNT edition when strongsgreek.xml is present
+print STDERR "Strong's entries repaired from strongsgreek.xml: ", strongs_fill($strongs, "$SRC/strongsgreek.xml"), "\n";
 print STDERR "Strong's entries: ", scalar(keys %$strongs), "\n";
 
 # ---------------------------------------------------------------- BSB tables
