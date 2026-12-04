@@ -29,6 +29,8 @@ const log = [];
 
 function run(argv) {
   const [task, dir, outDir, mode, ratioArg, floorArg] = argv;
+  // optional 8th argument: a JSON file listing the only verses to relink ("1TH 4:13"); every other verse is left as it is
+  const only = argv[7] ? new Set(JSON.parse(read(argv[7]))) : null;
   const t0 = Date.now();
   const LEX = parseData(read(dir + '/lexicon.js')), LOT = parseData(read(dir + '/lexicon_ot.js'));
   const N0 = LOT.n0;
@@ -114,7 +116,8 @@ function run(argv) {
   const books = [], C = [];
   for (const n of names) {
     const B = parseData(read(dir + '/' + n)); books.push([n, B]);
-    for (const ch of B.chapters) for (const V of ch) {
+    for (const [ci, ch] of B.chapters.entries()) for (const V of ch) {
+      V._key = `${n.slice(5, -3)} ${ci + 1}:${V.v}`;
       if (!T_.ok(V)) continue;
       const c = T_.collect(V, V.n >= N0 ? LOT : LEX);
       if (!c.E.length || !c.F.length) continue;
@@ -206,6 +209,7 @@ function run(argv) {
   let changed = 0, linked = 0, total = 0;
   let bySup = 0;
   for (const { V, E, F, fmap, old, skip, tgt, src } of C) {
+    if (only && !only.has(V._key)) continue;
     const I = E.length, J = F.length, S = 2 * J;
     const post = posteriors(E, F, false);
     // the word-table probability of linking target word i to original word k: its best part
@@ -241,6 +245,7 @@ function run(argv) {
     T_.apply(V, links);
   }
   log.push(`decoded: ${linked}/${total} words linked, ${changed} links changed, ${bySup} chosen by dictionary evidence (${Date.now() - t0} ms)`);
+  for (const [, B] of books) for (const ch of B.chapters) for (const V of ch) delete V._key;
   for (const [n, B] of books) {
     const orig = read(dir + '/' + n);
     write(outDir + '/' + n, orig.slice(0, orig.indexOf('(') + 1) + JSON.stringify(B) + orig.slice(orig.lastIndexOf(')')));

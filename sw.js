@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-15';
+const SHELL_CACHE = 'nt-shell-16';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-1';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -14,6 +14,7 @@ const DATA_REFRESH = [
   { id: 'bsb-markup-2026-11', files: ['MAT', 'MRK', 'LUK', 'JHN', '1CO', 'DEU', '1CH', 'PSA'].map(b => `data/book_${b}.js`) },   // HTML left in the BSB text; red letters
   { id: 'strongs-fill-2026-12', files: ['data/lexicon.js', 'data/lexicon_ot.js'] },   // Greek words and Hebrew references restored in Strong's
   { id: 'links-2026-12', match: /\/data\/book_[^/]+\.js$/ },   // every book: word links between the texts realigned
+  { id: 'links-2026-12b', match: /\/data\/book_[^/]+\.js$/ },   // every book: link audit repairs; Latin put back in the right verse in 13 passages
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
