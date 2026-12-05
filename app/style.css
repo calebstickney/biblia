@@ -463,3 +463,4 @@ body.prayer #bookSel, body.prayer #chapSel, body.prayer .bible-only, body.prayer
 @media (max-width: 600px) {
   body.prayer #backBible { height: 42px; padding: 0 12px; font-size: 15px; }
 }
+.def.word-note { border-left: 3px solid var(--accent-2); padding: 4px 0 4px 9px; margin: 8px 0; background: var(--faint); border-radius: 0 5px 5px 0; }

@@ -1170,6 +1170,12 @@
   const tmWords = kind => KIND[kind].tm === 'OT' ? 'the Old Testament' : 'the New Testament';
   const occBtn = (kind, key, label) => { const s = concList(kind, key); const occ = s ? vcount(s) : 0; return occ ? `<button data-conc="${kind}:${key}">All ${occ} verses with ${label}</button>` : ''; };
 
+  // Notes added to a word's dictionary entry where Strong's alone would mislead (keyed by Strong's number; shown for the New
+  // Testament and the Septuagint alike).
+  const WORD_NOTES = {
+    G166: 'Two Greek words are rendered “eternal”, with different emphases. αἰώνιος, from αἰών (“age”), describes what belongs to the age, above all to the age to come and the life of God, which has no end: eternal life (John 3:16; 17:3), the eternal Spirit (Hebrews 9:14), and in one sentence eternal punishment and eternal life (Matthew 25:46), which the Church holds to be alike without end (Catechism 1035). Because an αἰών can also be a long age of the past, the word can mean “of long ages”: the mystery “kept secret from eternity” (χρόνοις αἰωνίοις, Romans 16:25; compare 2 Timothy 1:9, Titus 1:2). The Septuagint uses it of the everlasting covenant (Genesis 17:7) and the eternal God (Genesis 21:33), but also of things that are ancient and lasting, the “eternal gates” (Psalm 24:7). Compare ἀΐδιος (G126), which says “always” outright.',
+    G126: 'Two Greek words are rendered “eternal”, with different emphases. ἀΐδιος, from ἀεί (“always”), means everlasting in the strict sense: what always is, without end, and of God without beginning (Greek philosophers used it of the eternal and imperishable). It occurs only twice in the New Testament: God’s “eternal power and divinity”, known from the things that are made (Romans 1:20), and the “everlasting chains” of the angels who kept not their principality (Jude 6), where the next verse speaks of “eternal fire” with αἰώνιος, the two words describing the same judgement. In the Septuagint: Wisdom 7:26, “the brightness of eternal light”. The far commoner αἰώνιος (G166) looks to the αἰών, the age, and so to what belongs to eternity and the world to come.',
+  };
   function greekCard(V, gi, primary) {
     const g = V.g[gi], L = lexV(V), ot = V.n >= N0, kind = ot ? 's' : 'g';
     const lx = L.greek[g[1]] || ['', '', '', '', '', ''];
@@ -1184,6 +1190,7 @@
     h += `</div>`;
     if (g[1] === '') h += `<div class="none" style="margin-top:6px">No dictionary entry was found for this form (often a proper name or an unusual spelling).</div>`;
     if (lx[2]) h += `<div class="def"><b>${strong ? 'Definition.' : 'Definition (Liddell–Scott–Jones).'}</b> ${esc(lx[2])}${lx[4] ? ` <span class="small">— ${esc(lx[4])}</span>` : ''}</div>`;
+    if (strong && WORD_NOTES['G' + g[1]]) h += `<div class="def word-note"><b>Note.</b> ${esc(WORD_NOTES['G' + g[1]])}</div>`;
     if (lx[3]) h += `<div class="def small"><b>KJV renderings:</b> ${esc(lx[3])}</div>`;
     if (lx[5]) h += `<div class="def small"><b>${ot ? 'Renderings in the Old Testament (from the linked Hebrew and Douay-Rheims):' : 'BSB renderings in the NT:'}</b> ${esc(lx[5])}</div>`;
     if (g[5]) h += `<div class="def small"><b>Textual note:</b> this word carries a variant marker for ${esc(g[5].split(',').map(m => ({ TR: 'Textus Receptus', RP: 'Robinson-Pierpont (Byzantine)', WH: 'Westcott-Hort', NE: 'Nestle 1904', NA: 'Nestle-Aland', SBL: 'SBL Greek NT', ECM: 'Editio Critica Maior' }[m] || m)).join(', '))} in the Berean tables (it is absent, bracketed or different in that edition).</div>`;
