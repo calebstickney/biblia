@@ -565,7 +565,7 @@
     massDay = M;
     renderMass(M);
     const hash = `#/mass/${date}`;
-    if (location.hash !== hash) history.replaceState(null, '', hash);
+    setHash(hash, !opts.fromHash && !opts.keepScroll);
     if (!opts.keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
     $('#locText').textContent = `${M.long}  ·  ${M.title}`;
     store.set('lastMass', date);
@@ -641,6 +641,16 @@
     }
     return h + '</p></div>';
   }
+  // The address follows the page. Moving to another chapter, Mass day or prayer adds a history entry, so the browser's (or the
+  // phone's) Back goes back to it; a new verse in the same chapter, a redrawn page, the first page and anything that came
+  // from the address itself (a link, a typed address, Back) only replace the current entry.
+  let navReady = false;
+  const pageOf = h => (h || '').replace(/^(#\/[^/]+\/[^/]+).*$/, '$1');
+  function setHash(hash, newPage) {
+    if (location.hash === hash) return;
+    if (newPage && navReady && pageOf(location.hash) !== pageOf(hash)) history.pushState(null, '', hash);
+    else history.replaceState(null, '', hash);
+  }
   function leaveMass() { massDate = null; massDay = null; prayerId = null; document.body.classList.remove('mass', 'prayer'); }
   // re-show what is on the page after a change of text, mode or settings
   function refresh() { if (massDate) showMass(massDate, { keepScroll: true }); else if (prayerId) showPrayer(prayerId, { keepScroll: true }); else go(current.book, current.c, null, { rerender: true }); }
@@ -699,7 +709,7 @@
     if (seq !== goSeq) return;
     renderPrayer(p);
     const hash = `#/prayer/${p.id}`;
-    if (location.hash !== hash) history.replaceState(null, '', hash);
+    setHash(hash, !opts.fromHash && !opts.keepScroll);
     if (!opts.keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
     $('#locText').textContent = `Prayers  ·  ${p.title}`;
     store.set('lastPrayer', p.id);
@@ -901,6 +911,7 @@
       <div class="kv"><div class="k">Dictionary form</div><div class="v ${LANG_CLS[lang]}">${esc(lemma)}</div><div class="k">Parsing</div><div class="v"><span class="parse">${esc(parse)}</span></div></div>
       <div class="def"><b>Meaning.</b> ${esc(gloss)}</div>${more}</div>`;
   }
+  let prayerWordSeq = 0;
   async function prayerWord(el) {
     const [lang, w] = el.dataset.pw.split('|');
     const p = PRAYER[prayerId];
@@ -909,9 +920,15 @@
     const first = lang === 'he' || (p && p.tm === 'OT') ? 'OT' : 'NT';
     const tms = (lang === 'he' ? ['OT'] : [first, first === 'OT' ? 'NT' : 'OT']).filter(tm => tm === 'NT' || OT_BOOKS.length);
     const t = LANG_TEXT[lang];
+    const token = ++prayerWordSeq;   // a later click, or leaving the prayer, makes this lookup's answer stale
+    const stale = () => token !== prayerWordSeq || prayerId !== (p && p.id);
     openPanel(`“⁨${w}⁩”`, '<div class="small">Looking the word up…</div>');
-    for (const tm of tms) {
-      try { if (tm === 'OT') await loadLexOT(); await loadAll(tm); } catch (e) { continue; }
+    const title = `“⁨${w}⁩” — ${p ? p.title : 'Prayer'}`;
+    // Cheapest first: the prayer's own Testament, then the table of words found in no Scripture, then (Latin) Whitaker's
+    // endings, and only then the other Testament, whose books may still have to be downloaded.
+    const formsIn = async tm => {
+      try { if (tm === 'OT') await loadLexOT(); await loadAll(tm); } catch (e) { return false; }
+      if (stale()) return true;
       const X = buildFormIndex(lang, tm);
       // Latin spellings of the liturgical books that the Clementine Vulgate spells otherwise
       const variants = lang !== 'la' ? [w] : [w, w.replace(/^cot/i, 'quot'), w.replace(/^quot/i, 'cot'), w.replace(/tent/i, 'tempt'),
@@ -926,25 +943,33 @@
         const V = n0 !== undefined && verseByN(n0);
         if (V) { const i = [...wordsOf(V, kind, k)][0]; if (i !== undefined) { hit = [n0, i]; how = 'lemma'; } }
       }
-      if (!hit) continue;
+      if (!hit) return false;
       const [n, i] = hit, V = verseByN(n);
       const card = t === 'grc' ? greekCard(V, i, true) : t === 'heb' ? hebrewCard(V, i, true) : latinCard(V, i, true);
       const where = `<a href="#/${VERSES[n].replace(/\./g, '/')}">${esc(refOf(n))}</a>`;
       openPanel(`“⁨${w}⁩” — ${p ? p.title : 'Prayer'}`, card +
         `<div class="card small">${how === 'form' ? `The grammar is that of this form where it occurs in Scripture, first at ${where}; in the prayer the same form may be parsed otherwise.` : `This form does not occur in Scripture; shown is its dictionary entry, first used at ${where}.`}
         <div class="btnrow" style="margin-top:6px"><button data-pwsearch="${esc(lang)}|${esc(w)}|${tm}">Find “${esc(w)}” in ${tm === 'OT' ? 'the Old Testament' : 'the New Testament'}</button></div></div>`);
-      return;
-    }
-    const title = `“⁨${w}⁩” — ${p ? p.title : 'Prayer'}`;
-    const cur = (window.BibliaPrayerWords || {})[lang + ':' + w];
-    if (cur) { openPanel(title, curatedCard(lang, w, cur) + '<div class="card small">This form does not occur in the Scriptures of this edition.</div>'); return; }
+      return true;
+    };
+    const curated = () => {
+      const cur = (window.BibliaPrayerWords || {})[lang + ':' + w];
+      if (cur) openPanel(title, curatedCard(lang, w, cur) + '<div class="card small">This form does not occur in the Scriptures of this edition.</div>');
+      return !!cur;
+    };
     // not in Scripture: parse a Latin form with Whitaker's endings
-    if (lang === 'la') for (const tm of tms) {
+    const parsed = async tm => {
+      if (lang !== 'la') return false;
       const ot = tm === 'OT';
-      try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { continue; }
+      try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { return false; }
+      if (stale()) return true;
       const a = latAnalyze(w, ot);
-      if (a) { openPanel(title, latAnalysisCard(w, a[0], a[1], a[2], ot) + `<div class="card small">This form does not occur in the Vulgate; it is parsed from Whitaker’s dictionary.</div>`); return; }
-    }
+      if (a) openPanel(title, latAnalysisCard(w, a[0], a[1], a[2], ot) + `<div class="card small">This form does not occur in the Vulgate; it is parsed from Whitaker’s dictionary.</div>`);
+      return !!a;
+    };
+    const steps = [() => formsIn(tms[0]), curated, () => parsed(tms[0])];
+    if (tms[1]) steps.push(() => formsIn(tms[1]), () => parsed(tms[1]));
+    for (const step of steps) { if (await step()) return; if (stale()) return; }
     openPanel(title, `<div class="card"><div class="none">“${esc(w)}” was not found in the Scriptures or the dictionary of this edition.</div><div class="btnrow"><button data-pwsearch="${esc(lang)}|${esc(w)}|${first}">Search for it</button></div></div>`);
   }
 
@@ -1003,7 +1028,7 @@
     }
     setLoc(v ? VNUM[`${code}.${c}.${v}`] : null);
     const hash = `#/${code}/${c}${v ? '/' + v : ''}`;
-    if (location.hash !== hash) history.replaceState(null, '', hash);
+    setHash(hash, !opts.fromHash && !opts.rerender);
   }
   let navTm = null;
   // Words: one tab stop for the chapter, then the arrow keys move from word to word; Enter or Space opens the word.
@@ -2366,7 +2391,8 @@
       else if (e.key === '/') { e.preventDefault(); openSearch(); }
     });
     $("#panelBody").innerHTML = PANEL_HINT;
-    routeFromHash() || go(S.book, S.chapter);
+    routeFromHash() || go(S.book, S.chapter, null, { fromHash: true });   // the first page replaces, never adds, a history entry
+    setTimeout(() => { navReady = true; }, 0);
     $('#content').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pw')) { e.preventDefault(); e.target.click(); } });
     $('#loading').remove();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -2390,8 +2416,8 @@
     let h = location.hash.replace(/^#\/?/, '');
     try { h = decodeURIComponent(h); } catch (e) { }
     const [b, c, v] = h.split('/');
-    if (/^mass$/i.test(b)) { showMass(c); return true; }
-    if (/^prayers?$/i.test(b)) { showPrayer(c || store.get('lastPrayer', 'our-father')); return true; }
+    if (/^mass$/i.test(b)) { showMass(c, { fromHash: true }); return true; }
+    if (/^prayers?$/i.test(b)) { showPrayer(c || store.get('lastPrayer', 'our-father'), { fromHash: true }); return true; }
     const code = findBook(b);
     if (!code) {   // nothing usable: stay where we are and say so in the address bar
       if (current.book) { history.replaceState(null, '', `#/${current.book}/${current.c}`); return true; }
@@ -2399,7 +2425,7 @@
     }
     const ch = Math.max(1, Math.min(BOOK[code].chapters.length, parseInt(c, 10) || 1));
     const vs = parseInt(v, 10);
-    go(code, ch, vs > 0 && VNUM[`${code}.${ch}.${vs}`] !== undefined ? vs : null);
+    go(code, ch, vs > 0 && VNUM[`${code}.${ch}.${vs}`] !== undefined ? vs : null, { fromHash: true });
     return true;
   }
 
