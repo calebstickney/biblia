@@ -23,10 +23,19 @@
   const ORDER = ['dra', 'bsb', 'heb', 'grc', 'lat'];
 
   // ------------------------------------------------------------------ settings
+  const USER_KEYS = ['notes', 'bookmarks', 'srs'];   // what a backup protects (word look-ups are not worth a reminder)
   const store = {
     get(k, d) { try { const v = localStorage.getItem('ntstudy.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('ntstudy.' + k, JSON.stringify(v)); } catch (e) { } },
+    set(k, v) { try { localStorage.setItem('ntstudy.' + k, JSON.stringify(v)); } catch (e) { } if (USER_KEYS.includes(k)) markUnsaved(); },
   };
+  // Notes, bookmarks and flashcard progress exist only in this browser's storage, which a browser may clear
+  // (Safari: after about a week without a visit, unless the app is on the Home Screen). So: ask the browser to keep it
+  // once there is something to keep, and note when it first changed since the last backup, for the backup reminder.
+  function markUnsaved() {
+    if (!store.get('unsavedSince', 0)) store.set('unsavedSince', Date.now());
+    if (navigator.storage && navigator.storage.persist && !markUnsaved.asked) { markUnsaved.asked = true; navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); }
+  }
+  const storageKept = async () => { try { return !!(navigator.storage && navigator.storage.persisted && await navigator.storage.persisted()); } catch (e) { return false; } };
   const S = Object.assign({
     text: 'dra', mode: 'reading', parallel: ['dra', 'heb', 'grc', 'lat'], theme: 'auto', size: 20,
     headings: true, red: true, supplied: true, interlinear: false, challoner: true, newPerDay: 15, book: 'GEN', chapter: 1,
@@ -889,7 +898,7 @@
     const L = ot ? D.lexOT : LEX, e = L.latinEntries[ix], kind = ot ? 'v' : 'l';
     const tbl = /^(noun|verb|adjective|pronoun|numeral)/.test(e[1]);
     const ob = occBtn(kind, ix, esc(latCite(e[0].split(',')[0])));
-    return `<div class="card primary"><h4><span>Latin</span><span>${enc ? 'with enclitic -' + esc(enc) : ''}</span></h4><div class="big lat">${esc(word)}</div>
+    return `<div class="card primary"><h4><span>Latin</span><span>${enc ? 'with enclitic -' + esc(enc) : ''}</span></h4><div class="big lat">${esc(word)}</div>${latinSayHTML(word)}
       <div class="kv"><div class="k">Dictionary form</div><div class="v lat">${esc(latCite(e[0]))}</div><div class="k">Part of speech</div><div class="v">${esc(e[1])}</div>
       <div class="k">Parsing</div><div class="v">${parses.slice(0, 4).map(x => `<span class="parse">${esc(x)}</span>`).join(' or ')}</div></div>
       <div class="def"><b>Meaning.</b> ${esc(e[2])}${enc ? ` <span class="small">(+ -${esc(enc)}: ${({ que: 'and', ne: 'interrogative particle', ve: 'or' }[enc])})</span>` : ''}</div>
@@ -907,7 +916,7 @@
       const k = Object.keys(L.greek).find(k => fold(L.greek[k][0] || '') === fl && concList(kind, k));
       if (k) { more = `<div class="btnrow">${occBtn(kind, k, esc(L.greek[k][0]))}</div>`; break; }
     }
-    return `<div class="card primary"><h4><span>${LANG_NAME[lang]}</span></h4><div class="big ${LANG_CLS[lang]}">${esc(w)}</div>
+    return `<div class="card primary"><h4><span>${LANG_NAME[lang]}</span></h4><div class="big ${LANG_CLS[lang]}">${esc(w)}</div>${lang === 'grc' ? greekSayHTML(w) : lang === 'lat' ? latinSayHTML(w) : ''}
       <div class="kv"><div class="k">Dictionary form</div><div class="v ${LANG_CLS[lang]}">${esc(lemma)}</div><div class="k">Parsing</div><div class="v"><span class="parse">${esc(parse)}</span></div></div>
       <div class="def"><b>Meaning.</b> ${esc(gloss)}</div>${more}</div>`;
   }
@@ -1201,6 +1210,142 @@
     G166: 'Two Greek words are rendered “eternal”, with different emphases. αἰώνιος, from αἰών (“age”), describes what belongs to the age, above all to the age to come and the life of God, which has no end: eternal life (John 3:16; 17:3), the eternal Spirit (Hebrews 9:14), and in one sentence eternal punishment and eternal life (Matthew 25:46), which the Church holds to be alike without end (Catechism 1035). Because an αἰών can also be a long age of the past, the word can mean “of long ages”: the mystery “kept secret from eternity” (χρόνοις αἰωνίοις, Romans 16:25; compare 2 Timothy 1:9, Titus 1:2). The Septuagint uses it of the everlasting covenant (Genesis 17:7) and the eternal God (Genesis 21:33), but also of things that are ancient and lasting, the “eternal gates” (Psalm 24:7). Compare ἀΐδιος (G126), which says “always” outright.',
     G126: 'Two Greek words are rendered “eternal”, with different emphases. ἀΐδιος, from ἀεί (“always”), means everlasting in the strict sense: what always is, without end, and of God without beginning (Greek philosophers used it of the eternal and imperishable). It occurs only twice in the New Testament: God’s “eternal power and divinity”, known from the things that are made (Romans 1:20), and the “everlasting chains” of the angels who kept not their principality (Jude 6), where the next verse speaks of “eternal fire” with αἰώνιος, the two words describing the same judgement. In the Septuagint: Wisdom 7:26, “the brightness of eternal light”. The far commoner αἰώνιος (G166) looks to the αἰών, the age, and so to what belongs to eternity and the world to come.',
   };
+  // ------------------------------------------------------------------ pronunciation
+  // A rough English respelling, syllables joined by hyphens and the stressed one in capitals.
+  // Shared: group sound units into syllables (a lone consonant between vowels starts the next syllable; of two or more, the
+  // first closes the syllable before, except a stop + l/r pair, which starts the next one together, as in Latin pa-tris).
+  function syllables(units, together) {
+    const nuc = units.map((u, i) => u.v ? i : -1).filter(i => i >= 0);
+    if (!nuc.length) return null;
+    const syl = nuc.map(() => ({ on: [], v: null, co: [] }));
+    nuc.forEach((ni, k) => { syl[k].v = units[ni]; });
+    units.slice(0, nuc[0]).forEach(u => syl[0].on.push(u));
+    units.slice(nuc[nuc.length - 1] + 1).forEach(u => syl[syl.length - 1].co.push(u));
+    for (let k = 0; k + 1 < nuc.length; k++) {
+      const run = units.slice(nuc[k] + 1, nuc[k + 1]);
+      let split = run.length <= 1 ? 0 : run.length - 1;
+      if (run.length >= 2 && together && together(run[run.length - 2], run[run.length - 1])) split = run.length - 2;
+      run.slice(0, split).forEach(u => syl[k].co.push(u));
+      run.slice(split).forEach(u => syl[k + 1].on.push(u));
+    }
+    return syl;
+  }
+  const sylText = (s, f) => [...s.on, s.v, ...s.co].map(f).join('');
+  function sayJoin(syl, stress, f) {
+    return syl.map((s, k) => { const t = sylText(s, f); return k === stress && syl.length > 1 ? t.toUpperCase() : t; }).join('-');
+  }
+  // Church (ecclesiastical, "Italian") Latin. Stress: the next-to-last syllable when it is heavy (a diphthong, or closed by a
+  // consonant), else the one before it. Where that depends on a vowel's length, which the text does not mark, the ending
+  // decides when it can (-orum, -atus, -ionis are long) and otherwise the third-from-last, the likelier choice.
+  const LAT_LONG_PENULT = /(arum|orum|atus|ata|atum|atam|ati|atos|atas|atae|ator|atores|atur|etur|are|ari|arem|aret|amus|atis|abam|abat|abant|ebam|ebat|ebant|alis|ale|ales|osus|osa|osum|ura|urae|uram|ire|iri|ivit|avit|avi|evit|ionis|ione|ionem|iones|ionum|anus|ana|anum|ani|orem|oris|ores|ori|ore)$/;
+  const LAT_STRESS = { maria: 1, mariae: 1, mariam: 1, inducas: 1, inducat: 1 };   // syllable index where the rules mislead (Ma-rí-a)
+  function latSay(word) {
+    const raw = String(word || '').toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ë/g, 'E').replace(/ï/g, 'I').replace(/ü/g, 'U')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zEIU]/g, '');
+    if (!raw) return '';
+    const s = raw.replace(/j/g, 'i'), low = s.toLowerCase(), isV = c => /[aeiouyEIU]/.test(c || '');
+    const front = i => /^(e|i|y|E|I|ae|oe)/.test(s.slice(i));
+    const U = []; let i = 0;
+    const C = (say, l) => U.push({ say, l }), Vw = (say, heavy) => U.push({ v: true, say, heavy });
+    while (i < s.length) {
+      const c = s[i], n = s[i + 1] || '';
+      if (isV(c)) {
+        if (c === 'i' && isV(n) && (i === 0 || isV(s[i - 1]))) { C('y', 'i'); i++; continue; }   // consonantal i (Iesus, eius)
+        if ((c === 'a' || c === 'o') && n === 'e') { Vw('eh', true); i += 2; continue; }
+        if (c === 'a' && n === 'u') { Vw('ow', true); i += 2; continue; }
+        Vw({ a: 'ah', e: 'eh', i: 'ee', o: 'o', u: 'oo', y: 'ee' }[c.toLowerCase()], false); i++; continue;
+      }
+      if (c === 'h') { if (/^(mihi|nihil)/.test(low) && i === 2) C('k', 'k'); i++; continue; }   // silent, except mi-hi, ni-hil (mee-kee)
+      if (c === 'q' && n === 'u') { C('kw', 'q'); i += 2; continue; }
+      if (c === 'g' && n === 'u' && isV(s[i + 2]) && i > 0 && s[i - 1] === 'n') { C('gw', 'g'); i += 2; continue; }   // sanguis, lingua
+      if (c === 'g' && n === 'n') { C('', 'g'); C('ny', 'n'); i += 2; continue; }   // agnus: AH-nyoos
+      if (c === 'c' && n === 'h') { C('k', 'c'); i += 2; continue; }
+      if (c === 'p' && n === 'h') { C('f', 'f'); i += 2; continue; }
+      if (c === 't' && n === 'h') { C('t', 't'); i += 2; continue; }
+      if (c === 'r' && n === 'h') { C('r', 'r'); i += 2; continue; }
+      if (c === 's' && n === 'c' && front(i + 2)) { C('sh', 's'); i += 2; continue; }
+      if (c === 'x' && n === 'c' && front(i + 2)) { C('k', 'k'); C('sh', 's'); i += 2; continue; }
+      if (c === 'x') { C('k', 'k'); C('s', 's'); i++; continue; }
+      if (c === 'c' && n === 'c' && front(i + 2)) { C('t', 't'); i++; continue; }   // ecce: ET-cheh
+      if (c === 'c') { C(front(i + 1) ? 'ch' : 'k', 'c'); i++; continue; }
+      if (c === 'g') { C(front(i + 1) ? 'j' : 'g', 'g'); i++; continue; }
+      if (c === 't' && s[i + 1] === 'i' && isV(s[i + 2]) && !/[stx]/.test(s[i - 1] || '')) { C('ts', 't'); i++; continue; }   // gratia: GRAH-tsee-ah
+      if (c === 'z') { C('dz', 'z'); i++; continue; }
+      C(c, c); i++;
+    }
+    const syl = syllables(U, (a, b) => /^[bcdgptkf]$/.test(a.l) && /^[lr]$/.test(b.l));
+    if (!syl) return '';
+    const n = syl.length; let stress = 0;
+    if (LAT_STRESS[low] !== undefined) stress = LAT_STRESS[low];
+    else if (n >= 3) {
+      const p = syl[n - 2], heavy = p.v.heavy || p.co.length > 0, hiatus = !syl[n - 1].on.length;
+      stress = heavy || (!hiatus && LAT_LONG_PENULT.test(low)) ? n - 2 : n - 3;
+    }
+    return sayJoin(syl, stress, u => u.say);
+  }
+  // Greek: the accent marks the stressed syllable. Two respellings: the classroom ("Erasmian") pronunciation and the modern
+  // one, which the Greek Church uses in its liturgy (Kyrie eleison: KEE-ree-eh eh-LEH-ee-son).
+  function grcSay(word) {
+    const d = String(word || '').normalize('NFD').toLowerCase().replace(/ς/g, 'σ');
+    const L = [];
+    for (const ch of d) {
+      if (/[α-ω]/.test(ch)) L.push({ c: ch });
+      else if (L.length && /[́̀͂]/.test(ch)) L[L.length - 1].acc = true;
+      else if (L.length && ch === '̔') L[L.length - 1].rough = true;
+      else if (L.length && ch === '̈') L[L.length - 1].dia = true;
+    }
+    if (!L.length) return null;
+    const VOW = 'αεηιουω', DIPH = ['αι', 'ει', 'οι', 'υι', 'αυ', 'ευ', 'ηυ', 'ου'];
+    const U = []; let rough = false;
+    for (let i = 0; i < L.length; i++) {
+      const a = L[i], b = L[i + 1];
+      if (VOW.includes(a.c)) {
+        let v = a.c, acc = a.acc;
+        if (b && VOW.includes(b.c) && !b.dia && DIPH.includes(a.c + b.c)) { v = a.c + b.c; acc = acc || b.acc; if (b.rough) rough = true; i++; }
+        if (a.rough) rough = true;
+        if (rough && !U.length) U.push({ c: 'h', rough: true });
+        rough = false;
+        U.push({ v: true, s: v, acc });
+      } else U.push({ c: a.c, l: a.c });
+    }
+    U.forEach((u, i) => { u.i = i; });
+    const nextVowel = i => { for (let k = i + 1; k < U.length; k++) if (U[k].v) return U[k].s; return ''; };
+    const frontSound = v => /^(ε|η|ι|υ|αι|ει|οι|υι)/.test(v || '');
+    const VOICELESS = /^[θκξπσςτφχψ]/;
+    const oldV = { α: 'ah', ε: 'eh', η: 'ay', ι: 'ee', ο: 'o', υ: 'ü', ω: 'oh', αι: 'ai', ει: 'ay', οι: 'oy', υι: 'wee', αυ: 'ow', ευ: 'eu', ηυ: 'ayoo', ου: 'oo' };
+    const newV = { α: 'ah', ε: 'eh', η: 'ee', ι: 'ee', ο: 'o', υ: 'ee', ω: 'o', αι: 'eh', ει: 'ee', οι: 'ee', υι: 'ee', ου: 'oo' };
+    const oldC = { β: 'b', γ: 'g', δ: 'd', ζ: 'z', θ: 'th', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'ks', π: 'p', ρ: 'r', σ: 's', τ: 't', φ: 'f', χ: 'kh', ψ: 'ps', h: 'h' };
+    const say = modern => u => {
+      const i = u.i, nx = U[i + 1];
+      if (u.v) {
+        if (!modern) return oldV[u.s] || u.s;
+        if (newV[u.s]) return newV[u.s];
+        const f = nx && !nx.v && VOICELESS.test(nx.c) || !nx;   // αυ, ευ: af/ef before a voiceless sound, av/ev elsewhere
+        return { αυ: f ? 'af' : 'av', ευ: f ? 'ef' : 'ev', ηυ: f ? 'eef' : 'eev' }[u.s] || u.s;
+      }
+      const c = u.c;
+      if (c === 'γ' && nx && /[γκξχ]/.test(nx.c || '')) return 'n';
+      if (!modern) return oldC[c] || c;
+      if (c === 'h') return '';
+      if (c === 'β') return 'v';
+      if (c === 'δ') return 'dh';
+      if (c === 'γ') return frontSound(nextVowel(i)) && nx && nx.v ? 'y' : 'gh';
+      if (c === 'χ') return frontSound(nextVowel(i)) && nx && nx.v ? 'h' : 'kh';
+      if (c === 'π' && i > 0 && U[i - 1].c === 'μ') return 'b';
+      if (c === 'τ' && i > 0 && U[i - 1].c === 'ν') return 'd';
+      return oldC[c] || c;
+    };
+    const syl = syllables(U, (a, b) => /^[βγδθκπτφχ]$/.test(a.c) && /^[λρμν]$/.test(b.c));
+    if (!syl) return null;
+    const stress = Math.max(0, syl.findIndex(s => s.v.acc));
+    const accented = syl.some(s => s.v.acc);
+    const out = modern => sayJoin(syl, accented ? stress : -1, say(modern));
+    return { old: out(false), modern: out(true) };
+  }
+  const sayRow = html => `<div class="say">${html}</div>`;
+  function greekSayHTML(w) { const r = grcSay(w); return r ? sayRow(`Say it: <b>${esc(r.old)}</b> <span class="say-alt">· in church Greek <b>${esc(r.modern)}</b></span>`) : ''; }
+  function latinSayHTML(w) { const r = latSay(w); return r ? sayRow(`Say it (Church Latin): <b>${esc(r)}</b>`) : ''; }
+
   function greekCard(V, gi, primary) {
     const g = V.g[gi], L = lexV(V), ot = V.n >= N0, kind = ot ? 's' : 'g';
     const lx = L.greek[g[1]] || ['', '', '', '', '', ''];
@@ -1208,6 +1353,7 @@
     const strong = typeof g[1] === 'number' || /^\d+$/.test(g[1]);
     let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>${ot ? 'Greek (Septuagint)' : 'Greek'}</span><span>${g[1] === '' ? '' : strong ? 'Strong’s G' + g[1] : 'LSJ'}</span></h4>`;
     h += `<div class="big grc">${esc(g[0].replace(/[,.;:·“”‘’()\[\]!?]+$|^[“‘(\[]+/g, ''))}<span class="translit">${esc(g[3])}</span></div>`;
+    h += greekSayHTML(g[0]);
     h += `<div class="kv">`;
     if (lx[0]) h += `<div class="k">Lexical form</div><div class="v grc">${esc(lx[0])} <span class="translit">${esc(lx[1])}</span></div>`;
     if (g[2]) h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(g[2])}</span> ${esc(morph)}</div>`;
@@ -1249,6 +1395,7 @@
     const cands = f[1];
     let h = `<div class="card${primary ? ' primary' : ''}"><h4><span>Latin (Vulgate)</span><span>${f[0] ? 'with enclitic -' + esc(f[0]) : ''}</span></h4>`;
     h += `<div class="big lat">${esc(w[0])}</div>`;
+    h += latinSayHTML(w[0]);
     if (!cands.length) {
       h += `<div class="none" style="margin-top:6px">Not found in Whitaker’s dictionary — usually a proper name or a rare/late form. Its meaning follows from the linked words in the other languages.</div>`;
       return h + '</div>';
@@ -1553,10 +1700,7 @@
     dialog(`<h2>Bookmarks &amp; notes ${closeBtn}</h2>${refs.length ? '' : '<div class="none">No bookmarks or notes yet. Click a verse number to bookmark a verse or write a note.</div>'}
       ${refs.map(r => `<div class="result" data-goto="${VNUM[r]}"><div class="ref">${bookmarks.includes(r) ? '★ ' : ''}${esc(refOf(VNUM[r]))}</div>${notes[r] ? `<div class="txt">${esc(notes[r])}</div>` : ''}</div>`).join('')}
       <div class="btnrow" style="margin-top:14px"><button id="exportNotes">Export notes, bookmarks &amp; flashcards (.json)</button><label class="small"><button id="importBtn">Import…</button><input type="file" id="importNotes" accept=".json" class="hidden"></label></div>`);
-    $('#exportNotes').onclick = () => {
-      const blob = new Blob([JSON.stringify({ notes, bookmarks, flashcards: { srs, studied } }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biblia-notes.json'; a.click();
-    };
+    $('#exportNotes').onclick = exportBackup;
     $('#importBtn').onclick = () => $('#importNotes').click();
     $('#importNotes').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
@@ -1585,8 +1729,13 @@
         <label>Challoner’s notes</label><div><label><input type="checkbox" id="setCh"${S.challoner ? ' checked' : ''}> show the Douay-Rheims book introductions, chapter summaries and notes (‡)</label></div>
       </div>
       <div class="about">
+        <h3>Your notes and progress</h3>
+        <p id="dataState">Notes, bookmarks and flashcard progress are kept in this browser on this device.</p>
+        <div class="btnrow"><button id="setExport">Export a backup (.json)</button></div>
+        <p class="small">To restore a backup, or move your notes to another device, use Import… under Bookmarks &amp; notes.</p>
         <h3>Offline use</h3>
         <p id="offlineState">${offlineText()}</p>
+        <div class="btnrow" id="offlineBtnRow">${offlineBtnHTML()}</div>
         ${installHTML()}
         <h3>About the texts</h3>
         <p><b>Douay-Rheims Bible</b> (Challoner revision, 1899 American edition) — the traditional Catholic English Bible, translated from the Latin Vulgate. Public domain. <i>The Revised Standard Version (including the RSV–Catholic Edition) is still under copyright and cannot be distributed with this app.</i></p>
@@ -1607,6 +1756,10 @@
         <p>← / → previous / next chapter · / search · Esc close panels.</p>
       </div>`);
     $('#setTheme').value = S.theme;
+    updateOfflineUI();
+    const showDataState = () => dataStateText().then(t => { if ($('#dataState')) $('#dataState').textContent = t; });
+    $('#setExport').onclick = () => { exportBackup(); showDataState(); };
+    showDataState();
     if ($('#installBtn')) $('#installBtn').onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; openSettings(); };
     $('#setTheme').onchange = e => { S.theme = e.target.value; applySettings(); };
     $('#setSize').oninput = e => { S.size = +e.target.value; $('#sizeVal').textContent = S.size + 'px'; e.target.setAttribute('aria-valuetext', S.size + ' pixels'); applySettings(); };
@@ -2249,24 +2402,62 @@
     box.innerHTML = `<div class="conc-ref">${esc(refOf(n))}</div><div class="ctx ${t === 'grc' ? 'grc-txt' : t === 'heb' ? 'heb' : ''}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${plainVerse(V, t, idx)}</div><div class="conc-sub">${plainVerse(V, 'dra', dra)}</div>`;
   }
 
+  // ------------------------------------------------------------------ backups of notes and progress
+  const hasUserData = () => Object.keys(notes).length > 0 || bookmarks.length > 0 || Object.keys(srs).length > 0;
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify({ notes, bookmarks, flashcards: { srs, studied } }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biblia-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    store.set('lastExport', Date.now()); store.set('unsavedSince', 0);
+    const bar = $('#backupBar'); if (bar) bar.remove();
+  }
+  async function dataStateText() {
+    const kept = await storageKept(), last = store.get('lastExport', 0);
+    return (kept ? 'They are kept in this browser on this device, and the browser has agreed not to clear them. '
+      : 'They are kept only in this browser on this device, and the browser may clear them if the app goes unused for a while (Safari does after about a week unless the app is added to the Home Screen). ')
+      + (last ? `Last backup: ${new Date(last).toLocaleDateString()}.` : 'No backup has been exported yet.');
+  }
+  // A quiet reminder at the bottom of the screen once changes have gone unsaved for a while: 3 days where the browser
+  // may clear them, 30 where it has agreed to keep them. "Later" asks again after the same time.
+  async function backupReminder() {
+    if (!store.get('unsavedSince', 0) && !store.get('lastExport', 0) && hasUserData()) store.set('unsavedSince', Date.now());   // data saved before reminders existed
+    const since = store.get('unsavedSince', 0);
+    if (!since || !hasUserData() || $('#backupBar')) return;
+    const kept = await storageKept(), wait = (kept ? 30 : 3) * 864e5;
+    if (Date.now() - since < wait || Date.now() < store.get('backupSnooze', 0)) return;
+    const bar = document.createElement('div'); bar.id = 'backupBar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>Your notes, bookmarks and flashcard progress are saved only in this browser${kept ? '' : ', which may clear them'}. Export a backup file?</span><span class="bb-btns"><button id="bbExport">Export</button><button id="bbLater">Later</button></span>`;
+    document.body.appendChild(bar);
+    $('#bbExport').onclick = exportBackup;
+    $('#bbLater').onclick = () => { store.set('backupSnooze', Date.now() + wait); bar.remove(); };
+  }
+
   // ------------------------------------------------------------------ offline use (installable app)
   const DATA_CACHE = 'nt-data-4';   // keep in step with sw.js
   // New Testament first (it is smaller), then the Old Testament
   const DATA_FILES = () => ['paradigms', 'lectionary', ...NT_BOOKS.map(b => 'book_' + b.code), ...NT_BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c),
     ...(OT_BOOKS.length ? ['lexicon_ot', 'paradigms_ot'] : []), ...OT_BOOKS.map(b => 'book_' + b.code), ...OT_BOOKS.map(b => 'notes_' + b.code)].map(k => 'data/' + k + '.js');
   const offline = { state: 'off', done: 0, total: 0 };
-  async function offlineSync() {
-    if (!('caches' in window) || !navigator.serviceWorker || location.protocol === 'file:') return;
-    const files = DATA_FILES();
+  // Everything is saved in the background after the first visit, except with Data Saver on (or on a 2G connection), where
+  // it waits for "Download everything now" in Settings; books opened meanwhile are still saved as they are read.
+  async function offlineSync(force) {
+    if (!('caches' in window) || !navigator.serviceWorker || location.protocol === 'file:' || offline.running) return;
+    const files = DATA_FILES(), conn = navigator.connection;
+    if (!force && conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) {
+      let have = 0; for (const f of files) if (await caches.match(f)) have++;
+      if (have < files.length) { offline.total = files.length; offline.done = have; offline.state = 'waiting'; updateOfflineUI(); return; }
+    }
+    offline.running = true;
     offline.total = files.length; offline.state = 'saving';
     const c = await caches.open(DATA_CACHE);
     let done = 0;
     for (const f of files) {
       if (!(await caches.match(f))) {
-        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); } catch (e) { offline.state = 'paused'; updateOfflineUI(); return; }   // no signal: try again next time
+        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); } catch (e) { offline.state = 'paused'; offline.running = false; updateOfflineUI(); return; }   // no signal: try again next time
       }
       offline.done = ++done; updateOfflineUI();
     }
+    offline.running = false;
     offline.state = 'ready'; updateOfflineUI();
   }
   function offlineText() {
@@ -2275,9 +2466,14 @@
     if (offline.state === 'ready') return '✓ Everything is saved on this device. The app works with no connection.';
     if (offline.state === 'saving') return `Saving for offline use… ${offline.done} of ${offline.total} files.`;
     if (offline.state === 'paused') return `Saving paused (no connection) at ${offline.done} of ${offline.total} files. It continues next time you open the app online.`;
+    if (offline.state === 'waiting') return `Data Saver is on, so the full offline copy (about 120 MB) is not downloaded automatically; ${offline.done} of ${offline.total} files are saved, and books you open are saved as you read them.`;
     return 'Preparing offline copy…';
   }
-  function updateOfflineUI() { const el = $('#offlineState'); if (el) el.textContent = offlineText(); }
+  const offlineBtnHTML = () => offline.state === 'waiting' || offline.state === 'paused' ? '<button id="offlineNow">Download everything now</button>' : '';
+  function updateOfflineUI() {
+    const el = $('#offlineState'); if (el) el.textContent = offlineText();
+    const b = $('#offlineBtnRow'); if (b) { b.innerHTML = offlineBtnHTML(); const n = $('#offlineNow'); if (n) n.onclick = () => offlineSync(true); }
+  }
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
   function installHTML() {
@@ -2398,6 +2594,7 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
     }
+    setTimeout(backupReminder, 4000);
   }
   // #/JHN/3/16; also book names ("#/john/3"), and anything unusable is corrected to a real passage
   const bookKey = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');

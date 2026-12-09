@@ -469,3 +469,10 @@ body.prayer #bookSel, body.prayer #chapSel, body.prayer .bible-only, body.prayer
 /* phones: a quick double tap on the toolbar, a button or a word must not zoom the page;
    pinch-to-zoom and scrolling still work (touch-action: manipulation keeps both) */
 html, body, button, select, input, label, a, .w { touch-action: manipulation; }
+/* backup reminder */
+#backupBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(560px, calc(100vw - 24px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); font-family: var(--font-ui); font-size: 14px; z-index: 25; }
+#backupBar span:first-child { flex: 1 1 260px; }
+#backupBar .bb-btns { display: flex; gap: 8px; margin-left: auto; }
+/* pronunciation line on word cards */
+.say { font-family: var(--font-ui); font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
+.say b { color: var(--ink); font-weight: 600; letter-spacing: .03em; }
