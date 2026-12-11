@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Biblia self-test</title>
+<style>
+  body { font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 16px; color: #26211b; }
+  #status { font-weight: 600; margin-bottom: 8px; }
+  #fails { color: #a3201f; white-space: pre-wrap; }
+  #log { color: #7a6f60; white-space: pre-wrap; max-height: 30vh; overflow: auto; font-size: 12px; }
+  iframe { width: 1280px; height: 860px; border: 1px solid #dcd1bd; display: block; margin-top: 10px; }
+</style>
+</head>
+<body>
+<!-- Drives the real app in the frame below through every book and tool and reports what fails.
+     Run by build/check.sh in a hidden Chrome window, or open it yourself: serve the repository folder
+     (ruby -run -e httpd . -p 8790) and visit http://localhost:8790/build/selftest.html (add ?full for every chapter
+     and a year of Mass days). The app runs with ?selftest, so it keeps its saved data apart from yours. -->
+<div id="status">Starting…</div>
+<div id="fails"></div>
+<div id="log"></div>
+<iframe id="app" title="The app under test"></iframe>
+<script src="selftest.js"></script>
+</body>
+</html>

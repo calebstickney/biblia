@@ -1,0 +1,4 @@
+#!/bin/bash
+# Before each push (which publishes the site): run the release checks and refuse the push if any fails.
+# Enabled with: git config core.hooksPath build/hooks.  Skip once in an emergency: git push --no-verify
+exec "$(git rev-parse --show-toplevel)/build/check.sh"

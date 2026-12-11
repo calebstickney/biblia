@@ -24,16 +24,20 @@
 
   // ------------------------------------------------------------------ settings
   const USER_KEYS = ['notes', 'bookmarks', 'srs'];   // what a backup protects (word look-ups are not worth a reminder)
+  // ?selftest (build/check.sh): saved data under its own keys, so a test run never touches the reader's own notes and
+  // settings; no offline copy and no backup reminder
+  const SELFTEST = /[?&]selftest\b/.test(location.search), KEY = SELFTEST ? 'ntselftest.' : 'ntstudy.';
+  if (SELFTEST) { window.__selftestErrors = []; addEventListener('error', e => __selftestErrors.push(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`)); addEventListener('unhandledrejection', e => __selftestErrors.push('unhandled: ' + (e.reason && e.reason.message || e.reason))); }
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('ntstudy.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('ntstudy.' + k, JSON.stringify(v)); } catch (e) { } if (USER_KEYS.includes(k)) markUnsaved(); },
+    get(k, d) { try { const v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { } if (USER_KEYS.includes(k)) markUnsaved(); },
   };
   // Notes, bookmarks and flashcard progress exist only in this browser's storage, which a browser may clear
   // (Safari: after about a week without a visit, unless the app is on the Home Screen). So: ask the browser to keep it
   // once there is something to keep, and note when it first changed since the last backup, for the backup reminder.
   function markUnsaved() {
     if (!store.get('unsavedSince', 0)) store.set('unsavedSince', Date.now());
-    if (navigator.storage && navigator.storage.persist && !markUnsaved.asked) { markUnsaved.asked = true; navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); }
+    if (!SELFTEST && navigator.storage && navigator.storage.persist && !markUnsaved.asked) { markUnsaved.asked = true; navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); }
   }
   const storageKept = async () => { try { return !!(navigator.storage && navigator.storage.persisted && await navigator.storage.persisted()); } catch (e) { return false; } };
   const S = Object.assign({
@@ -812,7 +816,7 @@
   function openPrayers() {
     let list = '';
     for (const [group, ps] of window.BibliaPrayers || []) list += `<h3>${esc(group)}</h3>` + ps.map(p => prayerItem(PRAYER[p.id])).join('');
-    dialog(`<h2>Prayers ${closeBtn}</h2><div class="srow"><input type="text" id="prq" placeholder="Search the prayers — e.g. kingdom, gratia plena, ἐλέησον" aria-label="Search the prayers"></div><div class="plist" id="prlist">${list}</div>`);
+    dialog(`<h2>Prayers ${closeBtn}</h2><div class="srow"><input type="text" id="prq" aria-label="Search the prayers" placeholder="Search the prayers — e.g. kingdom, gratia plena, ἐλέησον" aria-label="Search the prayers"></div><div class="plist" id="prlist">${list}</div>`);
     const run = () => {
       const r = searchPrayers($('#prq').value);
       $('#prlist').innerHTML = r === null ? list : r.length ? `<div class="small" style="margin:4px 0 8px">${r.length} prayer${r.length === 1 ? '' : 's'} found</div>${r.join('')}` : '<div class="none">No prayer contains these words.</div>';
@@ -1558,10 +1562,10 @@
     const cur = opts.text || (S.mode === 'reading' && hasText(current.book, S.text) ? S.text : 'dra');
     const tb = current.book && tmOf(current.book) === tm ? current.book : tm === 'OT' ? 'GEN' : 'MAT';   // names the texts for that Testament
     dialog(`<h2>Search ${closeBtn}</h2>
-      <div class="srow"><input type="text" id="sq" placeholder="${tm === 'OT' ? 'Words or phrase — e.g. the Lord is my shepherd, אֱלֹהִים, H430, Dominus' : 'Words or phrase — e.g. full of grace, λόγος, gratia, G26'}" value="${esc(q)}"></div>
+      <div class="srow"><input type="text" id="sq" aria-label="Search words or phrase" placeholder="${tm === 'OT' ? 'Words or phrase — e.g. the Lord is my shepherd, אֱלֹהִים, H430, Dominus' : 'Words or phrase — e.g. full of grace, λόγος, gratia, G26'}" value="${esc(q)}"></div>
       <div class="srow">
-        <select id="st">${texts.map(t => `<option value="${t}"${t === cur ? ' selected' : ''}>${textLong(t, tb)}</option>`).join('')}</select>
-        <select id="sb">${SCOPES[tm].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}<option value="cur">Current book</option></select>
+        <select id="st" aria-label="Text to search">${texts.map(t => `<option value="${t}"${t === cur ? ' selected' : ''}>${textLong(t, tb)}</option>`).join('')}</select>
+        <select id="sb" aria-label="Part of the Bible to search">${SCOPES[tm].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}<option value="cur">Current book</option></select>
         <label class="small"><input type="checkbox" id="sw"${opts.whole ? ' checked' : ''}> whole words</label>
         <button id="sgo">Search</button>
       </div>
@@ -2312,8 +2316,8 @@
     const moreOk = !newLeft && (st.fresh > 0 || st.learned > st.due);   // today's new-card limit is used up but there is more to study
     dialog(`<h2>Vocabulary flashcards ${closeBtn}</h2>
       <div class="srow">
-        <select id="fcLang">${OT_BOOKS.length ? '<optgroup label="Old Testament"><option value="h">Hebrew</option><option value="s">Greek (Septuagint)</option><option value="v">Latin (Vulgate)</option></optgroup>' : ''}<optgroup label="New Testament"><option value="g">Greek</option><option value="l">Latin</option></optgroup></select>
-        <select id="fcDeck">
+        <select id="fcLang" aria-label="Flashcard language">${OT_BOOKS.length ? '<optgroup label="Old Testament"><option value="h">Hebrew</option><option value="s">Greek (Septuagint)</option><option value="v">Latin (Vulgate)</option></optgroup>' : ''}<optgroup label="New Testament"><option value="g">Greek</option><option value="l">Latin</option></optgroup></select>
+        <select id="fcDeck" aria-label="Flashcard deck">
           <option value="studied">Words I have looked up (${nStudied(fc.lang)})</option>
           <option value="100">Most frequent 100</option><option value="300">Most frequent 300</option>
           <option value="1000">Most frequent 1000</option>
@@ -2591,10 +2595,10 @@
     setTimeout(() => { navReady = true; }, 0);
     $('#content').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pw')) { e.preventDefault(); e.target.click(); } });
     $('#loading').remove();
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if ('serviceWorker' in navigator && location.protocol !== 'file:' && !SELFTEST) {
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
     }
-    setTimeout(backupReminder, 4000);
+    if (!SELFTEST) setTimeout(backupReminder, 4000);
   }
   // #/JHN/3/16; also book names ("#/john/3"), and anything unusable is corrected to a real passage
   const bookKey = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');

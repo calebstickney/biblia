@@ -1,0 +1,307 @@
+// Biblia self-test: drives the app (../index.html?selftest) in an iframe and checks what a reader would see.
+// Quick run (default, about two minutes): every book's first and last chapter and one more, every text and Parallel for
+// each book's first chapter, word cards, search, every prayer in every language, a sample of Mass days, every tool, the
+// verse menu, notes, flashcards, history (Back/Forward), settings and the phone layout. ?full: every chapter of every
+// book and every day of a year of Mass readings.
+// Each check fails on a script error, on a timeout, or on text a reader should never see ("undefined", "NaN",
+// "[object Object]", HTML tags or escaped entities shown as text, "Could not load").
+// When the page was opened by build/check.sh, progress goes to /__progress and the result to /__selftest.
+(async () => {
+  const P = new URLSearchParams(location.search), FULL = P.has('full'), RUNNER = P.has('runner');
+  const t0 = Date.now(), fails = [], passed = []; let checks = 0;
+  const $id = id => document.getElementById(id);
+  const post = (path, body) => RUNNER ? fetch(path, { method: 'POST', body }).catch(() => { }) : Promise.resolve();
+  const show = () => { $id('status').textContent = `${checks} checks, ${fails.length} failed, ${Math.round((Date.now() - t0) / 1000)} s`; $id('fails').textContent = fails.join('\n'); };
+  const pass = name => { checks++; passed.push(name); show(); };
+  const fail = (name, info) => { checks++; fails.push(`✗ ${name}${info ? ': ' + info : ''}`); show(); };
+  const note = m => { $id('log').textContent += m + '\n'; post('/__progress', m); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (f, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (f()) return true; } catch (e) { } await wait(40); } return false; };
+  const frame = $id('app');
+  let win, doc;
+  const $ = s => doc.querySelector(s), $$ = s => [...doc.querySelectorAll(s)];
+  const text = s => { const e = $(s); return e ? e.innerText : ''; };
+  // what a reader should never see
+  const BAD = [[/\bundefined\b/, 'undefined'], [/\bNaN\b/, 'NaN'], [/\[object \w+\]/, '[object …]'], [/<\/?(span|div|sup|sub|b|i|em|br|p|a)\b[^>]*>/i, 'an HTML tag as text'],
+    [/&(lt|gt|amp|quot|#\d+);/, 'an escaped entity as text'], [/Could not load/, '“Could not load”']];
+  const badIn = s => { for (const [re, what] of BAD) { const m = s.match(re); if (m) return `${what} in “…${s.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\s+/g, ' ')}…”`; } return ''; };
+  let errSeen = 0;
+  const newErrors = () => { const e = (win.__selftestErrors || []).slice(errSeen); errSeen = (win.__selftestErrors || []).length; return e; };
+  // one check: run f; it fails on a thrown error, a returned message, a script error in the app or bad text in the given parts
+  async function check(name, f, parts = ['#content', '#panelBody', '#dialog']) {
+    try {
+      const r = await f();
+      const errs = newErrors();
+      if (errs.length) return fail(name, 'script error: ' + errs.join(' | '));
+      if (typeof r === 'string' && r) return fail(name, r);
+      for (const p of parts) { const b = badIn(text(p)); if (b) return fail(name, `${p}: ${b}`); }
+      pass(name);
+    } catch (e) { newErrors(); fail(name, e.message || String(e)); }
+  }
+  const closeAll = async () => { const o = $('#overlay'); if (o && !o.classList.contains('hidden')) { o.click(); await wait(80); } const m = $('.menu'); if (m) doc.body.click(); };
+
+  // ---- start the app
+  frame.src = '../index.html?selftest#/GEN/1';
+  await new Promise(r => frame.onload = r);
+  win = frame.contentWindow; doc = frame.contentDocument;
+  for (const k of Object.keys(win.localStorage)) if (k.startsWith('ntselftest.')) win.localStorage.removeItem(k);   // a clean start
+  await check('the app starts', async () => (await until(() => !$('#loading') && $$('#content .verse').length > 0, 30000)) ? '' : 'no verses after 30 s');
+  if (!$$('#content .verse').length) return finish();
+
+  // ---- navigation helpers
+  const loc = () => ({ b: $('#bookSel').value, c: +$('#chapSel').value });
+  // the page has been drawn anew since redrawn() was called (the app replaces the content of #content)
+  const redrawn = () => { const old = $('#content').firstElementChild; return () => $('#content').firstElementChild !== old; };
+  async function goTo(b, c) {
+    if (loc().b === b && loc().c === c && $$('#content .verse').length > 0 && !doc.body.classList.contains('prayer') && !doc.body.classList.contains('mass')) return '';
+    const fresh = redrawn();
+    win.location.hash = `#/${b}/${c}`;
+    const ok = await until(() => fresh() && loc().b === b && loc().c === c && $$('#content .verse').length > 0 && !/Loading/.test(text('#content').slice(0, 200)));
+    return ok ? '' : `${b} ${c} did not show (${text('#content').slice(0, 120).replace(/\s+/g, ' ')})`;
+  }
+  async function booksOf(tm) {
+    $(`#topbar [data-tm="${tm}"]`).click();
+    await until(() => !doc.body.classList.contains('mass') && $$('#bookSel option').length > 0);
+    await wait(300);
+    return $$('#bookSel option').map(o => o.value);
+  }
+  const chaptersOf = async b => { await goTo(b, 1); return $$('#chapSel option').length; };
+  // switch the reading text and wait until its words are on the page
+  const useText = async t => { $(`#textTabs [data-t="${t}"]`).click(); return until(() => $$(`#content .w[data-t="${t}"]`).length > 0, 8000); };
+  const wordsOf = t => $$(`#content .w[data-t="${t}"]`);
+
+  // ---- every book: chapters, texts, Parallel, word cards
+  const books = [...await booksOf('OT'), ...await booksOf('NT')];
+  if (books.length < 73) fail('book list', `${books.length} books, expected 73`); else pass('book list: 73 books');
+  let nCh = 0;
+  for (const b of books) {
+    const n = await chaptersOf(b);
+    const list = FULL ? Array.from({ length: n }, (_, i) => i + 1) : [...new Set([1, n, 1 + Math.floor(Math.random() * n)])];
+    for (const c of list) { nCh++; await check(`${b} ${c}`, () => goTo(b, c), ['#content']); }
+    await goTo(b, 1);
+    // every text tab of the first chapter, then a word card in each
+    for (const tab of $$('#textTabs [data-t]').filter(t => t.offsetParent).map(t => t.dataset.t)) {   // the texts this book has (the tabs shown)
+      await check(`${b} 1 in ${tab}`, async () => {
+        const has = await useText(tab);
+        const words = wordsOf(tab);
+        if (!has && !$$('#content .verse').length) return 'no verses';
+        // a book without this text (Tobit has no Hebrew, the BSB no deuterocanonical books) must say so and show another text
+        if (!words.length) return /\b(is not in|has no|does not (contain|include))\b/.test(text('#content').slice(0, 400)) ? '' : 'no clickable words and no explanation';
+        words[Math.min(3, words.length - 1)].click();
+        if (!await until(() => $$('#panelBody .card').length > 0, 5000)) return 'clicking a word showed no word card';
+        return '';
+      });
+    }
+    $('#textTabs [data-t="dra"]').click();
+    await check(`${b} 1 in Parallel`, async () => {
+      $('#modeParallel').click();
+      const ok = await until(() => $$('#content tr.verse').length > 0);
+      $('#modeReading').click(); await until(() => $$('#content span.verse').length > 0);
+      return ok ? '' : 'no Parallel rows';
+    });
+    note(`${b}: ${list.length} chapter(s), texts, Parallel, word cards`);
+  }
+  note(`${nCh} chapters checked`);
+
+  // ---- word card details: links, pronunciation, buttons
+  await check('Psalm 23:1 “regit” links to the Hebrew “shepherd”, with its pronunciation', async () => {
+    await goTo('PSA', 23); await useText('lat');
+    const w = wordsOf('lat').find(e => /^regit/.test(e.textContent)); if (!w) return 'regit not found';
+    w.click(); await until(() => /H7462/.test(text('#panelBody')), 5000);
+    const p = text('#panelBody');
+    if (!/H7462/.test(p)) return 'no link to Strong’s H7462';
+    if (!/REH-jeet/.test(p)) return 'no “REH-jeet”';
+    return '';
+  });
+  await check('John 1:1 Λόγος: Strong’s G3056, LO-gos, concordance and declension table', async () => {
+    await goTo('JHN', 1); await useText('grc');
+    wordsOf('grc').find(e => /^Λόγος/.test(e.textContent)).click();
+    await until(() => /G3056/.test(text('#panelBody')), 5000);
+    if (!/LO-gos/.test(text('#panelBody'))) return 'no pronunciation';
+    const conc = $('#panelBody [data-conc]'); if (!conc) return 'no concordance button';
+    conc.click(); if (!await until(() => /John 1:1/.test(text('#panelBody') + text('#dialog')), 8000)) return 'concordance does not list John 1:1';
+    await closeAll();
+    wordsOf('grc').find(e => /^Λόγος/.test(e.textContent)).click(); await until(() => $('#panelBody [data-ptable]'), 5000);
+    $('#panelBody [data-ptable]').click();
+    if (!await until(() => /λόγ/.test(text('#dialog')) && /Nom|nominative/i.test(text('#dialog')), 8000)) return 'declension table did not show';
+    await closeAll(); $('#textTabs [data-t="dra"]').click();
+    return '';
+  });
+  await check('Genesis 1:1 Hebrew word card and its table', async () => {
+    await goTo('GEN', 1); await useText('heb');
+    wordsOf('heb')[1].click(); await until(() => /H1254/.test(text('#panelBody')), 5000);
+    if (!/H1254/.test(text('#panelBody'))) return 'בָּרָא is not Strong’s H1254';
+    const t = $('#panelBody [data-ptable]'); if (!t) return 'no conjugation table button';
+    t.click(); if (!await until(() => text('#dialog').length > 200, 8000)) return 'no conjugation table';
+    await closeAll(); $('#textTabs [data-t="dra"]').click();
+    return '';
+  });
+
+  // ---- verse menu, bookmarks, notes
+  await check('verse menu: bookmark, note, notes list', async () => {
+    await goTo('JHN', 3);
+    const vn = () => $$('#content .vn').find(e => e.textContent.trim() === '16');
+    vn().click(); if (!await until(() => $('[data-a="bm"]'), 3000)) return 'no verse menu';
+    $('[data-a="bm"]').click(); await wait(200); await closeAll();
+    vn().click(); await until(() => $('[data-a="note"]'), 3000); $('[data-a="note"]').click();
+    if (!await until(() => $('#noteTxt'), 3000)) return 'no note editor';
+    $('#noteTxt').value = 'self-test note'; $('#noteSave').click(); await wait(200);
+    $('#notesBtn').click(); await until(() => /self-test note/.test(text('#dialog')), 3000);
+    const d = text('#dialog');
+    if (!/self-test note/.test(d)) return 'note not listed';
+    if (!/★ John 3:16/.test(d)) return 'bookmark not listed';
+    await closeAll();
+    vn().click(); await until(() => $('[data-a="note"]'), 3000); $('[data-a="note"]').click(); await until(() => $('#noteDel'), 3000); $('#noteDel').click(); await wait(150);
+    vn().click(); await until(() => $('[data-a="bm"]'), 3000); $('[data-a="bm"]').click(); await wait(150); await closeAll();
+    return '';
+  });
+  await check('verse menu: Catena Aurea and Challoner’s note', async () => {
+    await goTo('MAT', 16);
+    $$('#content .vn').find(e => e.textContent.trim() === '18').click(); await until(() => $('[data-a="catena"]'), 3000);
+    if (!$('[data-a="catena"]')) return 'no Catena button on Matthew 16:18';
+    $('[data-a="catena"]').click(); if (!await until(() => text('#panelBody').length > 300, 10000)) return 'no Catena text';
+    await closeAll();
+    return '';
+  });
+
+  // ---- search
+  const search = async (tm, t, q) => {
+    await booksOf(tm); await closeAll();
+    $('#searchBtn').click(); await until(() => $('#sq'), 3000);
+    $('#sq').value = q; $('#st').value = t; $('#sgo').click();
+    // a Strong's number opens the concordance in the side panel; anything else lists results in the window
+    const strongs = /^[GH]\d+$/.test(q);
+    const inPanel = () => $$('#panelBody .result, #panelBody [data-goto]').length;
+    await until(() => strongs ? inPanel() > 0 : $$('#dialog .result').length > 0 || /No |not found|0 verses/i.test(text('#dialog')), 15000);
+    const n = strongs ? inPanel() : $$('#dialog .result').length;
+    await closeAll();
+    return n ? '' : `no results for “${q}” in ${t}`;
+  };
+  for (const [tm, t, q] of [['NT', 'dra', 'charity'], ['NT', 'bsb', 'love'], ['NT', 'lat', 'caritas'], ['NT', 'grc', 'ἀγάπη'], ['NT', 'grc', 'G26'], ['OT', 'heb', 'אלהים'], ['OT', 'heb', 'H430'], ['OT', 'grc', 'κύριος'], ['OT', 'lat', 'dominus']])
+    await check(`search ${tm} ${t} “${q}”`, () => search(tm, t, q));
+
+  // ---- tools
+  for (const [btn, name, want] of [['#passagesBtn', 'Notable passages', /Sermon|Beatitudes/], ['#prayersBtn', 'Prayers list', /Our Father/], ['#cardsBtn', 'Flashcards', /due for review/], ['#notesBtn', 'Bookmarks & notes', /Export/], ['#settingsBtn', 'Settings', /Offline use/]])
+    await check(name, async () => { await closeAll(); $(btn).click(); const ok = await until(() => want.test(text('#dialog')), 8000); await closeAll(); return ok ? '' : 'did not open'; });
+  await check('a notable passage opens', async () => {
+    $('#passagesBtn').click(); await until(() => $$('#dialog .plist a').length > 0);
+    const links = $$('#dialog .plist a'), a = links[Math.floor(Math.random() * links.length)], href = a.getAttribute('href');
+    a.click(); const [, b, c] = href.split('/');
+    return await until(() => loc().b === b && loc().c === +c && $$('#content .verse').length > 0) ? '' : `${href} did not open`;
+  });
+  await check('prayer search finds the Hail Mary', async () => {
+    $('#prayersBtn').click(); await until(() => $('#prq'), 3000);
+    $('#prq').value = 'gratia plena'; $('#prq').dispatchEvent(new win.Event('input', { bubbles: true }));
+    const ok = await until(() => /Hail Mary/.test(text('#dialog')) && !/Our Father/.test(text('#dialog')), 3000);
+    await closeAll(); return ok ? '' : 'search did not narrow the list to the Hail Mary';
+  });
+  await check('flashcards: every deck language, a study round', async () => {
+    $('#cardsBtn').click(); await until(() => $('#fcLang'), 5000);
+    for (const v of $$('#fcLang option').map(o => o.value)) {
+      $('#fcLang').value = v; $('#fcLang').dispatchEvent(new win.Event('change'));
+      if (!await until(() => $('#fcLang') && $('#fcLang').value === v && /due for review/.test(text('#dialog')), 15000)) return `deck ${v} did not open`;
+      const b = badIn(text('#dialog')); if (b) return `deck ${v}: ${b}`;
+    }
+    $('#fcDeck').value = '100'; $('#fcDeck').dispatchEvent(new win.Event('change')); await until(() => $('#fcStart'), 5000);
+    if ($('#fcStart').disabled) return 'Study now is disabled for a fresh deck';
+    $('#fcStart').click(); if (!await until(() => $('#fcShow'), 5000)) return 'no card';
+    const front = text('#dialog');
+    $('#fcShow').click(); await until(() => $('#fcGrades') && !$('#fcGrades').classList.contains('hidden'), 3000);
+    const back = text('#dialog'); const b = badIn(back); if (b) return 'card: ' + b;
+    $('[data-grade="2"]').click(); await wait(300);
+    await closeAll();
+    return front === back ? 'Show answer showed nothing' : '';
+  });
+  await check('settings: every option can be switched and back', async () => {
+    $('#settingsBtn').click(); await until(() => $('#setTheme'), 3000);
+    for (const v of ['light', 'sepia', 'dark', 'auto']) { $('#setTheme').value = v; $('#setTheme').dispatchEvent(new win.Event('change')); }
+    for (const id of ['setInter', 'setHead', 'setRed', 'setSup', 'setCh']) { $('#' + id).click(); await wait(100); $('#' + id).click(); await wait(100); }
+    if (!/browser/.test(text('#dataState'))) return 'no “Your notes and progress” status';
+    await closeAll(); return '';
+  });
+
+  // ---- prayers: every prayer, every language, a word card in each
+  const prayers = (win.BibliaPrayers || []).flatMap(g => Array.isArray(g) ? g[1] : [g]);   // grouped: [heading, [prayers]]
+  if (prayers.length < 30) fail('prayer list', `${prayers.length} prayers`);
+  for (const p of prayers) {
+    await check(`prayer ${p.id}`, async () => {
+      const fresh = redrawn();
+      win.location.hash = '#/prayer/' + p.id;
+      if (!await until(() => fresh() && doc.body.classList.contains('prayer') && text('#content').includes(p.title), 20000)) return 'did not show';
+      const langs = $$('#content [data-prlang]').map(e => e.dataset.prlang);
+      for (const l of langs.length ? langs : [null]) {
+        if (l) { $(`#content [data-prlang="${l}"]`).click(); await wait(150); }
+        const b = badIn(text('#content')); if (b) return `${l}: ${b}`;
+        const w = $$('#content .pw')[1] || $$('#content .pw')[0];
+        if (!w || l === 'all' || l === 'en') continue;
+        const t1 = Date.now(); w.click();
+        if (!await until(() => $$('#panelBody .card').length > 0 && !/Looking/.test(text('#panelBody')), 20000)) return `${l}: “${w.textContent}” showed no word card`;
+        if (Date.now() - t1 > 8000) note(`slow: prayer ${p.id} ${l} “${w.textContent}” took ${Math.round((Date.now() - t1) / 1000)} s`);
+      }
+      // back to a reading language for the next prayer
+      const first = $('#content [data-prlang]'); if (first && first.dataset.prlang !== 'all') first.click();
+      return '';
+    }, ['#content', '#panelBody']);
+  }
+  await check('Back to the Bible', async () => { $('#backBible').click(); return await until(() => !doc.body.classList.contains('prayer') && $$('#content .verse').length > 0) ? '' : 'did not return'; });
+
+  // ---- Mass readings
+  const iso = d => d.toISOString().slice(0, 10);
+  const today = new Date(); today.setHours(12);
+  const days = ['2026-12-25', '2027-01-01', '2027-01-06', '2027-02-10', '2027-03-21', '2027-03-25', '2027-03-26', '2027-03-28', '2027-05-16', '2027-08-15', '2027-11-01', '2027-11-28', iso(today)];
+  const span = FULL ? 366 : 24;
+  for (let i = 0; i < span; i++) { const d = new Date(today); d.setDate(d.getDate() + (FULL ? i : Math.floor(Math.random() * 366))); days.push(iso(d)); }
+  for (const d of [...new Set(days)]) {
+    await check(`Mass ${d}`, async () => {
+      const fresh = redrawn();
+      win.location.hash = '#/mass/' + d;
+      if (!await until(() => fresh() && $('.mass-head') && $$('#content .verse').length > 0 && win.location.hash.includes(d), 20000)) return 'readings did not show';
+      for (const b of $$('#content [data-alt], #content [data-massday]').slice(0, 4)) { b.click(); await wait(250); const x = badIn(text('#content')); if (x) return x; }
+      return '';
+    }, ['#content']);
+  }
+  win.location.hash = '#/JHN/1'; await until(() => !doc.body.classList.contains('mass') && loc().b === 'JHN');
+
+  // ---- history and keyboard
+  await check('Back and Forward step through chapters', async () => {
+    await goTo('JHN', 1); await wait(100);
+    $('#nextBtn').click(); await until(() => loc().c === 2); $('#nextBtn').click(); await until(() => loc().c === 3);
+    win.history.back(); if (!await until(() => loc().c === 2, 5000)) return `Back went to ${loc().b} ${loc().c}, not John 2`;
+    win.history.back(); if (!await until(() => loc().c === 1, 5000)) return `second Back went to ${loc().b} ${loc().c}`;
+    win.history.forward(); if (!await until(() => loc().c === 2, 5000)) return 'Forward did not return to John 2';
+    return '';
+  });
+  await check('arrow keys change chapter', async () => {
+    await goTo('ROM', 5);
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    if (!await until(() => loc().c === 6, 5000)) return '→ did not go to Romans 6';
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    return await until(() => loc().c === 5, 5000) ? '' : '← did not return to Romans 5';
+  });
+
+  // ---- phone layout: nothing wider than the screen
+  frame.style.width = '375px'; frame.style.height = '812px'; await wait(600);
+  const overflow = () => {
+    const W = doc.documentElement.clientWidth;
+    const wide = $$('body *').filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 2 && e.offsetParent && win.getComputedStyle(e).position !== 'fixed' && !e.closest('#menu, table.para, .ptable, .para-wrap'); });
+    return (doc.documentElement.scrollWidth > W + 1 ? 'the page scrolls sideways; ' : '') + wide.slice(0, 3).map(e => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${String(e.className).split(' ')[0]} reaches ${Math.round(e.getBoundingClientRect().right)} px`).join(', ');
+  };
+  for (const [name, go] of [['chapter', () => goTo('JHN', 1)], ['Psalm 119', () => goTo('PSA', 119)], ['Mass', async () => { win.location.hash = '#/mass/2026-12-25'; await until(() => $('.mass-head')); }],
+    ['prayer', async () => { win.location.hash = '#/prayer/nicene-creed'; await until(() => doc.body.classList.contains('prayer')); }]]) {
+    await check(`phone: ${name}`, async () => { await go(); await wait(300); return overflow(); });
+  }
+  await goTo('JHN', 1);
+  for (const btn of ['#searchBtn', '#passagesBtn', '#prayersBtn', '#cardsBtn', '#notesBtn', '#settingsBtn']) {
+    await check(`phone: ${btn.slice(1, -3)} window`, async () => { $('#menuBtn') && $('#menuBtn').offsetParent && $('#menuBtn').click(); $(btn).click(); await wait(500); const o = overflow(); await closeAll(); if (doc.body.classList.contains('menu-open')) $('#menuBtn').click(); return o; });
+  }
+  await check('phone: word card', async () => { $$('#content .w')[2].click(); await until(() => $$('#panelBody .card').length > 0); const o = overflow(); $('#panelClose').click(); return o; });
+  frame.style.width = ''; frame.style.height = '';
+
+  finish();
+  function finish() {
+    for (const k of Object.keys(win.localStorage || {})) if (k.startsWith('ntselftest.')) win.localStorage.removeItem(k);
+    const secs = Math.round((Date.now() - t0) / 1000);
+    show(); $id('status').textContent = `${fails.length ? '✗' : '✓'} ${checks} checks, ${fails.length} failed, ${secs} s${FULL ? ' (full)' : ''}`;
+    post('/__selftest', JSON.stringify({ checks, fails, seconds: secs, full: FULL }));
+  }
+})();

@@ -110,6 +110,44 @@ The source files are:
 - `1581-0.txt` (Douay-Rheims with Challoner’s notes), Project Gutenberg ebook #1581
 - `CAMatthew.htm`, `CAMark.htm`, `CALuke.htm`, `CAJohn.htm`, from <https://isidore.co/aquinas/english/>
 
+## Checks before each release
+
+Every push publishes the site, so the release checks run before each push. They need macOS (they use the built-in
+`osascript` and `ruby`) and Google Chrome.
+
+```sh
+build/check.sh           # everything, sampling chapters and Mass days (about 4 minutes)
+build/check.sh --full    # every chapter of every book and a year of Mass readings (longer)
+build/check.sh --fast    # no browser: about 15 seconds
+```
+
+- **Syntax** (`build/checks/syntax.js`): every script parses.
+- **Data integrity** (`build/checks/data_integrity.js`): in every verse, every word link points at a word that exists,
+  and the links kept in both directions agree.
+- **Offline copy** (`build/checks/offline.js`): the files `sw.js` saves exist and its cache names match the app's.
+- **Release bookkeeping**: if the app's files changed since the last push, `SHELL_CACHE` in `sw.js` must be raised.
+  If data files changed, `sw.js` needs a new `DATA_REFRESH` entry naming them. Otherwise installed copies keep the old
+  files.
+- **App self-test** (`build/selftest.html`, run in a hidden Chrome window): drives the real app through the following
+  and fails on a script error, a timeout, or text a reader should never see ("undefined", HTML shown as text, "Could
+  not load"):
+  - every book: its chapters, every text, Parallel and word cards;
+  - search, the word-card buttons, verse options, notes and bookmarks, and flashcards;
+  - every prayer in every language;
+  - Mass days, Back/Forward, and settings;
+  - the phone layout.
+
+  The app runs with `?selftest`, so it keeps its saved data apart from a reader's. To watch it run, serve the folder
+  (`ruby -run -e httpd . -p 8790`) and open `http://localhost:8790/build/selftest.html`.
+
+To run them automatically before every `git push` (and refuse the push if one fails), enable the hook once per clone:
+
+```sh
+git config core.hooksPath build/hooks
+```
+
+`git push --no-verify` skips them in an emergency.
+
 ## Credits
 
 - Berean Standard Bible and Berean Interlinear tables (Hebrew and Greek): Berean Bible / Bible Hub (public domain)
