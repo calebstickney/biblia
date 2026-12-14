@@ -130,7 +130,7 @@ window.BibliaPrayers = [
       la: ['Sanctus, Sanctus, Sanctus Dominus Deus Sabaoth. Pleni sunt caeli et terra gloria tua. Hosanna in excelsis.', 'Benedictus qui venit in nomine Domini. Hosanna in excelsis.'],
       grc: ['Ἅγιος, ἅγιος, ἅγιος Κύριος Σαβαώθ· πλήρης ὁ οὐρανὸς καὶ ἡ γῆ τῆς δόξης σου. Ὡσαννὰ ἐν τοῖς ὑψίστοις.', 'Εὐλογημένος ὁ ἐρχόμενος ἐν ὀνόματι Κυρίου. Ὡσαννὰ ὁ ἐν τοῖς ὑψίστοις.'],
       en: ['Holy, holy, holy, Lord God of hosts. Heaven and earth are full of thy glory. Hosanna in the highest.', 'Blessed is he who cometh in the name of the Lord. Hosanna in the highest.'] },
-      note: 'Isaiah heard the Seraphim cry “Holy, holy, holy” in Hebrew (קָדוֹשׁ קָדוֹשׁ קָדוֹשׁ); open the Hebrew text to read it in the passage below.' },
+      note: 'Isaiah heard the Seraphim cry “Holy, holy, holy” in Hebrew (קָדוֹשׁ קָדוֹשׁ קָדוֹשׁ); the link to Isaiah 6 below opens the passage, where you can read it in Hebrew.' },
     { id: 'agnus-dei', title: 'Lamb of God', alt: 'Agnus Dei', passages: [['JHN', 1, 29, 1, 29]], text: {
       la: ['Agnus Dei, qui tollis peccata mundi: miserere nobis.\nAgnus Dei, qui tollis peccata mundi: miserere nobis.\nAgnus Dei, qui tollis peccata mundi: dona nobis pacem.'],
       en: ['Lamb of God, who takest away the sins of the world, have mercy on us.\nLamb of God, who takest away the sins of the world, have mercy on us.\nLamb of God, who takest away the sins of the world, grant us peace.'] } },

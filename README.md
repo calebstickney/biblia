@@ -75,6 +75,12 @@ perl build/build_ot.pl <source-folder> data
 
 The Open Scriptures edition of Strong’s Greek dictionary drops every Greek word that has no Strong’s number of its own (“perhaps from (much)” for “perhaps from ἄγαν (much)”) and prints Hebrew references as Greek ones; put the MorphGNT edition (`strongsgreek.xml`, <https://github.com/morphgnt/strongs-dictionary-xml>) in the source folder and `build/strongs_fill.pm` restores them, changing an entry only where the two editions otherwise agree word for word. Spelling mistakes in the source dictionaries are corrected by the table in `build/typos.pm`, which both scripts apply to the lexicon files they write; add new corrections there rather than editing `data/` by hand.
 
+After the books and dictionaries are built and linked, run this from the app folder. It chooses the right dictionary entry for each Vulgate word (*Paulus* the Apostle, not *paulus* “little”), using the Douay-Rheims words linked to it, adds common words Whitaker's list lacks (numbers, *quidam*, *quicumque*…), and rebuilds the Latin concordances. Running it again changes nothing more:
+
+```
+osascript -l JavaScript build/latin_senses.js        # add "dry" to see the changes without writing them
+```
+
 The notes and the Catena have their own scripts:
 
 ```
@@ -92,6 +98,7 @@ perl build/lectionary/parse_cal.pl 20??.txt > days.tsv          # one line per d
 perl -F'\t' -lane '$h{$F[0]}=$_; END { print $h{$_} for sort keys %h }' days.tsv > days1.tsv
 perl build/lectionary/parse_days.pl days1.tsv > days.jsonl       # celebration, rank, Masses and readings with Lectionary numbers
 perl build/lectionary/build_lect.pl days.jsonl catholic-readings-api/readings data expected.json lectio-api/src/data
+osascript -l JavaScript build/lectionary/corrections.js                 # known mistakes in the source citations, put right
 ```
 
 `pdftext.js` uses macOS's PDFKit. `expected.json` lists each day's Lectionary numbers, for checking `app/mass.js` against the calendars.

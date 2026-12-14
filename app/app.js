@@ -143,7 +143,7 @@
 
   // ------------------------------------------------------------------ text helpers
   const romans = n => { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [v, r] of m) while (n >= v) { s += r; n -= v; } return s; };
-  const greekNum = n => { const u = ['', 'Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ϛ', 'Ζ', 'Η', 'Θ'], t = ['', 'Ι', 'Κ', 'Λ', 'Μ', 'Ν', 'Ξ', 'Ο', 'Π', 'Ϙ']; return t[Math.floor(n / 10) % 10] + u[n % 10] + 'ʹ'; };
+  const greekNum = n => { const u = ['', 'Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ϛ', 'Ζ', 'Η', 'Θ'], t = ['', 'Ι', 'Κ', 'Λ', 'Μ', 'Ν', 'Ξ', 'Ο', 'Π', 'Ϙ']; return (n >= 100 ? 'Ρ' : '') + t[Math.floor(n / 10) % 10] + u[n % 10] + 'ʹ'; };
   const hebNum = n => {   // Hebrew numerals (15 and 16 are written ט״ו and ט״ז, never as divine names)
     const h = ['', 'ק', 'ר', 'ש', 'ת'], t = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], u = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
     let s = h[Math.floor(n / 100)] || ''; const r = n % 100;
@@ -267,9 +267,11 @@
   async function showCatena(n) {
     const [code, c, v] = VERSES[n].split('.');
     if (!GOSPELS.includes(code)) return;
-    openPanel(`Catena Aurea — ${refOf(n)}`, '<div class="small">Loading the Catena Aurea…</div>');
+    openPanel(`Catena Aurea — ${refOf(n)}`, '<div class="small" id="caWait">Loading the Catena Aurea…</div>');
+    const wait = $('#caWait');
     let C;
-    try { C = await loadCatena(code); } catch (e) { $('#panelBody').innerHTML = '<div class="none">Could not load the Catena Aurea. If you are offline, open it once while connected so it is saved for offline use.</div>'; return; }
+    try { C = await loadCatena(code); } catch (e) { if (wait.isConnected) $('#panelBody').innerHTML = '<div class="none">Could not load the Catena Aurea. If you are offline, open it once while connected so it is saved for offline use.</div>'; return; }
+    if (!wait.isConnected) return;   // something else was opened meanwhile
     const i = C.s.indexOf(catenaSection(C, +c, +v));
     renderCatena(code, C, i);
   }
@@ -558,7 +560,7 @@
   const loadLect = () => D.lect ? Promise.resolve(D.lect) : loadData('lectionary');
 
   async function showMass(date, opts = {}) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(date || '')) date = todayISO();
+    if (!/^\d{4}-\d\d-\d\d$/.test(date || '') || shiftDay(date, 0) !== date) date = todayISO();   // also days that do not exist (February 31)
     const seq = ++goSeq;
     massDate = date; prayerId = null; current = { ...current, stale: true };   // the chapter is no longer on the page
     document.body.classList.remove('prayer');
@@ -566,7 +568,7 @@
     syncMassNav();
     const slow = setTimeout(() => { if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;text-align:center">Loading the readings…</div>'; }, 250);
     let L;
-    try { L = await loadLect(); } catch (e) { clearTimeout(slow); $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load the Mass readings. You seem to be offline and they have not been saved on this device yet.</div>'; return; }
+    try { L = await loadLect(); } catch (e) { clearTimeout(slow); if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load the Mass readings. You seem to be offline and they have not been saved on this device yet.</div>'; return; }
     const M = BibliaMass.day(date, L);
     // the books these readings come from
     const codes = new Set();
@@ -598,7 +600,7 @@
   }
   function renderMass(M) {
     document.body.classList.toggle('parallel', S.mode === 'parallel');
-    const rankName = { 1: '', 2: '', 3: 'Solemnity', 5: 'Feast', 7: 'Feast', 10: 'Memorial' }[M.rank] || '';
+    const rankName = { 1: '', 2: '', 3: 'Solemnity', 5: 'Feast', 7: 'Feast', 10: 'Memorial' }[/^The Commemoration of All the Faithful/.test(M.title) ? 0 : M.rank] || '';
     let h = `<div class="mass-head"><div class="mass-date">${esc(M.long)}</div><div class="title" role="heading" aria-level="1">${esc(M.title)}</div>`;
     h += `<div class="sub">${[rankName, M.also, `${M.season}`, `Sunday cycle ${M.cycle} · weekday cycle ${M.weekdayCycle}`].filter(Boolean).map(esc).join('  ·  ')}</div><div class="rule">✠ ✠ ✠</div></div>`;
     if (!M.masses.length || !M.masses.some(ms => ms.readings.length)) h += '<div class="none" style="text-align:center">No readings are listed for this day.</div>';
@@ -804,7 +806,9 @@
       for (const [l, s] of parts) {
         const f = foldLat(s), i = f.indexOf(words[0]);
         if (!l || i < 0) continue;
-        const a = Math.max(0, i - 40), b = Math.min(s.length, i + words[0].length + 70);   // fold keeps the length of Latin-script text
+        // folding drops accents and vowel points and spells out æ, so find the same place in the text itself
+        const back = k => { let n = 0, o = 0; while (o < s.length && n < k) n += foldLat(s[o++]).length; return o; };
+        const a = Math.max(0, back(i) - 40), b = Math.min(s.length, back(i + words[0].length) + 70);
         lang = l;
         snip = `<span class="pq-snip ${LANG_CLS[l]}">${LANG_NAME[l]}: ${a ? '…' : ''}${esc(s.slice(a, b))}${b < s.length ? '…' : ''}</span>`;
         break;
@@ -816,7 +820,7 @@
   function openPrayers() {
     let list = '';
     for (const [group, ps] of window.BibliaPrayers || []) list += `<h3>${esc(group)}</h3>` + ps.map(p => prayerItem(PRAYER[p.id])).join('');
-    dialog(`<h2>Prayers ${closeBtn}</h2><div class="srow"><input type="text" id="prq" aria-label="Search the prayers" placeholder="Search the prayers — e.g. kingdom, gratia plena, ἐλέησον" aria-label="Search the prayers"></div><div class="plist" id="prlist">${list}</div>`);
+    dialog(`<h2>Prayers ${closeBtn}</h2><div class="srow"><input type="text" id="prq" aria-label="Search the prayers" placeholder="Search the prayers — e.g. kingdom, gratia plena, ἐλέησον"></div><div class="plist" id="prlist">${list}</div>`);
     const run = () => {
       const r = searchPrayers($('#prq').value);
       $('#prlist').innerHTML = r === null ? list : r.length ? `<div class="small" style="margin:4px 0 8px">${r.length} prayer${r.length === 1 ? '' : 's'} found</div>${r.join('')}` : '<div class="none">No prayer contains these words.</div>';
@@ -920,7 +924,7 @@
       const k = Object.keys(L.greek).find(k => fold(L.greek[k][0] || '') === fl && concList(kind, k));
       if (k) { more = `<div class="btnrow">${occBtn(kind, k, esc(L.greek[k][0]))}</div>`; break; }
     }
-    return `<div class="card primary"><h4><span>${LANG_NAME[lang]}</span></h4><div class="big ${LANG_CLS[lang]}">${esc(w)}</div>${lang === 'grc' ? greekSayHTML(w) : lang === 'lat' ? latinSayHTML(w) : ''}
+    return `<div class="card primary"><h4><span>${LANG_NAME[lang]}</span></h4><div class="big ${LANG_CLS[lang]}">${esc(w)}</div>${lang === 'grc' ? greekSayHTML(w) : lang === 'la' ? latinSayHTML(w) : ''}
       <div class="kv"><div class="k">Dictionary form</div><div class="v ${LANG_CLS[lang]}">${esc(lemma)}</div><div class="k">Parsing</div><div class="v"><span class="parse">${esc(parse)}</span></div></div>
       <div class="def"><b>Meaning.</b> ${esc(gloss)}</div>${more}</div>`;
   }
@@ -1002,6 +1006,7 @@
     try { book = await loadBook(code); }
     catch (e) {
       if (seq !== goSeq) return;
+      current = { ...current, stale: true };
       $('#content').innerHTML = `<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load ${esc(navName(BOOK[code]))}. You seem to be offline and this book has not been saved on this device yet. Open the app once with a connection and it will save every book for offline reading.</div>`;
       return;
     }
@@ -1239,10 +1244,29 @@
     return syl.map((s, k) => { const t = sylText(s, f); return k === stress && syl.length > 1 ? t.toUpperCase() : t; }).join('-');
   }
   // Church (ecclesiastical, "Italian") Latin. Stress: the next-to-last syllable when it is heavy (a diphthong, or closed by a
-  // consonant), else the one before it. Where that depends on a vowel's length, which the text does not mark, the ending
-  // decides when it can (-orum, -atus, -ionis are long) and otherwise the third-from-last, the likelier choice.
-  const LAT_LONG_PENULT = /(arum|orum|atus|ata|atum|atam|ati|atos|atas|atae|ator|atores|atur|etur|are|ari|arem|aret|amus|atis|abam|abat|abant|ebam|ebat|ebant|alis|ale|ales|osus|osa|osum|ura|urae|uram|ire|iri|ivit|avit|avi|evit|ionis|ione|ionem|iones|ionum|anus|ana|anum|ani|orem|oris|ores|ori|ore)$/;
-  const LAT_STRESS = { maria: 1, mariae: 1, mariam: 1, inducas: 1, inducat: 1 };   // syllable index where the rules mislead (Ma-rí-a)
+  // consonant), else the one before it.
+  // Where that depends on a vowel's length, which the text does not mark, these lists decide: first the words whose next-to-last
+  // vowel is short in spite of their ending (tempore, purpura, sabbatum), then the endings and stems where it is long
+  // (-orum, virtutis, regina, habere, amicus). Otherwise the third-from-last, the likelier choice.
+  const LAT_CASE = '(us|a|ae|am|um|i|o|os|as|is|e|em|es|orum|arum)$';
+  const LAT_SHORT_OR = /(temp|corp|pect|pec|lit|nem|frig|memor|mem|rob|marm|arb|aequ|fem|iec|pign|facin|sterc|dec|ebor|ebur|amph|perf|rhet)or[a-z]+$/;
+  const LAT_SHORT = /(purp|furf|murm|sat|sulph|sulf|gutt|fulg|aug|turt)ur[a-z]+$|^sabbat|(baptism|stigm|dogm|arom|schism|plasm|holocautom|aenigm|enigm|chrism|charism|phantasm|thymiam|poem|schem)at(a|is|e|um|ibus)$|^nephthali|^later(e|a|is|i|um|ibus)$|(^ari|^pari|^abi|imp|perp|heb|interpr|terr|prep)ete$|^(pot|ad|de|in|super|sub|ab|prod|inter|prae|ob)erunt$|^(organ|liban|cliban|galban|platan|balan|tympan|satan)|(calam|thalam)|scandal|cymbal|cephal|^(caesar|hilar|barbar|nectar|impar|compar)|daemon|canon|diacon|macedon|angel|synod|commod|[^r]put(a|as|e|em|es)$/;
+  const LAT_LONG_PENULT = new RegExp([
+    '(arum|orum|[aeo]bus|atus|ata|atum|atam|ati|atos|atas|atae|ate|atem|ates|ator|atores|atur|etur|are|ari|aris|arem|aret|amus|emus|atis|etis|abam|abat|abant|ebam|ebat|ebant|[ae]b(it|is|o|or|unt)|[^bh]ib(it|is|o|or|unt)|alis|ale|ales|alem|ali|ire|iri|ivit|avit|avi|evit|evi|amen|umen|[ue]do|utor)$',
+    '(os|an|un|ur|iv|ot|ut)' + LAT_CASE, 'on(is|em|es|e|i|um)$', 'or(em|is|es|i|e|um|at|ant|o|as|et|a|ans)$',
+    '(reg|medic|div|pisc|vic|peregr|ru|far|sal|mar|vag|cul|cort|sup|matut|vespert|cam|car|lat|repent|clandest|gall|mol)in' + LAT_CASE, '(^sen|gent|puer|vir|serv|host|cub|ov|civ|subt|ex)il' + LAT_CASE,
+    '(fid|crud|isra|dani|micha|samu|gabri|rapha|cam|cand|tut|quer|med|caut|loqu)el' + LAT_CASE, '(am|inim|pud|form|lect|ves|umbil|mend|rad|fel|matr|cerv|meretr|nutr|cicatr|peccatr)ic' + LAT_CASE,
+    '(mend|ver|cap|aud|ten|forn|sag|pertin|effic|fall|rap|proc|loqu|vel|fer|atr)[ao]c(is|i|e|em|es)$', '(custod|herod)(is|em|e|es|i|it)$', '(idol|synagog|octav|opim|sublim|david|sacerdot|prophet|poet|levit)(at|' + LAT_CASE.slice(1),
+    '[flr]us(it|' + LAT_CASE.slice(1), '(div|occ|inc|circumc|conc|exc|praec|absc|succ|el|coll|ill|der|irr|parad)is(it|' + LAT_CASE.slice(1), '(persu|ev|inv)as(it|' + LAT_CASE.slice(1),
+    '(magdal|cat|ser|ven|ar|ali|terr|eg|nazar|cyr)en' + LAT_CASE, '(supr|extr|postr|blasph|rac|diad)em(at|' + LAT_CASE.slice(1), '(^av|^am|cl|gn)ar' + LAT_CASE, '(pl|qui|su|cr)et' + LAT_CASE,
+    '(aud|pet|fin|vest|mun|erud|cup|quaes|^per|mar|sop|pol|exped|imped|nutr|[nc]esc|obl|part|erem|israel|sodom|moab|ammon|ismael|madian|iebus|gabaon)it(or|u|' + LAT_CASE.slice(1),
+    'erunt$', 'ete$', '(aud|ven|nol|custod|dorm|fin|serv|vest|nesc|^ex|^ab|^ad|^red|trans|^per|intro|circu|prod|prodi)ite$', '(mis|fud|rup|liqu|sed|[^l]vic|redem|adem|perem)(it|i)$', '[cgnm]ov(it|i)$', '(cor|pers|matr|annon|patr)on' + LAT_CASE,
+    '^(omnino|inique|antiqu[a-z]+)$',
+    '(eg|cep|fec|iec)(it|i)$', '^(in|ad|con|per|sub|super)ven(it|i)$', '(duc|confid|occid|quir|sum|clam|(bene|male|contra|inter|^ad|^e)dic)(it|is|o|e|et|at|am|as)$', '(lavacr|simulacr|candelabr|delubr|theatr|aratr|salubr)' + LAT_CASE, '(cal|or|cast|fat|inst|invest)ig(o|at|as|et)$', '(im|vor|prop|vir)ago$', '^(aud|nesc|sent|serv|dorm)imus$',
+    '^((per|com|con|ad|ob|re|sub|ex|in|im|de|pro|prae|abs|sus|dis|pos|a|e|o)*(hab|hib|vid|ten|tin|pl|doc|mov|fl|deb|plac|tac|tim|man|sed|sid|miser|iac|luc|mer|mon|noc|par|spond|rid|salv|sil|sol|stud|suad|terr|torqu|val|vig|erc|lic|ard|del|aug|gaud|praeb|splend|horr|pav|cav|fav|fov|vov|mord|pend|dol|flor|car|cens|eg|lug|fulg|ferv|stup|pud|cal))ere$'].join('|'));
+  // next-to-last syllable stressed although a vowel follows it: -i-as names, diei, illius
+  const LAT_HIATUS = /^(el|isa|ierem|zachar|mess|tob|ezech|ios|sophon|matth|math|anan|azar|sedec|oz|ur|abd|nehem|helc|ochoz|amas|gol|andr|mar)[ie](as|am|ae|a|an)$|iei$|^(ill|ips|ist|un|tot|sol|null|ull|al|utr)ius$/;
+  const LAT_STRESS = { inducas: 1, inducat: 1, unicuique: 3, plateis: 1, eliseus: 2, samaria: 2, samariam: 2, samariae: 2, bersabee: 2, cadaver: 1 };   // syllable index where the rules mislead
   function latSay(word) {
     const raw = String(word || '').toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ë/g, 'E').replace(/ï/g, 'I').replace(/ü/g, 'U')
       .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zEIU]/g, '');
@@ -1254,7 +1278,7 @@
     while (i < s.length) {
       const c = s[i], n = s[i + 1] || '';
       if (isV(c)) {
-        if (c === 'i' && isV(n) && (i === 0 || isV(s[i - 1]))) { C('y', 'i'); i++; continue; }   // consonantal i (Iesus, eius)
+        if (c === 'i' && isV(n) && (i === 0 || (isV(s[i - 1]) && s[i - 2] !== 'q')) && !/^isaia/.test(low)) { C('y', 'i'); i++; continue; }   // consonantal i (Iesus, eius)
         if ((c === 'a' || c === 'o') && n === 'e') { Vw('eh', true); i += 2; continue; }
         if (c === 'a' && n === 'u') { Vw('ow', true); i += 2; continue; }
         Vw({ a: 'ah', e: 'eh', i: 'ee', o: 'o', u: 'oo', y: 'ee' }[c.toLowerCase()], false); i++; continue;
@@ -1282,8 +1306,8 @@
     const n = syl.length; let stress = 0;
     if (LAT_STRESS[low] !== undefined) stress = LAT_STRESS[low];
     else if (n >= 3) {
-      const p = syl[n - 2], heavy = p.v.heavy || p.co.length > 0, hiatus = !syl[n - 1].on.length;
-      stress = heavy || (!hiatus && LAT_LONG_PENULT.test(low)) ? n - 2 : n - 3;
+      const p = syl[n - 2], heavy = p.v.heavy || p.co.length > 0 || (syl[n - 1].on[0] || {}).l === 'i', hiatus = !syl[n - 1].on.length;
+      stress = heavy || LAT_HIATUS.test(low) || (!hiatus && !LAT_SHORT_OR.test(low) && (/[oa]rum$/.test(low) || !LAT_SHORT.test(low)) && LAT_LONG_PENULT.test(low)) || (n > 3 && /[aeo]que$/.test(low) && low !== 'itaque') ? n - 2 : n - 3;
     }
     return sayJoin(syl, stress, u => u.say);
   }
@@ -1401,14 +1425,14 @@
     h += `<div class="big lat">${esc(w[0])}</div>`;
     h += latinSayHTML(w[0]);
     if (!cands.length) {
-      h += `<div class="none" style="margin-top:6px">Not found in Whitaker’s dictionary — usually a proper name or a rare/late form. Its meaning follows from the linked words in the other languages.</div>`;
+      h += `<div class="none" style="margin-top:6px">${/^[A-ZÆŒ]/.test(w[0]) ? 'No dictionary entry: probably a proper name.' : 'No dictionary entry: a rare or late form.'} Its meaning follows from the linked words in the other languages.</div>`;
       return h + '</div>';
     }
     const order = [w[3] || 0, ...cands.map((_, k) => k).filter(k => k !== (w[3] || 0))];
     const entryHTML = (c, full) => {
       const e = L.latinEntries[c[0]];
       let s = `<div class="kv"><div class="k">Dictionary form</div><div class="v lat">${esc(latCite(e[0]))}</div><div class="k">Part of speech</div><div class="v">${esc(e[1])}</div>`;
-      s += `<div class="k">Parsing</div><div class="v">${c.slice(1).map(p => `<span class="parse">${esc(p)}</span>`).join('')}</div></div>`;
+      s += c.length < 2 ? '</div>' : `<div class="k">Parsing</div><div class="v">${c.slice(1).map(p => `<span class="parse">${esc(p)}</span>`).join('')}</div></div>`;
       s += `<div class="def"><b>Meaning.</b> ${esc(e[2])}${f[0] ? ` <span class="small">(+ -${esc(f[0])}: ${({ que: 'and', ne: 'interrogative particle', ve: 'or', ce: 'demonstrative particle', met: 'emphatic: -self' }[f[0]] || '')})</span>` : ''}</div>`;
       const tbl = /^(noun|verb|adjective|pronoun|numeral)/.test(e[1]);
       const ob = occBtn(kind, c[0], esc(latCite(e[0].split(',')[0])));
@@ -1565,7 +1589,7 @@
       <div class="srow"><input type="text" id="sq" aria-label="Search words or phrase" placeholder="${tm === 'OT' ? 'Words or phrase — e.g. the Lord is my shepherd, אֱלֹהִים, H430, Dominus' : 'Words or phrase — e.g. full of grace, λόγος, gratia, G26'}" value="${esc(q)}"></div>
       <div class="srow">
         <select id="st" aria-label="Text to search">${texts.map(t => `<option value="${t}"${t === cur ? ' selected' : ''}>${textLong(t, tb)}</option>`).join('')}</select>
-        <select id="sb" aria-label="Part of the Bible to search">${SCOPES[tm].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}<option value="cur">Current book</option></select>
+        <select id="sb" aria-label="Part of the Bible to search">${SCOPES[tm].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}${current.book && tmOf(current.book) === tm ? '<option value="cur">Current book</option>' : ''}</select>
         <label class="small"><input type="checkbox" id="sw"${opts.whole ? ' checked' : ''}> whole words</label>
         <button id="sgo">Search</button>
       </div>
@@ -1587,16 +1611,19 @@
     const L = tm === 'OT' ? D.lexOT : LEX;
     // lexical searches: a Strong's number, or an exact Greek / Hebrew dictionary form
     const gk = tm === 'OT' ? 's' : 'g';
-    const sm = q.match(/^([GgHh])(\d+)$/);
+    const sm = q.match(/^([GgHh])\s*0*(\d+)$/);   // G26, g 26, G0026
     if (sm) {
-      const kind = /[Hh]/.test(sm[1]) ? 'h' : gk;
+      const heb = /[Hh]/.test(sm[1]), kind = heb ? 'h' : gk;
       if (KIND[kind].tm === tm && concList(kind, sm[2])) { closeDialog(); return showConcordance(kind, sm[2]); }
+      out.innerHTML = `<div class="none">${heb && tm === 'NT' ? 'Hebrew words are in the Old Testament: switch to it (OT) and search again.' : `Strong’s ${heb ? 'H' : 'G'}${sm[2]} does not occur in the ${tm === 'OT' ? 'Old' : 'New'} Testament of this edition.`}</div>`;
+      return;
     }
     const lexHit = (field, kind, re) => {
       if (!re.test(q) || /\s/.test(q)) return;
       const fq = fold(q);
-      const hit = Object.keys(L[field] || {}).find(k => fold(L[field][k][0]) === fq && concList(kind, k));
-      if (hit) out.innerHTML = `<div class="result" data-lex="${kind}:${hit}"><div class="ref">Dictionary form match</div><div class="txt ${kind === 'h' ? 'heb' : 'grc'}">${esc(L[field][hit][0])} — every occurrence (${/^\d+$/.test(hit) ? (kind === 'h' ? 'H' : 'G') + hit : 'LSJ'})</div></div><div id="sres2"></div>`;
+      // every dictionary word spelled so (דבר is both "word" and "plague")
+      const hits = Object.keys(L[field] || {}).filter(k => fold(L[field][k][0]) === fq && concList(kind, k));
+      if (hits.length) out.innerHTML = hits.map(hit => `<div class="result" data-lex="${kind}:${hit}"><div class="ref">Dictionary form match</div><div class="txt ${kind === 'h' ? 'heb' : 'grc'}">${esc(L[field][hit][0])} — every occurrence (${/^\d+$/.test(hit) ? (kind === 'h' ? 'H' : 'G') + hit : 'LSJ'})</div>${L[field][hit][2] ? `<div class="small">${esc(L[field][hit][2].replace(/[{}]/g, '').slice(0, 90))}</div>` : ''}</div>`).join('') + '<div id="sres2"></div>';
     };
     lexHit('greek', gk, /[Ͱ-Ͽἀ-῿]/);
     if (tm === 'OT') lexHit('hebrew', 'h', /[א-ת]/);
@@ -1708,7 +1735,9 @@
     $('#importBtn').onclick = () => $('#importNotes').click();
     $('#importNotes').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
-      f.text().then(txt => { const x = JSON.parse(txt); notes = Object.assign(notes, x.notes || {}); bookmarks = [...new Set([...bookmarks, ...(x.bookmarks || [])])]; if (x.flashcards) { srs = Object.assign(srs, x.flashcards.srs || {}); studied = Object.assign(studied, x.flashcards.studied || {}); linkSrs(); store.set('srs', srs); store.set('studied', studied); } store.set('notes', notes); store.set('bookmarks', bookmarks); openNotes(); refresh(); });
+      e.target.value = '';   // so the same file can be chosen again
+      f.text().then(txt => { importBackup(JSON.parse(txt)); openNotes(); refresh(); })
+        .catch(() => { let m = $('#importErr'); if (!m) { m = document.createElement('div'); m.id = 'importErr'; m.className = 'none'; m.setAttribute('role', 'alert'); $('#dialog').appendChild(m); } m.textContent = 'That file is not a Biblia backup, so nothing was changed.'; });
     };
   }
   function editNote(n) {
@@ -1827,12 +1856,35 @@
   const CASE_NAME = { NOM: 'Nominative', GEN: 'Genitive', DAT: 'Dative', ACC: 'Accusative', ABL: 'Ablative', VOC: 'Vocative', LOC: 'Locative',
     N: 'Nominative', G: 'Genitive', D: 'Dative', A: 'Accusative', V: 'Vocative' };
   const FREQ_SCORE = { A: 6, B: 5, C: 4, D: 3, E: 2, F: 1, I: 1, M: 1, N: 1, X: 3 };
-  // Whitaker stores Latin with u and i only; show the Clementine spelling (v, j) as the Vulgate text does.
-  const latSpell = w => w
-    .replace(/(^|[aeiouy])u(?=[aeiouy])/g, (m, a) => a + 'v')
-    .replace(/^u(?=[aeiou])/, 'v')
-    .replace(/(^|[aeou])i(?=[aeou])/g, (m, a) => a + 'j');
-  const latCite = s => s.replace(/[a-z]+/g, w => latSpell(w));   // dictionary forms in Vulgate spelling
+  // Whitaker stores Latin with u and i only; show the Clementine spelling (v, j) as the Vulgate text does. A u or i before a
+  // vowel is a consonant at the start of a word, after a vowel, and after a prefix; u also after l or r in the stems listed.
+  // (Checked against the Vulgate's own spelling of every dictionary form that occurs in it.)
+  const LAT_PRE = '(^|^adin|^incon|^animad|^(?:ad|con|in|ob|sub|per|dis|ab|inter|circum|trans|super))';
+  const LAT_JUV = new RegExp(LAT_PRE + 'iuu(?=[aeio])'), LAT_PRE_J = new RegExp(LAT_PRE + 'i(?=u[rdgx]|un[gcx]|ut[iou]|ucu|us[ts]|ac|ect?[iort]|oc)'), LAT_PRE_V = new RegExp(LAT_PRE + 'u(?=[aeiou])');
+  const LAT_V = [
+    /^((?:ad|ab|con|in|ob|sub|prae|re|de|dis)?(?:ser|sal|sol|vul|uul|pul))u(?=[aeiou])/,
+    /^((?:in|re|de|co|ex)?(?:sil|par|cal|cor|cur|ner|ar|fer|fur|cer|acer|cater|lar|miner|proter|tor|hel|ful|gil|mil|mal))u(?=[ao]|[ui]s$|um$|i$|est|ic|ix$|itium|in|ul|e[cnorsx]|ill)/,
+    /^((?:ad|con|in|de|re|pro|e|per|ob)?uol)u(?=[aou]|ere$|en|eb|it$|is$|i$)/];
+  const LAT_U = /^(uolui|uolo.*|.*[^s]alui|parui(t|sti|mus)|(de|in|as|dis)serui(t|sti|mus)?|siluit?|arui|ceruis)$/;   // perfects in -ui
+  function latSpell(w) {
+    if (/[jv]/.test(w)) return w;
+    let s = w;
+    if (!LAT_U.test(s)) for (const re of LAT_V) s = s.replace(re, '$1v');
+    s = s.replace(/^i(us|uris)iur/, 'j$1jur').replace(/^al(?=ue)u/, 'alv').replace(/^quamuis$/, 'quamvis')
+      .replace(LAT_JUV, '$1juv').replace(/^uu(?=[aeiou])/, 'uv').replace(/(^|[^q])iic(?=[ei])/, '$1jic').replace(/^diiu/, 'diju')
+      .replace(LAT_PRE_J, '$1j').replace(LAT_PRE_V, '$1v');
+    const V = /[aeiou]/;
+    let out = '', after = true;   // after: at the start of the word or after a vowel
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i], next = s[i + 1] || '', glide = c === 'u' && V.test(next) && (s[i - 1] === 'q' || /ng$/.test(s.slice(0, i)));   // qu, ngu
+      // not the i of -ivi (i before a consonantal u), nor aio, eia
+      const cons = !glide && after && V.test(next) && (c === 'u' || (c === 'i' && next !== 'i' && s[i - 1] !== 'y' && !(next === 'u' && V.test(s[i + 2] || '')) && !/^(aio|aiunt|eia|heia)$/.test(w)));
+      out += cons ? (c === 'u' ? 'v' : 'j') : c;
+      after = !cons && !glide && /[aeiouy]/.test(c);
+    }
+    return out;
+  }
+  const latCite = s => s.replace(/[A-Za-z]+/g, w => /^[A-Z]/.test(w) ? w : latSpell(w));   // dictionary forms in Vulgate spelling
   const genderOk = (ig, dg) => ig === 'X' || dg === 'X' || ig === dg || (ig === 'C' && (dg === 'M' || dg === 'F' || dg === 'C'));
   function latMatch(e, inf) {
     const [dp, ep] = e, ip = inf[1], p = inf[2];
@@ -1884,7 +1936,7 @@
   }
   function latinParadigm(ix, hiForm, ot) {
     const P = (ot ? D.paradigmsOT : D.paradigms).latin, e = P.ent[ix], L = (ot ? D.lexOT : LEX).latinEntries[ix];
-    if (!e) return '<div class="none">Whitaker’s dictionary lists this word as an irregular or unique form, so it has no table.</div>';
+    if (!e) return '<div class="none">There is no table for this word: it is irregular, or not in Whitaker’s dictionary.</div>';
     if (e[1][0] === "9") return `<div class="para-head"><span class="big lat">${esc(latCite(L[0]))}</span> <span class="small">${esc(L[1])} — ${esc(L[2])}</span></div><div class="none">This word is indeclinable: it keeps the same form in every case (common with Hebrew names in the Vulgate).</div>`;
     const F = latForms(e, P.infl);
     const hi = hiForm ? foldLat(hiForm) : '';
@@ -2063,9 +2115,11 @@
     const [kind, key, extra] = spec.split(':');
     const ot = KIND[kind].tm === 'OT';
     dialog(`<h2>${{ g: 'Greek', s: 'Greek (Septuagint)', h: 'Hebrew', l: 'Latin', v: 'Latin' }[kind]} parsing table ${closeBtn}</h2><div id="paraBody" class="small">Loading…</div>`);
-    try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { $('#paraBody').innerHTML = '<div class="none">Could not load the tables. If you are offline, open the app once while connected so they are saved.</div>'; return; }
-    $('#paraBody').className = '';
-    $('#paraBody').innerHTML = kind === 'h' ? hebrewParadigm(key, extra) : kind === 'g' || kind === 's' ? greekParadigm(key, extra, ot) : latinParadigm(+key, extra && decodeURIComponent(extra), ot);
+    const body = $('#paraBody');
+    try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { body.innerHTML = '<div class="none">Could not load the tables. If you are offline, open the app once while connected so they are saved.</div>'; return; }
+    if (!body.isConnected) return;   // another dialog was opened meanwhile
+    body.className = '';
+    body.innerHTML = kind === 'h' ? hebrewParadigm(key, extra) : kind === 'g' || kind === 's' ? greekParadigm(key, extra, ot) : latinParadigm(+key, extra && decodeURIComponent(extra), ot);
     const hit = $("#paraBody .hit"), dlg = $("#dialog");
     if (hit) {
       dlg.scrollTop += hit.getBoundingClientRect().top - dlg.getBoundingClientRect().top - dlg.clientHeight / 2;
@@ -2285,7 +2339,7 @@
     s = s || { ivl: 0, ef: 2.5, reps: 0 };
     if (grade === 0) return 0;
     if (grade === 1) return Math.max(1, Math.round((s.ivl || 1) * 1.2));
-    if (grade === 2) return s.reps === 0 ? 1 : s.reps === 1 ? 3 : Math.round(s.ivl * s.ef);
+    if (grade === 2) return s.reps === 0 ? 1 : s.reps === 1 ? Math.max(3, Math.round(s.ivl * s.ef)) : Math.round(s.ivl * s.ef);
     return s.reps === 0 ? 4 : Math.round(Math.max(s.ivl, 1) * s.ef * 1.3);
   }
   const ivlLabel = d => d === 0 ? '<1 day' : d < 30 ? d + (d === 1 ? ' day' : ' days') : d < 365 ? Math.round(d / 30) + ' mo' : (d / 365).toFixed(1) + ' yr';
@@ -2309,7 +2363,7 @@
     }
     if (OT_BOOKS.length && !D.lexOT && Object.keys(srs).some(k => k[0] === 'v')) { try { await loadLexOT(); } catch (e) { } }
     linkSrs();
-    const nStudied = l => Object.keys(studied).filter(k => k[0] === l).length;
+    const nStudied = l => deckKeys(l, 'studied').length;
     const keys = deckKeys(fc.lang, fc.deck), st = deckStats(keys);
     const d = rollDay();
     const limit = newLimit(fc.lang), newLeft = Math.max(0, limit - freshToday(fc.lang));
@@ -2410,7 +2464,7 @@
   const hasUserData = () => Object.keys(notes).length > 0 || bookmarks.length > 0 || Object.keys(srs).length > 0;
   function exportBackup() {
     const blob = new Blob([JSON.stringify({ notes, bookmarks, flashcards: { srs, studied } }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biblia-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biblia-backup-' + todayISO() + '.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     store.set('lastExport', Date.now()); store.set('unsavedSince', 0);
     const bar = $('#backupBar'); if (bar) bar.remove();
@@ -2420,6 +2474,28 @@
     return (kept ? 'They are kept in this browser on this device, and the browser has agreed not to clear them. '
       : 'They are kept only in this browser on this device, and the browser may clear them if the app goes unused for a while (Safari does after about a week unless the app is added to the Home Screen). ')
       + (last ? `Last backup: ${new Date(last).toLocaleDateString()}.` : 'No backup has been exported yet.');
+  }
+  // Adds a backup to what is here and never loses anything: two different notes on a verse are both kept, and of two records
+  // of a flashcard the further-advanced one.
+  function importBackup(x) {
+    const obj = o => o && typeof o === 'object' && !Array.isArray(o);
+    const fcs = obj(x) && obj(x.flashcards) ? x.flashcards : {};
+    if (!obj(x) || !(obj(x.notes) || Array.isArray(x.bookmarks) || obj(x.flashcards))) throw new Error('not a backup');
+    for (const [r, t] of Object.entries(obj(x.notes) ? x.notes : {})) {
+      if (VNUM[r] === undefined || typeof t !== 'string' || !t.trim()) continue;
+      const mine = notes[r];
+      notes[r] = !mine || t.includes(mine) ? t : mine.includes(t) ? mine : `${mine}\n\n${t}`;
+    }
+    bookmarks = [...new Set([...bookmarks, ...(Array.isArray(x.bookmarks) ? x.bookmarks : []).filter(r => VNUM[r] !== undefined)])];
+    const key = k => /^[glhsv]:\w+$/.test(k), num = v => Number.isFinite(v);
+    for (const [k, s] of Object.entries(obj(fcs.srs) ? fcs.srs : {})) {
+      if (!key(k) || !obj(s) || !num(s.ivl) || !num(s.due) || !num(s.ef) || !num(s.reps)) continue;
+      const a = srs[k];
+      if (!a || s.ivl > a.ivl || (s.ivl === a.ivl && s.due > a.due)) srs[k] = s;
+    }
+    for (const [k, s] of Object.entries(obj(fcs.studied) ? fcs.studied : {})) if (key(k) && obj(s) && num(s.n) && VERSES[s.n] && num(s.t) && !(studied[k] && studied[k].t >= s.t)) studied[k] = s;
+    linkSrs();
+    store.set('notes', notes); store.set('bookmarks', bookmarks); store.set('srs', srs); store.set('studied', studied);
   }
   // A quiet reminder at the bottom of the screen once changes have gone unsaved for a while: 3 days where the browser
   // may clear them, 30 where it has agreed to keep them. "Later" asks again after the same time.
@@ -2582,10 +2658,14 @@
       if (g) { const [b, c] = g.dataset.go.split('/'); go(b, +c); return; }
     });
     window.addEventListener('hashchange', routeFromHash);
+    // a link to the address already shown changes no address, so follow it here (a passage the reader has scrolled away from)
+    document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && !e.defaultPrevented) { e.preventDefault(); routeFromHash(); } });
     document.addEventListener('keydown', e => {
       if (keyHandler && e.key !== 'Escape' && !$('#overlay').classList.contains('hidden') && !e.target.matches?.('input, textarea, select')) { keyHandler(e); if (keyHandler) return; }
       if (e.target.matches?.('input, textarea, select')) { if (e.key === 'Escape') { e.target.blur(); closeDialog(); } return; }
-      if (e.key === 'Escape') { if (!$('#overlay').classList.contains('hidden')) closeDialog(); else closePanel(); }
+      const open = !$('#overlay').classList.contains('hidden'), menu = $('.menu');
+      if (e.key === 'Escape') { if (menu) menu.remove(); else if (open) closeDialog(); else closePanel(); }
+      else if (open) return;   // the page behind a dialog stays put
       else if (e.key === 'ArrowLeft' && !e.metaKey && !e.altKey) $('#prevBtn').click();
       else if (e.key === 'ArrowRight' && !e.metaKey && !e.altKey) $('#nextBtn').click();
       else if (e.key === '/') { e.preventDefault(); openSearch(); }
@@ -2596,6 +2676,9 @@
     $('#content').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pw')) { e.preventDefault(); e.target.click(); } });
     $('#loading').remove();
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !SELFTEST) {
+      // an update may drop saved files that have changed: fetch them again now, not at the next visit
+      const updating = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) setTimeout(offlineSync, 1500); });
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
     }
     if (!SELFTEST) setTimeout(backupReminder, 4000);

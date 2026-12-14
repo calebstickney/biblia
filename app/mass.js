@@ -149,7 +149,7 @@
     const t = typeof date === 'number' ? date : U(...date.split('-').map(Number));
     const tp = temporal(t), sc = sanctoral(t, L);
     let title = tp.title, rank = tp.rank, masses = tp.masses, over = null, alsoTitle = '';
-    if (sc && sc.rank < tp.rank) {
+    if (sc && sc.rank < tp.rank && !(sc.rank === 10 && tp.memorial && tp.memorial.n === '572A')) {
       title = sc.title; rank = sc.rank;
       if (sc.n && sc.rank <= 7) masses = VIGIL[sc.n] ? [{ label: 'Vigil', n: sc.n }, { label: 'Mass during the Day', n: VIGIL[sc.n] }] : [{ label: '', n: sc.n }];
       else if (sc.n) over = sc.n;                                // a memorial with some proper readings, the rest from the weekday
@@ -187,8 +187,8 @@
       const book = m[1];
       let rest = m[2].replace(/\s*\[[^\]]*\]/g, '').replace(/\s+and\s+|\s*&\s*/g, ', ').replace(/:\s+/g, ':').replace(/\.\s*$/, '');
       while (/(\d+)-\d+-(\d+)/.test(rest)) rest = rest.replace(/(\d+)-\d+-(\d+)/, '$1-$2');   // "9-10-11-12" (a typo in the sources)
-      const spans = []; let ch = ONE_CHAPTER.has(book) ? '1' : null, partial = /\d[a-gA-G]/.test(rest);
-      rest = rest.replace(/(\d)[a-gA-G]+/g, '$1');
+      const spans = []; let ch = ONE_CHAPTER.has(book) ? '1' : null, partial = /\d[a-zA-G]/.test(rest);
+      rest = rest.replace(/(\d)[a-zA-G]+/g, '$1');
       for (const grp of rest.split(/\s*;\s*/)) {
         for (let item of grp.split(/\s*,\s*/)) {
           item = item.trim(); if (!item) continue;

@@ -279,6 +279,62 @@
     return await until(() => loc().c === 5, 5000) ? '' : '← did not return to Romans 5';
   });
 
+  // ---- once broken, kept fixed
+  const latCard = async (b, c, re) => {
+    await goTo(b, c); await useText('lat'); const w = wordsOf('lat').find(e => re.test(e.textContent)); if (!w) return 'word not found';
+    $('#panelBody').innerHTML = ''; w.click(); await until(() => $$('#panelBody .card').length > 0, 5000); return text('#panelBody');
+  };
+  for (const [b, c, re, want] of [['ROM', 1, /^Paulus/, /POW-loos/], ['ROM', 1, /^Paulus/, /Paul\b/], ['EXO', 20, /^sum/, /\bbe\b|exist/], ['JHN', 3, /^dilexit/, /love/], ['MAT', 14, /^quinque/, /five/], ['JHN', 8, /^responderunt/i, /DEH-roont/]])
+    await check(`Latin word ${re.source} in ${b} ${c} says ${want.source}`, async () => { const t = await latCard(b, c, re); return want.test(t) ? '' : `card says “${t.slice(0, 160).replace(/\s+/g, ' ')}”`; });
+  const searchText = async (tm, q) => {
+    await booksOf(tm); await closeAll(); $('#searchBtn').click(); await until(() => $('#sq'), 3000);
+    $('#panelBody').innerHTML = ''; $('#sq').value = q; $('#sgo').click();
+    await until(() => $('#sres .none') || $$('#panelBody .result, #panelBody [data-goto]').length || /\d verses? found/.test(text('#sres')), 15000);
+    const t = $('#overlay').classList.contains('hidden') ? 'panel: ' + text('#panelBody') : text('#sres'); await closeAll(); return t;
+  };
+  await check('search “G0026” is G26', async () => /^panel: /.test(await searchText('NT', 'G0026')) ? '' : 'no concordance');
+  await check('search H430 in the New Testament explains itself', async () => /Old Testament/.test(await searchText('NT', 'H430')) ? '' : 'no explanation');
+  await check('search דבר offers every word so spelled', async () => ((await searchText('OT', 'דבר')).match(/every occurrence/g) || []).length > 1 ? '' : 'only one word offered');
+  await check('prayer search marks the right place in Hebrew and Greek', async () => {
+    $('#prayersBtn').click(); await until(() => $('#prq'), 3000);
+    const t = {};
+    for (const q of ['ουρανος', 'ישראל']) { $('#prq').value = q; $('#prq').dispatchEvent(new win.Event('input', { bubbles: true })); await wait(100); t[q] = $('#dialog .pq-snip') ? $('#dialog .pq-snip').textContent : ''; }
+    await closeAll();
+    const bare = s => s.normalize('NFD').replace(/[̀-֑ͯ-ׇ]/g, '').toLowerCase().replace(/ς/g, 'σ');
+    const bad = Object.keys(t).filter(q => t[q] && !bare(t[q]).includes(bare(q)));
+    return bad.length ? `${bad[0]}: “${t[bad[0]]}”` : '';
+  });
+  await check('arrow keys leave the page behind a window alone; Escape closes the verse menu', async () => {
+    await goTo('JHN', 5); $('#searchBtn').click(); await until(() => $('#sq'), 3000);
+    doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await wait(400);
+    if (loc().c !== 5) return 'the chapter changed behind the window';
+    await closeAll();
+    $$('#content .vn')[2].click(); await until(() => $('.menu'), 3000);
+    doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return $('.menu') ? 'the menu stayed open' : '';
+  });
+  const importText = async s => {
+    const dt = new win.DataTransfer(); dt.items.add(new win.File([s], 'b.json'));
+    $('#notesBtn').click(); await until(() => $('#importNotes'), 3000);
+    $('#importNotes').files = dt.files; $('#importNotes').dispatchEvent(new win.Event('change')); await wait(500);
+    const t = text('#dialog'); await closeAll(); return t;
+  };
+  await check('importing a backup merges notes and refuses other files', async () => {
+    if (!/not a Biblia backup/.test(await importText('hello'))) return 'no message for a file that is not a backup';
+    if (!/not a Biblia backup/.test(await importText('[1]'))) return 'no message for some other JSON file';
+    await importText(JSON.stringify({ notes: { 'JHN.1.1': 'first note' }, bookmarks: ['JHN.1.2', 'XXX.1.1'] }));
+    const t = await importText(JSON.stringify({ notes: { 'JHN.1.1': 'second note', 'XXX.9.9': 'x' }, flashcards: { srs: { 'g:26': 5 } } }));
+    return /first note[\s\S]*second note/.test(t) && /John 1:2/.test(t) ? '' : `notes list shows “${t.slice(0, 200)}”`;
+  });
+  await check('a Mass date that does not exist shows today; All Souls; Mary, Mother of the Church', async () => {
+    const mass = async d => { const fresh = redrawn(); win.location.hash = '#/mass/' + d; await until(() => fresh() && $('.mass-head') && $$('#content .verse').length > 0, 20000); return text('.mass-head'); };
+    if (/Solemnity/.test(await mass('2026-11-02'))) return 'All Souls is called a Solemnity';
+    if (!/Mother of the Church/.test(await mass('2020-06-01'))) return 'Mary, Mother of the Church, is missing on 1 June 2020';
+    await mass('2027-02-31'); await wait(300);
+    return $('#massDate').value === iso(today) ? '' : `31 February 2027 opened ${$('#massDate').value}`;
+  });
+  win.location.hash = '#/JHN/1'; await until(() => !doc.body.classList.contains('mass') && loc().b === 'JHN');
+
   // ---- phone layout: nothing wider than the screen
   frame.style.width = '375px'; frame.style.height = '812px'; await wait(600);
   const overflow = () => {
