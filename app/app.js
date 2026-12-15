@@ -1377,6 +1377,27 @@
   function greekSayHTML(w) { const r = grcSay(w); return r ? sayRow(`Say it: <b>${esc(r.old)}</b> <span class="say-alt">· in church Greek <b>${esc(r.modern)}</b></span>`) : ''; }
   function latinSayHTML(w) { const r = latSay(w); return r ? sayRow(`Say it (Church Latin): <b>${esc(r)}</b>`) : ''; }
 
+  // Grammar notes (app/grammar.js): the terms of a parsing description become links that open a short note in the card
+  const GRAM_RE = {};
+  function gramLinks(lang, html) {
+    const G = window.BibliaGrammar;
+    if (!G || !G.terms[lang]) return html;
+    const re = GRAM_RE[lang] || (GRAM_RE[lang] = new RegExp(`(?<![\\p{L}])(${Object.keys(G.terms[lang]).sort((a, b) => b.length - a.length)
+      .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}])`, 'giu'));
+    return html.replace(re, m => `<a class="gram" role="button" tabindex="0" data-gram="${G.terms[lang][m.toLowerCase()]}">${m}</a>`);
+  }
+  function showGrammar(a) {
+    const card = a.closest('.card'), G = window.BibliaGrammar, k = a.dataset.gram, x = G && G.notes[k];
+    if (!card || !x) return;
+    let box = card.querySelector(':scope > .gramnote');
+    if (box && box.dataset.k === k) { box.remove(); return; }   // a second click closes it
+    if (!box) { box = document.createElement('div'); box.className = 'gramnote'; a.closest('.kv') ? a.closest('.kv').after(box) : card.appendChild(box); }
+    box.dataset.k = k;
+    const [code, c, v] = x[2].split('.');
+    box.innerHTML = `<div class="gn-h"><b>${esc(x[0])}</b><button class="gn-x" aria-label="Close note" title="Close">×</button></div><div>${esc(x[1])}</div>` +
+      `<div class="gn-ex"><a href="#/${code}/${c}/${v}">${esc(refName(code))} ${c}:${v}</a> · <span>${esc(x[3])}</span></div>`;
+    box.querySelector('.gn-x').onclick = () => box.remove();
+  }
   function greekCard(V, gi, primary) {
     const g = V.g[gi], L = lexV(V), ot = V.n >= N0, kind = ot ? 's' : 'g';
     const lx = L.greek[g[1]] || ['', '', '', '', '', ''];
@@ -1387,7 +1408,7 @@
     h += greekSayHTML(g[0]);
     h += `<div class="kv">`;
     if (lx[0]) h += `<div class="k">Lexical form</div><div class="v grc">${esc(lx[0])} <span class="translit">${esc(lx[1])}</span></div>`;
-    if (g[2]) h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(g[2])}</span> ${esc(morph)}</div>`;
+    if (g[2]) h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(g[2])}</span> ${gramLinks('grc', esc(morph))}</div>`;
     if (g[4]) h += `<div class="k">${ot ? 'Gloss' : 'Gloss (BSB)'}</div><div class="v">${esc(cleanGloss(g[4]))}</div>`;
     h += `</div>`;
     if (g[1] === '') h += `<div class="none" style="margin-top:6px">No dictionary entry was found for this form (often a proper name or an unusual spelling).</div>`;
@@ -1409,7 +1430,7 @@
     h += `<div class="big heb" dir="rtl" lang="he">${esc(w[0].replace(/[׃׀]/g, '').replace(/־$/, ''))}</div><div class="translit" style="margin:-2px 0 4px">${esc(w[3])}</div>`;
     h += `<div class="kv">`;
     if (lx[0]) h += `<div class="k">Lexical form</div><div class="v"><span class="heb" lang="he">${esc(lx[0])}</span> <span class="translit">${esc(lx[1])}</span></div>`;
-    h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(w[2])}</span> ${esc(L.morph[w[2]] || '')}</div>`;
+    h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(w[2])}</span> ${gramLinks('heb', esc(L.morph[w[2]] || ''))}</div>`;
     h += `<div class="k">Gloss (BSB)</div><div class="v">${esc(cleanGloss(w[4]))}</div>`;
     h += `</div>`;
     if (lx[2]) h += `<div class="def"><b>Definition.</b> ${esc(lx[2].replace(/[{}]/g, ''))}${lx[4] ? ` <span class="small">— ${esc(lx[4])}</span>` : ''}</div>`;
@@ -1434,8 +1455,8 @@
     const order = [w[3] || 0, ...cands.map((_, k) => k).filter(k => k !== (w[3] || 0))];
     const entryHTML = (c, full) => {
       const e = L.latinEntries[c[0]];
-      let s = `<div class="kv"><div class="k">Dictionary form</div><div class="v lat">${esc(latCite(e[0]))}</div><div class="k">Part of speech</div><div class="v">${esc(e[1])}</div>`;
-      s += c.length < 2 ? '</div>' : `<div class="k">Parsing</div><div class="v">${c.slice(1).map(p => `<span class="parse">${esc(p)}</span>`).join('')}</div></div>`;
+      let s = `<div class="kv"><div class="k">Dictionary form</div><div class="v lat">${esc(latCite(e[0]))}</div><div class="k">Part of speech</div><div class="v">${gramLinks('lat', esc(e[1]))}</div>`;
+      s += c.length < 2 ? '</div>' : `<div class="k">Parsing</div><div class="v">${c.slice(1).map(p => `<span class="parse">${gramLinks('lat', esc(p))}</span>`).join('')}</div></div>`;
       s += `<div class="def"><b>Meaning.</b> ${esc(e[2])}${f[0] ? ` <span class="small">(+ -${esc(f[0])}: ${({ que: 'and', ne: 'interrogative particle', ve: 'or', ce: 'demonstrative particle', met: 'emphatic: -self' }[f[0]] || '')})</span>` : ''}</div>`;
       const tbl = /^(noun|verb|adjective|pronoun|numeral)/.test(e[1]);
       const ob = occBtn(kind, c[0], esc(latCite(e[0].split(',')[0])));
@@ -2642,6 +2663,8 @@
       if (ca) { const [code, i] = ca.dataset.ca.split(':'); renderCatena(code, D.catena[code], +i); return; }
       const pt = e.target.closest('[data-ptable]');
       if (pt) { openParadigm(pt.dataset.ptable); return; }
+      const gr = e.target.closest('[data-gram]');
+      if (gr) { showGrammar(gr); return; }
       const ni = e.target.closest('.note-ico');
       if (ni) { editNote(+ni.dataset.note); return; }
       const cc = e.target.closest('[data-conc]');

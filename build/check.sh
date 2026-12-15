@@ -18,6 +18,7 @@ run_js build/checks/syntax.js "$ROOT"
 run_js build/checks/offline.js "$ROOT"
 run_js build/checks/data_integrity.js "$ROOT/data"
 run_js build/checks/readings.js "$ROOT"
+run_js build/checks/grammar.js "$ROOT"
 
 # Release bookkeeping, against what was last pushed: phones keep the old app and data until sw.js says they changed.
 base=$(git rev-parse --verify -q '@{u}' 2>/dev/null || git rev-parse --verify -q origin/main 2>/dev/null)

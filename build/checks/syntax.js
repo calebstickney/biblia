@@ -4,7 +4,7 @@ ObjC.import('Foundation');
 const read = p => $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null).js;
 function run(argv) {
   const root = argv[0], bad = [];
-  const scripts = ['app/app.js', 'app/mass.js', 'app/prayers.js', 'sw.js'];
+  const scripts = ['app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'sw.js'];
   // the inline script in index.html too
   const html = read(root + '/index.html');
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);

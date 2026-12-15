@@ -292,6 +292,19 @@
     $('#panelBody').innerHTML = ''; w.click(); await until(() => /G2316/.test(text('#panelBody')), 5000);
     return /Definition\.\s*a deity, especially/.test(text('#panelBody')) ? '' : 'definition does not begin “a deity”';
   });
+  // Grammar notes: a term of the parsing opens its note in the card; a second click closes it
+  const gramNote = async (book, c, t, pick, key) => {
+    await goTo(book, c); await useText(t);
+    const w = wordsOf(t).find(pick); if (!w) return 'word not found';
+    $('#panelBody').innerHTML = ''; w.click(); await until(() => $('#panelBody .card.primary a.gram'), 8000);
+    const a = $(`#panelBody .card.primary a.gram[data-gram="${key}"]`); if (!a) return `no ${key} link in the card`;
+    a.click(); const box = $('#panelBody .card.primary .gramnote');
+    if (!box || !box.querySelector('.gn-ex a[href^="#/"]') || box.innerText.length < 60) return 'note did not open';
+    a.click(); return $('#panelBody .card.primary .gramnote') ? 'second click did not close the note' : '';
+  };
+  await check('Grammar note: Greek “Aorist” on ἐδάκρυσεν (John 11:35)', () => gramNote('JHN', 11, 'grc', e => /^εδακρυσεν/.test(e.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()), 'g-aorist'));
+  await check('Grammar note: Latin “perfect” on Fuit (John 1:6)', () => gramNote('JHN', 1, 'lat', e => /^Fuit/.test(e.textContent), 'l-perfect'));
+  await check('Grammar note: Hebrew “Qal” on בָּרָא (Genesis 1:1)', () => gramNote('GEN', 1, 'heb', e => e.textContent.normalize('NFD').replace(/[^\u05d0-\u05ea]/g, '') === 'ברא', 'h-qal'));
   const searchText = async (tm, q) => {
     await booksOf(tm); await closeAll(); $('#searchBtn').click(); await until(() => $('#sq'), 3000);
     $('#panelBody').innerHTML = ''; $('#sq').value = q; $('#sgo').click();
