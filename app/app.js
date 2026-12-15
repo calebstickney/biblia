@@ -498,7 +498,10 @@
     c = +c;
     if (code === 'PSA') {   // the Hebrew counts a psalm's title as its first verse or two
       const V1 = chapterOf(book, c)[0];
-      const off = V1 && V1.gr && V1.gr.length ? Math.max(0, +V1.gr[V1.gr.length - 1].split('.').pop().replace(/\D+$/, '') - 1) : 0;
+      // (seen in the Greek reference of its first verse: 50.3 for Psalm 51); a larger number is a psalm the Greek joins to the one
+      // before it (9.22 for Psalm 10), which says nothing about titles
+      const gv = V1 && V1.gr && V1.gr.length ? +V1.gr[V1.gr.length - 1].split('.').pop().replace(/\D+$/, '') : 1;
+      const off = gv >= 2 && gv <= 3 ? gv - 1 : 0;
       const ch = chapterOf(book, c);
       return at(c, Math.min(Math.max(1, v - off), ch.length ? ch[ch.length - 1].v : 1));
     }
@@ -1813,6 +1816,16 @@
     saveSettings();
   }
 
+  // a short message at the bottom of the screen
+  function toast(msg) {
+    $('#toast')?.remove();
+    const t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+  }
+  function copyText(txt, done) {
+    const ok = () => toast(done), fail = () => toast('This browser did not allow copying. Select the text and copy it yourself.');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fail); else fail();
+  }
   // verse menu
   function verseMenu(n, x, y) {
     $('.menu')?.remove();
@@ -1843,9 +1856,9 @@
         const txt = [`${refOf(n)}`, `Douay-Rheims: ${strip(plainVerse(V, 'dra'))}`, `Vulgate: ${strip(plainVerse(V, 'lat'))}`,
           V.hb && V.hb.length ? `Hebrew: ${strip(plainVerse(V, 'heb'))}` : '', V.g.length ? `${isOT(code) ? 'Septuagint' : 'Greek'}: ${strip(plainVerse(V, 'grc'))}` : '',
           V.e.length ? `BSB: ${strip(plainVerse(V, 'bsb'))}` : ''].filter(Boolean).join('\n');
-        navigator.clipboard?.writeText(txt);
+        copyText(txt, `${refOf(n)} copied in every text`);
       }
-      if (a === 'link') { const [b, c, v] = r.split('.'); navigator.clipboard?.writeText(location.href.split('#')[0] + `#/${b}/${c}/${v}`); }
+      if (a === 'link') { const [b, c, v] = r.split('.'); copyText(location.href.split('#')[0].split('?')[0] + `#/${b}/${c}/${v}`, `Link to ${refOf(n)} copied`); }
     };
     setTimeout(() => document.addEventListener('click', function h(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', h); } }), 0);
   }

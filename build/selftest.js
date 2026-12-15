@@ -313,6 +313,12 @@
     doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     return $('.menu') ? 'the menu stayed open' : '';
   });
+  await check('Copy verse says whether it worked', async () => {
+    await goTo('JHN', 3); await closeAll();
+    $$('#content .vn').find(e => e.textContent.trim() === '16').click(); await until(() => $('[data-a="copy"]'), 3000);
+    $('[data-a="copy"]').click();
+    return await until(() => /copied|did not allow/.test(text('#toast')), 3000) ? '' : 'no message after copying';
+  });
   const importText = async s => {
     const dt = new win.DataTransfer(); dt.items.add(new win.File([s], 'b.json'));
     $('#notesBtn').click(); await until(() => $('#importNotes'), 3000);

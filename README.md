@@ -81,6 +81,12 @@ After the books and dictionaries are built and linked, run this from the app fol
 osascript -l JavaScript build/latin_senses.js        # add "dry" to see the changes without writing them
 ```
 
+Then put right the typing mistakes in the Douay-Rheims source (“Buy my held” for “Buy my field”, Jeremiah 32:8), keeping their links to the Vulgate; add new ones to the list in the script:
+
+```
+osascript -l JavaScript build/text_fixes.js          # add "dry" to see the changes without writing them
+```
+
 The notes and the Catena have their own scripts:
 
 ```
@@ -125,12 +131,14 @@ Every push publishes the site, so the release checks run before each push. They 
 ```sh
 build/check.sh           # everything, sampling chapters and Mass days (about 4 minutes)
 build/check.sh --full    # every chapter of every book and a year of Mass readings (longer)
-build/check.sh --fast    # no browser: about 15 seconds
+build/check.sh --fast    # no browser: about 30 seconds
 ```
 
 - **Syntax** (`build/checks/syntax.js`): every script parses.
 - **Data integrity** (`build/checks/data_integrity.js`): in every verse, every word link points at a word that exists,
   and the links kept in both directions agree.
+- **Mass readings** (`build/checks/readings.js`): every citation in the Lectionary is found in this edition by the
+  app's own code, with no part lost and no Responsorial Psalm cut short.
 - **Offline copy** (`build/checks/offline.js`): the files `sw.js` saves exist and its cache names match the app's.
 - **Release bookkeeping**: if the app's files changed since the last push, `SHELL_CACHE` in `sw.js` must be raised.
   If data files changed, `sw.js` needs a new `DATA_REFRESH` entry naming them. Otherwise installed copies keep the old

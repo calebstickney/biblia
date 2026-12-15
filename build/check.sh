@@ -2,7 +2,7 @@
 # Checks to run before every release (every push publishes the site). Run from anywhere:
 #   build/check.sh            all checks; the app self-test samples chapters and Mass days (about 2–3 minutes)
 #   build/check.sh --full     the self-test reads every chapter and a year of Mass days (longer)
-#   build/check.sh --fast     no browser: syntax, data and release bookkeeping only (about 15 seconds)
+#   build/check.sh --fast     no browser: syntax, data, Mass readings and release bookkeeping only (about 30 seconds)
 # Runs automatically before each git push (build/hooks/pre-push; enable once with: git config core.hooksPath build/hooks).
 # Needs macOS (osascript, ruby) and, for the self-test, Google Chrome. Exit status 0 only if everything passed.
 cd "$(dirname "$0")/.." || exit 1
@@ -17,6 +17,7 @@ echo "== Biblia release checks"
 run_js build/checks/syntax.js "$ROOT"
 run_js build/checks/offline.js "$ROOT"
 run_js build/checks/data_integrity.js "$ROOT/data"
+run_js build/checks/readings.js "$ROOT"
 
 # Release bookkeeping, against what was last pushed: phones keep the old app and data until sw.js says they changed.
 base=$(git rev-parse --verify -q '@{u}' 2>/dev/null || git rev-parse --verify -q origin/main 2>/dev/null)
