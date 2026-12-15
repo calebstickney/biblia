@@ -91,10 +91,25 @@ window.NTDATA = { lex: null, booksOT: null, lexOT: null, books: {}, notes: {}, c
   LATIN_FIX: [['us, multi (M)', 'many men', 'multi, multorum (M)'], ['a, multae (F)', 'many women', 'multae, multarum (F)'],
     ['a, adae (M)', 'Adam', 'Adam, Adae (M)'], ['us, a, um', 'low/bad/inferior', 'deter, detera, deterum'],
     ['', 'worse, less', 'deterius'], ['', 'him/her/it/ones-self', 'se, sui (reflexive)'], ['', 'far; farther; farthest', 'ulter, ulterior, ultimus']],
+  // A few Strong's Greek entries were split in the wrong place, so their meaning sits in the word's origin ("of uncertain
+  // affinity; a deity, especially… the supreme Divinity;") and the definition shown starts halfway ("figuratively, a magistrate").
+  // Number => the origin proper; what follows it goes back to the front of the definition.
+  GREEK_SPLIT: { 2048: 'of uncertain affinity;', 2063: 'of uncertain affinity;', 2073: 'feminine of an adjective hesperos (evening);',
+    2316: 'of uncertain affinity;', 2537: 'of uncertain affinity;', 2570: 'of uncertain affinity;', 3741: 'of uncertain affinity;',
+    2983: 'a prolonged form of a primary verb, which is use only as an alternate in certain tenses;' },
+  fixGreek(L) {
+    for (const [k, origin] of Object.entries(this.GREEK_SPLIT)) {
+      const e = L.greek && L.greek[k];
+      if (!e || !(e[4] || '').startsWith(origin) || e[4].length === origin.length) continue;
+      let def = (e[4].slice(origin.length).trim() + ' ' + (e[2] || '')).trim();
+      if ((def.match(/\(/g) || []).length > (def.match(/\)/g) || []).length) def += ')';   // καινός: a bracket never closed
+      e[2] = def; e[4] = origin.replace('is use only', 'is used only');
+    }
+  },
   fixLatin(L) { for (const e of L.latinEntries) for (const [w, m, to] of this.LATIN_FIX) if (e[0] === w && (e[2] || '').startsWith(m)) e[0] = to; },
-  setLexicon(x) { this.fixLatin(x); this.lex = x; },
+  setLexicon(x) { this.fixLatin(x); this.fixGreek(x); this.lex = x; },
   setBooksOT(x) { this.booksOT = x; },
-  setLexiconOT(x) { this.fixLatin(x); this.lexOT = x; this._done('lexicon_ot', x); },
+  setLexiconOT(x) { this.fixLatin(x); this.fixGreek(x); this.lexOT = x; this._done('lexicon_ot', x); },
   setParadigmsOT(x) { this.paradigmsOT = x; this._done('paradigms_ot', x); },
   addBook(b) { this.books[b.code] = b; this._done('book_' + b.code, b); },
   addNotes(x) { this.notes[x.code] = x; this._done('notes_' + x.code, x); },

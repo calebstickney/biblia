@@ -1,5 +1,6 @@
 /* Typing mistakes in the Douay-Rheims source (eBible engDRA), put right in data/book_*.js after the books are built and linked;
- * also the space the Vulgate source leaves before some ! and ? (“Heu !”), which most of it does not.
+ * also the space the Vulgate source leaves before some ! and ? (“Heu !”), which most of it does not; and the mistakes of the
+ * scanned Challoner notes and Catena Aurea (NOTE_FIX).
  * Run from the main folder: osascript -l JavaScript build/text_fixes.js        (add "dry" to only show the changes)
  * Each fix: [book, chapter, verse, the words as the source has them, the words as the 1899 edition prints them].
  * Words kept from the source keep their links to the Vulgate; new words have none. Running it again changes nothing. */
@@ -77,5 +78,42 @@ for (const [code, fixes] of Object.entries(byBook)) {
     const s = $.NSString.alloc.initWithUTF8String(m[1] + JSON.stringify(book) + m[3]);
     s.writeToFileAtomicallyEncodingError(path, true, 4, null);
   }
+}
+
+// ---- Challoner's notes and the Catena Aurea: mistakes of the scanned sources (exact text → corrected text)
+const NOTE_FIX = {
+  catena_MAT: [['tberefore', 'therefore'], ['straighway', 'straightway'], ['forerunnner', 'forerunner'], ['in the deaert', 'in the desert'],
+    ['aid of the counsoler', 'aid of the Consoler'], ['Josias in intepreted', 'Josias is interpreted'], ['intepretation', 'interpretation'],
+    ['any futher', 'any further'], ['moveover', 'moreover'], ['afficted with any sort disease', 'afflicted with any sort of disease'],
+    ['sicknessess', 'sicknesses'], ['earthlinees', 'earthliness'], ['swellinga', 'swellings'], ['The Lord herefore', 'The Lord therefore'],
+    ['h aug htily', 'haughtily'], ['h aug htiness', 'haughtiness'], ['sequitur hune Graece', 'sequitur hunc Graece'], ['the boundry', 'the boundary'],
+    ['He had a deamon', 'He had a demon'], ['“alabastruin”', '“alabastrum”'], ['and illuminatia', 'and illuminatio'], ['a per noctation', 'a pernoctation'],
+    ['“ Greg orius', '“Gregorius'], ['C leo bius', 'Cleobius'], ['Pseudo-Athan asius', 'Pseudo-Athanasius'], ['C leo patra', 'Cleopatra'],
+    ['there- fore', 'therefore'], ['thirty- fold', 'thirty-fold'], ['merchant- man', 'merchantman'], ['head- money', 'head-money'],
+    ['out- skirts', 'outskirts'], ['self- satisfied', 'self-satisfied'], ['for all,as He', 'for all, as He']],
+  catena_LUK: [['were siners', 'were sinners'], ['Lord as gluttonness', 'Lord as gluttonous'], ['mattershe', 'matters he'],
+    ['fitted to rereceive', 'fitted to receive'], ['the probitor', 'the prohibitor'], ['not only for- him', 'not only for him'],
+    ['Chief Shepherd,as', 'Chief Shepherd, as'], ['comes;it', 'comes it']],
+  catena_MRK: [['righteouness', 'righteousness'], ['superflous', 'superfluous'], ['trangressing', 'transgressing'], ['neccesity', 'necessity'],
+    ['de eura, past.', 'de cura past.'], ['Chrys ologum', 'Chrysologum'], ['(gererat)', '(generat)'], ['dilueulo', 'diluculo'],
+    ['osculaius', 'osculatus'], ['spikenard very ;', 'spikenard very precious;'], ['of the the earth', 'of the earth']],
+  catena_JHN: [['beginning of of miracles', 'beginning of miracles']],
+  notes_PSA: [['auribul', 'auribus'], ['staylographia', 'stelographia']], notes_MAL: [['partiarchs', 'patriarchs']],
+  notes_JDG: [['valient', 'valiant'], ['accomodated', 'accommodated']], notes_1JN: [['recomended', 'recommended']],
+  notes_JHN: [['comdemnation', 'condemnation'], ['sacarament', 'sacrament'], ['profitedus', 'profited us']],
+  notes_ROM: [['ressurection', 'resurrection']], notes_REV: [['be inposed on', 'be imposed on']], notes_ZEC: [['seige', 'siege']],
+  notes_GEN: [['... xtremos', '... extremos']],
+};
+for (const [key, fixes] of Object.entries(NOTE_FIX)) {
+  const path = `data/${key}.js`;
+  let s = rd(path), n = 0;
+  for (const [from, to] of fixes) {
+    const k = s.split(from).length - 1;
+    if (k) { s = s.split(from).join(to); n += k; log.push(`${key}: “${from}” → “${to}”${k > 1 ? ` (${k}×)` : ''}`); }
+    else if (!s.includes(to)) log.push(`not found: ${key} “${from}”`);
+  }
+  // a space left before punctuation by the scan: “Pharisees !”, “expresses , in”
+  s = s.replace(/(\w) ([!?,;:])(?=[\s"”])/g, (m, a, b) => (n++, a + b));
+  if (n && !DRY) $.NSString.alloc.initWithUTF8String(s).writeToFileAtomicallyEncodingError(path, true, 4, null);
 }
 log.join('\n')

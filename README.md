@@ -81,7 +81,7 @@ After the books and dictionaries are built and linked, run this from the app fol
 osascript -l JavaScript build/latin_senses.js        # add "dry" to see the changes without writing them
 ```
 
-Then put right the typing mistakes in the Douay-Rheims source (“Buy my held” for “Buy my field”, Jeremiah 32:8), keeping their links to the Vulgate; add new ones to the list in the script:
+Then put right the typing mistakes in the Douay-Rheims source (“Buy my held” for “Buy my field”, Jeremiah 32:8), keeping their links to the Vulgate, and the scanning mistakes in Challoner’s notes and the Catena Aurea (“C leo patra”, “tberefore”); add new ones to the lists in the script:
 
 ```
 osascript -l JavaScript build/text_fixes.js          # add "dry" to see the changes without writing them

@@ -286,6 +286,12 @@
   };
   for (const [b, c, re, want] of [['ROM', 1, /^Paulus/, /POW-loos/], ['ROM', 1, /^Paulus/, /Paul\b/], ['EXO', 20, /^sum/, /\bbe\b|exist/], ['JHN', 3, /^dilexit/, /love/], ['MAT', 14, /^quinque/, /five/], ['JHN', 8, /^responderunt/i, /DEH-roont/]])
     await check(`Latin word ${re.source} in ${b} ${c} says ${want.source}`, async () => { const t = await latCard(b, c, re); return want.test(t) ? '' : `card says “${t.slice(0, 160).replace(/\s+/g, ' ')}”`; });
+  await check('John 1:1 θεός: the definition begins “a deity”', async () => {
+    await goTo('JHN', 1); await useText('grc');
+    const w = wordsOf('grc').find(e => /^θεο/.test(e.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())); if (!w) return 'θεός not found';
+    $('#panelBody').innerHTML = ''; w.click(); await until(() => /G2316/.test(text('#panelBody')), 5000);
+    return /Definition\.\s*a deity, especially/.test(text('#panelBody')) ? '' : 'definition does not begin “a deity”';
+  });
   const searchText = async (tm, q) => {
     await booksOf(tm); await closeAll(); $('#searchBtn').click(); await until(() => $('#sq'), 3000);
     $('#panelBody').innerHTML = ''; $('#sq').value = q; $('#sgo').click();

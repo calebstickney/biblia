@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-23';
+const SHELL_CACHE = 'nt-shell-24';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-1';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -18,6 +18,7 @@ const DATA_REFRESH = [
   { id: 'ot-links-2026-12c', files: '1CH 1KI 1SA 2CH 2KI 2SA AMO DAN DEU ECC EST EXO EZK EZR GEN HAB HOS ISA JDG JER JOB JOL JOS LAM LEV MAL MIC NAM NEH NUM OBA PRO PSA RUT SNG ZEC ZEP'.split(' ').map(b => `data/book_${b}.js`) },   // Old Testament: Vulgate ↔ Hebrew links through the Septuagint; misplaced "and" links
   { id: 'latin-senses-2026-12', match: /\/data\/(book_[^/]+|lexicon|lexicon_ot|lectionary)\.js$/ },   // every book: the right dictionary entry for each Vulgate word; missing words added; Mass reading citations corrected
   { id: 'text-fixes-2026-12', match: /\/data\/book_[^/]+\.js$/ },   // Douay-Rheims typing mistakes; Vulgate spacing before ! and ?
+  { id: 'notes-fixes-2026-12', files: 'catena_JHN catena_LUK catena_MAT catena_MRK notes_1JN notes_GEN notes_JDG notes_JHN notes_MAL notes_PSA notes_REV notes_ROM notes_ZEC'.split(' ').map(k => `data/${k}.js`) },   // scanning mistakes in Challoner's notes and the Catena Aurea
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
