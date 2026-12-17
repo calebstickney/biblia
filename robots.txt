@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# the build scripts and checks are not part of the site
+Disallow: /build/
+
+Sitemap: https://biblia-catholica.com/sitemap.xml

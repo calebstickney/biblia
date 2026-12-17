@@ -308,7 +308,10 @@
   await check('About window: the description, the author and the year', async () => {
     $('#aboutBtn').click(); await until(() => $('#dialog .about'), 3000);
     const t = text('#dialog'); $('#overlay [data-close]').click();
-    return /free study edition of the Bible/.test(t) && /Works offline once installed/.test(t) && /Caleb Stickney · 2026/.test(t) && !/Loading/.test(t) ? '' : 'About text incomplete: ' + t.slice(0, 120);
+    if (!(/free study edition of the Bible/.test(t) && /Works offline once installed/.test(t) && /Caleb Stickney · 2026/.test(t) && /not an official publication/.test(t) && /no cookies/.test(t) && !/Loading/.test(t))) return 'About text incomplete: ' + t.slice(0, 120);
+    $('#aboutBtn').click(); await until(() => $('#aboutSources'), 3000); $('#aboutSources').click();
+    const ok = await until(() => $('#dialog #setSources'), 3000); $('#overlay [data-close]').click();
+    return ok ? '' : 'Sources & licences did not open the credits in Settings';
   });
   const searchText = async (tm, q) => {
     await booksOf(tm); await closeAll(); $('#searchBtn').click(); await until(() => $('#sq'), 3000);

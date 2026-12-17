@@ -1602,7 +1602,13 @@
     return c.innerHTML;
   })();
   function openAbout() {
-    dialog(`<h2>About Biblia ${closeBtn}</h2><div class="about"><div class="about-title">Biblia — Catholic Bible Study</div>${ABOUT}<p class="about-by">Caleb Stickney · 2026</p></div>`);
+    dialog(`<h2>About Biblia ${closeBtn}</h2><div class="about"><div class="about-title">Biblia — Catholic Bible Study</div>${ABOUT}
+      <p class="about-note">A personal project, not an official publication of the Church. Challoner’s notes keep the approbation of the edition they come from.</p>
+      <p class="about-note">No account, no ads, no cookies. Your notes, bookmarks and flashcards stay in this browser on your own device. Visits are counted anonymously, without cookies, by Cloudflare Web Analytics.</p>
+      <div class="btnrow about-btns"><button id="aboutSources">Sources &amp; licences</button></div>
+      <p class="about-by">Caleb Stickney · 2026</p></div>`);
+    // the credits for every text, dictionary and commentary are in Settings, under About the texts
+    $('#aboutSources').onclick = () => { openSettings(); const h = $('#setSources'); if (h) h.scrollIntoView({ block: 'start' }); };
   }
 
   // search scopes, per Testament
@@ -1805,7 +1811,7 @@
         <p id="offlineState">${offlineText()}</p>
         <div class="btnrow" id="offlineBtnRow">${offlineBtnHTML()}</div>
         ${installHTML()}
-        <h3>About the texts</h3>
+        <h3 id="setSources">About the texts</h3>
         <p><b>Douay-Rheims Bible</b> (Challoner revision, 1899 American edition) — the traditional Catholic English Bible, translated from the Latin Vulgate. Public domain. <i>The Revised Standard Version (including the RSV–Catholic Edition) is still under copyright and cannot be distributed with this app.</i></p>
         <p><b>Clementine Vulgate</b> (1592/1598) — the Latin Bible of the Church, declared authentic by the Council of Trent. Public domain.</p>
         <p><b>Hebrew Old Testament</b> — the Westminster Leningrad Codex (the Masoretic text, with the Aramaic parts of Ezra, Daniel and Jeremiah 10:11), with parsing and Strong’s numbers from the Berean interlinear tables. Public domain. Tobit, Judith, Wisdom, Sirach, Baruch, 1–2 Maccabees and the Greek parts of Esther and Daniel have come down in Greek, so they have no Hebrew text here.</p>

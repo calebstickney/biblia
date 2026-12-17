@@ -207,6 +207,9 @@ textarea.note { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 .about { text-align: center; font-family: var(--font-text); padding: 4px 6px 8px; }
 .about .about-title { font-size: 24px; color: var(--accent); margin: 2px 0 12px; line-height: 1.2; }
 .about p { font-size: 16px; line-height: 1.55; margin: 0 0 10px; }
+.about .about-note { font-size: 14px; color: var(--muted); font-family: var(--font-ui); line-height: 1.5; }
+.about .about-btns { justify-content: center; margin: 12px 0 4px; }
+.about button { font-family: var(--font-ui); }
 .about .about-by { margin-top: 16px; color: var(--muted); font-size: 15px; }
 #loading .status { color: var(--accent); font-size: 20px; margin-top: 18px; }
 
