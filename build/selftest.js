@@ -305,6 +305,11 @@
   await check('Grammar note: Greek “Aorist” on ἐδάκρυσεν (John 11:35)', () => gramNote('JHN', 11, 'grc', e => /^εδακρυσεν/.test(e.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()), 'g-aorist'));
   await check('Grammar note: Latin “perfect” on Fuit (John 1:6)', () => gramNote('JHN', 1, 'lat', e => /^Fuit/.test(e.textContent), 'l-perfect'));
   await check('Grammar note: Hebrew “Qal” on בָּרָא (Genesis 1:1)', () => gramNote('GEN', 1, 'heb', e => e.textContent.normalize('NFD').replace(/[^\u05d0-\u05ea]/g, '') === 'ברא', 'h-qal'));
+  await check('About window: the description, the author and the year', async () => {
+    $('#aboutBtn').click(); await until(() => $('#dialog .about'), 3000);
+    const t = text('#dialog'); $('#overlay [data-close]').click();
+    return /free study edition of the Bible/.test(t) && /Works offline once installed/.test(t) && /Caleb Stickney · 2026/.test(t) && !/Loading/.test(t) ? '' : 'About text incomplete: ' + t.slice(0, 120);
+  });
   const searchText = async (tm, q) => {
     await booksOf(tm); await closeAll(); $('#searchBtn').click(); await until(() => $('#sq'), 3000);
     $('#panelBody').innerHTML = ''; $('#sq').value = q; $('#sgo').click();

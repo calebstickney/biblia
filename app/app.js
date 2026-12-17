@@ -1593,6 +1593,17 @@
   function dialog(html) { $('#dialog').innerHTML = html; $('#overlay').classList.remove('hidden'); }
   function closeDialog() { $('#overlay').classList.add('hidden'); }
   const closeBtn = '<button class="icon" data-close>×</button>';
+  // About: the description on the loading screen (kept here before that screen is removed), the author and the year
+  const ABOUT = (() => {
+    const i = document.querySelector('#loading .intro');
+    if (!i) return '';
+    const c = i.cloneNode(true);
+    c.querySelectorAll('h1, .status, noscript').forEach(e => e.remove());
+    return c.innerHTML;
+  })();
+  function openAbout() {
+    dialog(`<h2>About Biblia ${closeBtn}</h2><div class="about"><div class="about-title">Biblia — Catholic Bible Study</div>${ABOUT}<p class="about-by">Caleb Stickney · 2026</p></div>`);
+  }
 
   // search scopes, per Testament
   const SCOPES = {
@@ -2633,6 +2644,7 @@
     $('#backBible').onclick = () => { closeMenu(); go(current.book || S.book || 'MAT', current.c || S.chapter || 1); };
     $('#cardsBtn').onclick = openCards;
     $('#notesBtn').onclick = openNotes;
+    $('#aboutBtn').onclick = openAbout;
     $('#settingsBtn').onclick = openSettings;
     // phones: ☰ opens the menu (testament, text, view, tools); a tool or a tap elsewhere closes it
     $('#menuBtn').onclick = e => { e.stopPropagation(); const open = document.body.classList.toggle('menu-open'); $('#menuBtn').setAttribute('aria-expanded', open); if (open) showBar(); };
