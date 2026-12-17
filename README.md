@@ -15,7 +15,7 @@ The Revised Standard Version (and the RSV–Catholic Edition) is still under cop
 
 ## How to open it
 
-**Online:** <https://bibliacatholica.pages.dev/> (also at <https://calebstickney.github.io/biblia/>; the two keep separate notes and offline copies, so move between them with Notes → Export and Import…). On a phone, install it (Android: browser menu → *Install app*; iPhone: Safari → Share → *Add to Home Screen*). After the first visit it saves everything on the device in the background (the New Testament first, then the Old), so it then works with no signal.
+**Online:** <https://biblia-catholica.com/>, hosted on Cloudflare Pages (www.biblia-catholica.com and bibliacatholica.pages.dev forward there). Every push to main also publishes the older copy at <https://calebstickney.github.io/biblia/>, which keeps its own notes and offline copy: move between the two with Notes → Export and Import…. On a phone, install it (Android: browser menu → *Install app*; iPhone: Safari → Share → *Add to Home Screen*). After the first visit it saves everything on the device in the background (the New Testament first, then the Old), so it then works with no signal.
 
 **From the folder:** Double-click **`index.html`**. It opens in your web browser and needs no installation or internet connection. With an internet connection, nicer fonts are loaded automatically.
 
