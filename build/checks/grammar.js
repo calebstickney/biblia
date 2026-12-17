@@ -19,6 +19,8 @@ function run(argv) {
   const book = code => books[code] || (books[code] = parseData(read(`${root}/data/book_${code}.js`)));
   const issues = [];
   for (const [lang, terms] of Object.entries(G.terms)) for (const [t, k] of Object.entries(terms)) if (!G.notes[k]) issues.push(`term “${t}” (${lang}) has no note ${k}`);
+  const reached = new Set(['h-parts'].concat(...Object.values(G.terms).map(o => Object.values(o))));   // h-parts: the ? after a Hebrew parsing with parts
+  for (const k of Object.keys(G.notes)) if (!reached.has(k)) issues.push(`note ${k} cannot be opened: no term points to it`);
   for (const [k, [title, body, ref, example]] of Object.entries(G.notes)) {
     if (!title || !body || !ref || !example) { issues.push(`${k}: incomplete`); continue; }
     const [code, c, v] = ref.split('.');

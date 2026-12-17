@@ -1382,16 +1382,19 @@
   function gramLinks(lang, html) {
     const G = window.BibliaGrammar;
     if (!G || !G.terms[lang]) return html;
-    const re = GRAM_RE[lang] || (GRAM_RE[lang] = new RegExp(`(?<![\\p{L}])(${Object.keys(G.terms[lang]).sort((a, b) => b.length - a.length)
+    // no lookbehind, which Safari before iOS 16.4 rejects: the character before a term is matched and put back
+    const re = GRAM_RE[lang] || (GRAM_RE[lang] = new RegExp(`(^|[^\\p{L}])(${Object.keys(G.terms[lang]).sort((a, b) => b.length - a.length)
       .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}])`, 'giu'));
-    return html.replace(re, m => `<a class="gram" role="button" tabindex="0" data-gram="${G.terms[lang][m.toLowerCase()]}">${m}</a>`);
+    return html.replace(re, (m, pre, t) => `${pre}<button type="button" class="gram" data-gram="${G.terms[lang][t.toLowerCase()]}">${t}</button>`);
   }
   function showGrammar(a) {
     const card = a.closest('.card'), G = window.BibliaGrammar, k = a.dataset.gram, x = G && G.notes[k];
     if (!card || !x) return;
-    let box = card.querySelector(':scope > .gramnote');
-    if (box && box.dataset.k === k) { box.remove(); return; }   // a second click closes it
-    if (!box) { box = document.createElement('div'); box.className = 'gramnote'; a.closest('.kv') ? a.closest('.kv').after(box) : card.appendChild(box); }
+    const at = a.closest('.kv') || card, open = card.querySelector('.gramnote');
+    if (open) open.remove();
+    if (open && open.dataset.k === k && open.gramAt === at) return;   // a second click on the same term closes it
+    const box = document.createElement('div'); box.className = 'gramnote'; box.gramAt = at;
+    at === card ? card.appendChild(box) : at.after(box);
     box.dataset.k = k;
     const [code, c, v] = x[2].split('.');
     box.innerHTML = `<div class="gn-h"><b>${esc(x[0])}</b><button class="gn-x" aria-label="Close note" title="Close">×</button></div><div>${esc(x[1])}</div>` +
@@ -1430,7 +1433,7 @@
     h += `<div class="big heb" dir="rtl" lang="he">${esc(w[0].replace(/[׃׀]/g, '').replace(/־$/, ''))}</div><div class="translit" style="margin:-2px 0 4px">${esc(w[3])}</div>`;
     h += `<div class="kv">`;
     if (lx[0]) h += `<div class="k">Lexical form</div><div class="v"><span class="heb" lang="he">${esc(lx[0])}</span> <span class="translit">${esc(lx[1])}</span></div>`;
-    h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(w[2])}</span> ${gramLinks('heb', esc(L.morph[w[2]] || ''))}</div>`;
+    h += `<div class="k">Parsing</div><div class="v"><span class="parse">${esc(w[2])}</span> ${gramLinks('heb', esc(L.morph[w[2]] || ''))}${/\|/.test(L.morph[w[2]] || '') ? ' <button type="button" class="gram gram-q" data-gram="h-parts" title="How to read this parsing" aria-label="How to read this parsing">?</button>' : ''}</div>`;
     h += `<div class="k">Gloss (BSB)</div><div class="v">${esc(cleanGloss(w[4]))}</div>`;
     h += `</div>`;
     if (lx[2]) h += `<div class="def"><b>Definition.</b> ${esc(lx[2].replace(/[{}]/g, ''))}${lx[4] ? ` <span class="small">— ${esc(lx[4])}</span>` : ''}</div>`;
