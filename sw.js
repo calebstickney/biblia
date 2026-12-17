@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-26';
+const SHELL_CACHE = 'nt-shell-27';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-1';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -70,12 +70,15 @@ self.addEventListener('fetch', e => {
   // App files and the page itself: network first, fall back to the cache when offline.
   // On a weak signal, give the network 4 seconds before using the saved copy.
   e.respondWith((async () => {
+    // Hosts that redirect index.html to ./ (Cloudflare Pages) leave a redirected copy, which a browser refuses as a page:
+    // hand back its contents as a plain response instead.
+    const plain = r => r && r.redirected ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r;
     const cached = () => caches.match(req, { ignoreSearch: true })
-      .then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined));
+      .then(hit => hit || (req.mode === 'navigate' ? caches.match('./') : undefined)).then(plain);
     // 'no-cache' revalidates with the server (a tiny 304 when unchanged) instead of trusting the 10-minute HTTP cache.
     const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(SHELL_CACHE).then(c => c.put(req, copy)); }
-      return r;
+      return plain(r);
     });
     const timeout = new Promise(res => setTimeout(res, 4000)).then(cached);
     try {
