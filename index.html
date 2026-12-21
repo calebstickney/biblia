@@ -5,6 +5,22 @@
 <script>
   // One home for everyone: a browser keeps notes and the offline copy per address, so www. and the pages.dev name forward here
   if (location.hostname === 'www.biblia-catholica.com' || location.hostname === 'bibliacatholica.pages.dev') location.replace('https://biblia-catholica.com/' + location.search + location.hash);
+  // The old GitHub address is retired. Nothing saved there (or already exported and moved): forward, once the new site answers,
+  // and drop the old offline copy. Otherwise the app stays, with a bar that explains how to take the notes along (app.js, movedBar).
+  if (location.hostname === 'calebstickney.github.io') (function () {
+    function get(k) { try { return JSON.parse(localStorage.getItem('ntstudy.' + k)); } catch (e) { return null; } }
+    var kept = ['notes', 'bookmarks', 'srs'].some(function (k) { return Object.keys(get(k) || {}).length > 0; });
+    if (kept && !(get('moved') && !get('unsavedSince'))) return;
+    fetch('https://biblia-catholica.com/robots.txt', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return;
+      function go() { location.replace('https://biblia-catholica.com/' + location.hash); }
+      setTimeout(go, 1500);
+      if (!('serviceWorker' in navigator) || !window.caches) return go();
+      return navigator.serviceWorker.getRegistration().then(function (s) { return s && s.unregister(); })
+        .then(function () { return caches.keys(); })
+        .then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('nt-') === 0; }).map(function (k) { return caches.delete(k); })); }).then(go, go);
+    }).catch(function () { });
+  })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Biblia — Catholic Bible Study</title>
@@ -26,8 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblia">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@400;600&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="preload" href="fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app/style.css">
 </head>
 <body>

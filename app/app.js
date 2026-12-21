@@ -589,7 +589,7 @@
     const codes = new Set();
     for (const ms of M.masses) for (const r of ms.readings) for (const a of BibliaMass.parse(r[1])) if (NAB_BOOK[a.book]) codes.add(NAB_BOOK[a.book]);
     try { await Promise.all([...codes].map(c => loadBook(c))); }
-    catch (e) { clearTimeout(slow); if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Some of these readings come from books not yet saved on this device. Open the app once with a connection and it will save every book for offline reading.</div>'; return; }
+    catch (e) { clearTimeout(slow); if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Some of these readings come from books not yet saved on this device. When you have a connection, choose “Save everything for offline use” in Settings to keep every book on this device.</div>'; return; }
     clearTimeout(slow);
     if (seq !== goSeq) return;
     massDay = M;
@@ -735,7 +735,7 @@
     syncPrayerNav();
     const codes = p.text ? [] : [...new Set((p.passages || []).map(x => x[0]).filter(c => BOOK[c]))];
     try { await Promise.all(codes.map(c => loadBook(c))); }
-    catch (e) { if (!p.text) { if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">This prayer comes from a book not yet saved on this device. Open the app once with a connection and it will save every book for offline reading.</div>'; return; } }
+    catch (e) { if (!p.text) { if (seq === goSeq) $('#content').innerHTML = '<div class="none" style="margin:40px auto;max-width:520px;text-align:center">This prayer comes from a book not yet saved on this device. When you have a connection, choose “Save everything for offline use” in Settings to keep every book on this device.</div>'; return; } }
     if (seq !== goSeq) return;
     renderPrayer(p);
     const hash = `#/prayer/${p.id}`;
@@ -1022,7 +1022,7 @@
     catch (e) {
       if (seq !== goSeq) return;
       current = { ...current, stale: true };
-      $('#content').innerHTML = `<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load ${esc(navName(BOOK[code]))}. You seem to be offline and this book has not been saved on this device yet. Open the app once with a connection and it will save every book for offline reading.</div>`;
+      $('#content').innerHTML = `<div class="none" style="margin:40px auto;max-width:520px;text-align:center">Could not load ${esc(navName(BOOK[code]))}. You seem to be offline and this book has not been saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings to keep every book on this device.</div>`;
       return;
     }
     finally { clearTimeout(slow); }
@@ -1578,7 +1578,7 @@
     const codes = [...new Set(list.map(n => VERSES[n].split('.')[0]))];
     const box = $('#concList');
     try { await Promise.all(codes.map(loadBook)); }
-    catch (e) { box.innerHTML = '<div class="none">Some books are not saved on this device yet. Connect once to save them for offline use.</div>'; return; }
+    catch (e) { box.innerHTML = '<div class="none">Some books are not saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings to keep every book on this device.</div>'; return; }
     if (!box.isConnected) return;   // the panel was replaced while loading
     let shown = 0;
     box.innerHTML = '';
@@ -1661,14 +1661,14 @@
     const cur = opts.text || (S.mode === 'reading' && hasText(current.book, S.text) ? S.text : 'dra');
     const tb = current.book && tmOf(current.book) === tm ? current.book : tm === 'OT' ? 'GEN' : 'MAT';   // names the texts for that Testament
     dialog(`<h2>Search ${closeBtn}</h2>
-      <div class="srow"><input type="text" id="sq" aria-label="Search words or phrase" placeholder="${tm === 'OT' ? 'Words or phrase — e.g. the Lord is my shepherd, אֱלֹהִים, H430, Dominus' : 'Words or phrase — e.g. full of grace, λόγος, gratia, G26'}" value="${esc(q)}"></div>
+      <div class="srow"><input type="text" id="sq" aria-label="Search words, a phrase or a reference" placeholder="${tm === 'OT' ? 'Words, phrase or reference — e.g. my shepherd, Ps 23, אֱלֹהִים, H430' : 'Words, phrase or reference — e.g. full of grace, John 3:16, λόγος, G26'}" value="${esc(q)}"></div>
       <div class="srow">
         <select id="st" aria-label="Text to search">${texts.map(t => `<option value="${t}"${t === cur ? ' selected' : ''}>${textLong(t, tb)}</option>`).join('')}</select>
         <select id="sb" aria-label="Part of the Bible to search">${SCOPES[tm].map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}${current.book && tmOf(current.book) === tm ? '<option value="cur">Current book</option>' : ''}</select>
         <label class="small"><input type="checkbox" id="sw"${opts.whole ? ' checked' : ''}> whole words</label>
         <button id="sgo">Search</button>
       </div>
-      <div class="small" style="margin-bottom:8px">Searches the ${tm === 'OT' ? 'Old' : 'New'} Testament (switch Testaments with OT / NT, in the ☰ menu on phones). Hebrew, Greek and Latin searches ignore vowel points, accents and spelling variants (æ/ae, j/i, v/u). ${tm === 'OT'
+      <div class="small" style="margin-bottom:8px">A reference (<b>John 3:16</b>, <b>1 Cor 13</b>, <b>Ps 23</b>) opens that passage, in either Testament. Words are searched in the ${tm === 'OT' ? 'Old' : 'New'} Testament (switch Testaments with OT / NT, in the ☰ menu on phones). Hebrew, Greek and Latin searches ignore vowel points, accents and spelling variants (æ/ae, j/i, v/u). ${tm === 'OT'
         ? 'A Strong’s number (<b>H430</b> Hebrew, <b>G2316</b> Septuagint Greek) or an exact Hebrew or Greek dictionary form (e.g. <b>אֱלֹהִים</b>) lists every occurrence of that word in any form.'
         : 'A Strong’s number (e.g. <b>G26</b>) or an exact Greek lexical form (e.g. <b>ἀγάπη</b>) lists every occurrence of that word in any form.'}</div>
       <div id="sres"></div>`);
@@ -1682,6 +1682,9 @@
     const out = $('#sres');
     if (!q) return;
     out.innerHTML = '';
+    const ref = parseRef(q);
+    if (ref && ref.error) { out.innerHTML = `<div class="none">${esc(ref.error)}</div>`; return; }
+    if (ref) { closeDialog(); go(ref.code, ref.c, ref.v); return; }
     if (tm === 'OT') { try { await loadLexOT(); } catch (e) { out.innerHTML = '<div class="none">Could not load the Old Testament. Connect once to save it for offline use.</div>'; return; } }
     const L = tm === 'OT' ? D.lexOT : LEX;
     // lexical searches: a Strong's number, or an exact Greek / Hebrew dictionary form
@@ -1704,7 +1707,7 @@
     if (tm === 'OT') lexHit('hebrew', 'h', /[א-ת]/);
     const tgt = $('#sres2') || out;
     tgt.innerHTML = '<div class="small">Searching…</div>';
-    try { await loadAll(tm); } catch (e) { tgt.innerHTML = '<div class="none">Search needs every book. Some are not saved on this device yet; connect once to save them.</div>'; return; }
+    try { await loadAll(tm); } catch (e) { tgt.innerHTML = '<div class="none">Search needs every book. Some are not saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings to keep every book on this device.</div>'; return; }
     const norm = t === 'lat' ? foldLat : fold;
     // the words of the query, with any punctuation between them ("charity is patient is kind" finds "Charity is patient, is kind")
     const words = norm(q).split(/[^\p{L}\p{N}']+/u).map(x => x.replace(/^'+|'+$/g, '')).filter(Boolean);
@@ -1861,6 +1864,8 @@
         <p><b>Challoner’s notes</b>: the annotations, book introductions and chapter summaries printed with the Douay-Rheims, for both Testaments (from the Project Gutenberg edition, public domain). <b>Catena Aurea</b>: St. Thomas Aquinas’s chain of patristic commentary on the four Gospels, translated under John Henry Newman (Oxford, 1841–45; public domain; text from isidore.co).</p>
         <h3>Lexicons</h3>
         <p>Hebrew: <i>Strong’s Exhaustive Concordance</i> Hebrew dictionary (1890; Open Scriptures edition, CC BY-SA) plus the BSB interlinear glosses. Greek: Strong’s Greek dictionary (Open Scriptures, CC BY-SA) and, for Septuagint words not in Strong’s, the Liddell–Scott–Jones lexicon (Perseus Digital Library, CC BY-SA 4.0). Latin: William Whitaker’s <i>WORDS</i> dictionary and inflection tables, with the Latin forms analysed by this app.</p>
+        <h3>Fonts</h3>
+        <p>EB Garamond, Gentium Book Plus and Noto Serif Hebrew, under the SIL Open Font License (<a href="fonts/OFL.txt" target="_blank" rel="noopener">licence</a>).</p>
         <h3>Keyboard</h3>
         <p>← / → previous / next chapter · / search · Esc close panels.</p>
       </div>`);
@@ -2594,10 +2599,25 @@
   }
   // A quiet reminder at the bottom of the screen once changes have gone unsaved for a while: 3 days where the browser
   // may clear them, 30 where it has agreed to keep them. "Later" asks again after the same time.
+  // The old address (GitHub Pages). index.html forwards everyone who has nothing saved there; the others are shown how to take
+  // their notes along, since a browser keeps them per address. Once exported and moved, they are forwarded too.
+  const OLD_HOST = location.hostname === 'calebstickney.github.io';
+  function movedBar() {
+    if ($('#movedBar')) return;
+    const bar = document.createElement('div'); bar.id = 'movedBar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span><b>Biblia has moved to biblia-catholica.com.</b> Your notes, bookmarks and flashcards here do not move by themselves: 1. export them, 2. open the new site, 3. choose Notes → Import… there.</span><span class="bb-btns"><button id="mbExport">Export</button><button id="mbGo">Open the new site</button></span>';
+    document.body.appendChild(bar);
+    $('#mbExport').onclick = exportBackup;
+    $('#mbGo').onclick = () => {
+      if (hasUserData() && (store.get('unsavedSince', 0) || !store.get('lastExport', 0))) { toast('Export your notes first, so you can import them on the new site.'); return; }
+      store.set('moved', true);
+      location.href = 'https://biblia-catholica.com/' + location.hash;
+    };
+  }
   async function backupReminder() {
     if (!store.get('unsavedSince', 0) && !store.get('lastExport', 0) && hasUserData()) store.set('unsavedSince', Date.now());   // data saved before reminders existed
     const since = store.get('unsavedSince', 0);
-    if (!since || !hasUserData() || $('#backupBar')) return;
+    if (!since || !hasUserData() || $('#backupBar') || $('#offlineBar')) return;
     const kept = await storageKept(), wait = (kept ? 30 : 3) * 864e5;
     if (Date.now() - since < wait || Date.now() < store.get('backupSnooze', 0)) return;
     const bar = document.createElement('div'); bar.id = 'backupBar'; bar.setAttribute('role', 'status');
@@ -2608,32 +2628,58 @@
   }
 
   // ------------------------------------------------------------------ offline use (installable app)
-  const DATA_CACHE = 'nt-data-4';   // keep in step with sw.js
+  const DATA_CACHE = 'nt-data-4', FONT_CACHE = 'nt-fonts-2';   // keep in step with sw.js
   // New Testament first (it is smaller), then the Old Testament
   const DATA_FILES = () => ['paradigms', 'lectionary', ...NT_BOOKS.map(b => 'book_' + b.code), ...NT_BOOKS.map(b => 'notes_' + b.code), ...GOSPELS.map(c => 'catena_' + c),
     ...(OT_BOOKS.length ? ['lexicon_ot', 'paradigms_ot'] : []), ...OT_BOOKS.map(b => 'book_' + b.code), ...OT_BOOKS.map(b => 'notes_' + b.code)].map(k => 'data/' + k + '.js');
+  // the fonts style.css uses (checked against it by build/checks/offline.js)
+  const FONT_FILES = 'eb-garamond-greek eb-garamond-greek-ext eb-garamond-greek-ext-italic eb-garamond-greek-italic eb-garamond-latin eb-garamond-latin-ext eb-garamond-latin-ext-italic eb-garamond-latin-italic eb-garamond-vietnamese eb-garamond-vietnamese-italic gentium-book-plus-greek gentium-book-plus-greek-bold gentium-book-plus-greek-ext gentium-book-plus-greek-ext-bold gentium-book-plus-greek-ext-italic gentium-book-plus-greek-italic gentium-book-plus-latin gentium-book-plus-latin-bold gentium-book-plus-latin-ext gentium-book-plus-latin-ext-bold gentium-book-plus-latin-ext-italic gentium-book-plus-latin-italic gentium-book-plus-vietnamese gentium-book-plus-vietnamese-bold gentium-book-plus-vietnamese-italic noto-serif-hebrew-hebrew noto-serif-hebrew-latin noto-serif-hebrew-latin-ext'.split(' ').map(f => 'fonts/' + f + '.woff2');
   const offline = { state: 'off', done: 0, total: 0 };
-  // Everything is saved in the background after the first visit, except with Data Saver on (or on a 2G connection), where
-  // it waits for "Download everything now" in Settings; books opened meanwhile are still saved as they are read.
+  const installed = () => matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+  // The full copy is about 35 MB to download, so it waits to be asked for: the installed app saves it by itself, and in a
+  // browser tab the reader chooses it (Settings, or the bar shown from the second day). Once chosen, later visits keep it
+  // complete. With Data Saver on (or on a 2G connection) only the button starts it. Books opened are always saved as they are read.
   async function offlineSync(force) {
     if (!('caches' in window) || !navigator.serviceWorker || location.protocol === 'file:' || offline.running) return;
-    const files = DATA_FILES(), conn = navigator.connection;
-    if (!force && conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) {
-      let have = 0; for (const f of files) if (await caches.match(f)) have++;
-      if (have < files.length) { offline.total = files.length; offline.done = have; offline.state = 'waiting'; updateOfflineUI(); return; }
+    const files = [...DATA_FILES(), ...FONT_FILES], conn = navigator.connection;
+    if (force) { store.set('offlineOK', true); $('#offlineBar')?.remove(); }
+    else {
+      const texts = DATA_FILES().length; let have = 0, haveTexts = 0;
+      for (let i = 0; i < files.length; i++) if (await caches.match(files[i])) { have++; if (i < texts) haveTexts++; }
+      if (offline.running) return;   // started by the button meanwhile
+      if (haveTexts === texts && !store.get('offlineOK', false)) store.set('offlineOK', true);   // saved in full before the app asked
+      const agreed = installed() || store.get('offlineOK', false), saver = conn && (conn.saveData || /2g/.test(conn.effectiveType || ''));
+      if (have < files.length && (!agreed || saver)) {
+        offline.total = files.length; offline.done = have; offline.state = agreed ? 'waiting' : 'ask'; updateOfflineUI();
+        if (!agreed) offlineOffer();
+        return;
+      }
     }
     offline.running = true;
     offline.total = files.length; offline.state = 'saving';
-    const c = await caches.open(DATA_CACHE);
+    const c = await caches.open(DATA_CACHE), fonts = await caches.open(FONT_CACHE);
     let done = 0;
     for (const f of files) {
       if (!(await caches.match(f))) {
-        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); } catch (e) { offline.state = e.name === 'QuotaExceededError' ? 'full' : 'paused'; offline.running = false; updateOfflineUI(); return; }   // no signal: try again next time
+        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await (f.startsWith('fonts/') ? fonts : c).put(f, r); } catch (e) { offline.state = e.name === 'QuotaExceededError' ? 'full' : 'paused'; offline.running = false; updateOfflineUI(); return; }   // no signal: try again next time
       }
       offline.done = ++done; updateOfflineUI();
     }
     offline.running = false;
     offline.state = 'ready'; updateOfflineUI();
+    if (force) toast('Everything is saved. The app now works with no connection.');
+  }
+  // Offered once, from the second day the app is used; the button in Settings is always there.
+  function offlineOffer() {
+    if (OLD_HOST) return;
+    const first = store.get('firstDay', 0);
+    if (!first) { store.set('firstDay', today()); return; }
+    if (first >= today() || store.get('offlineAsked', false) || $('#offlineBar') || $('#backupBar')) return;
+    const bar = document.createElement('div'); bar.id = 'offlineBar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>Save the whole Bible on this device, to read it with no connection? About 35 MB to download; it takes 125 MB of space.</span><span class="bb-btns"><button id="obSave">Save</button><button id="obNo">No thanks</button></span>';
+    document.body.appendChild(bar);
+    $('#obSave').onclick = () => { store.set('offlineAsked', true); toast('Saving. You can go on reading; Settings shows the progress.'); offlineSync(true); };
+    $('#obNo').onclick = () => { store.set('offlineAsked', true); bar.remove(); };
   }
   function offlineText() {
     if (location.protocol === 'file:') return 'Opened from a file: offline saving works on the website version (install it from there).';
@@ -2641,20 +2687,21 @@
     if (offline.state === 'ready') return '✓ Everything is saved on this device. The app works with no connection.';
     if (offline.state === 'saving') return `Saving for offline use… ${offline.done} of ${offline.total} files.`;
     if (offline.state === 'paused') return `Saving paused (no connection) at ${offline.done} of ${offline.total} files. It continues next time you open the app online.`;
-    if (offline.state === 'full') return `This device has no room for the full offline copy (about 120 MB); ${offline.done} of ${offline.total} files are saved.`;
-    if (offline.state === 'waiting') return `Data Saver is on, so the full offline copy (about 120 MB) is not downloaded automatically; ${offline.done} of ${offline.total} files are saved, and books you open are saved as you read them.`;
+    if (offline.state === 'ask') return `The books you open are saved as you read them (${offline.done} of ${offline.total} files so far). To read everything with no connection, save it all: about 35 MB to download, 125 MB of space.`;
+    if (offline.state === 'full') return `This device has no room for the full offline copy (about 125 MB); ${offline.done} of ${offline.total} files are saved.`;
+    if (offline.state === 'waiting') return `Data Saver is on, so the full offline copy (about 35 MB to download) is not downloaded automatically; ${offline.done} of ${offline.total} files are saved, and books you open are saved as you read them.`;
     return 'Preparing offline copy…';
   }
-  const offlineBtnHTML = () => offline.state === 'waiting' || offline.state === 'paused' ? '<button id="offlineNow">Download everything now</button>' : '';
+  const offlineBtnHTML = () => ['ask', 'waiting', 'paused', 'full'].includes(offline.state) ? '<button id="offlineNow">Save everything for offline use</button>' : '';
   function updateOfflineUI() {
     const el = $('#offlineState'); if (el) el.textContent = offlineText();
     const b = $('#offlineBtnRow'); if (b) { b.innerHTML = offlineBtnHTML(); const n = $('#offlineNow'); if (n) n.onclick = () => offlineSync(true); }
   }
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', () => offlineSync(true));
   function installHTML() {
-    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    if (standalone) return '<p class="small">Running as an installed app.</p>';
+    if (installed()) return '<p class="small">Running as an installed app.</p>';
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     return `<div class="btnrow">${installEvt ? '<button id="installBtn">Install the app</button>' : ''}</div>
       <p class="small">${ios ? 'On iPhone or iPad: open this site in Safari, tap the Share button, then <b>Add to Home Screen</b>.' : installEvt ? '' : 'To install: use your browser’s menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>`;
@@ -2782,7 +2829,8 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) setTimeout(offlineSync, 1500); });
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
     }
-    if (!SELFTEST) setTimeout(backupReminder, 4000);
+    if (OLD_HOST && hasUserData()) movedBar();
+    else if (!SELFTEST) setTimeout(backupReminder, 4000);
   }
   // #/JHN/3/16; also book names ("#/john/3"), and anything unusable is corrected to a real passage
   const bookKey = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -2795,7 +2843,30 @@
       for (const b of BOOKS) for (const nm of [b.name, navName(b), b.latin]) if (nm) BOOK_BY_KEY[bookKey(nm)] ??= b.code;
       for (const [nm, code] of Object.entries(XREF_NAMES)) BOOK_BY_KEY[bookKey(nm)] ??= code;
     }
-    return BOOK_BY_KEY[bookKey(s)] || null;
+    const k = bookKey(s.replace(/^\s*(I{1,3}|IV)(?=[\s._-])/i, x => ({ I: 1, II: 2, III: 3, IV: 4 })[x.trim().toUpperCase()]));   // II Cor
+    if (BOOK_BY_KEY[k]) return BOOK_BY_KEY[k];
+    if (BOOK_ABBR[k]) return BOOK_ABBR[k];
+    if (k.replace(/^\d/, '').length < 3) return null;
+    const hits = new Set(Object.keys(BOOK_BY_KEY).filter(x => x.startsWith(k)).map(x => BOOK_BY_KEY[x]));   // the start of one book's name: Eph, 1 Thess
+    return hits.size === 1 ? [...hits][0] : null;
+  }
+  // Abbreviations that are not the start of a name, or could be the start of several; and the Douay-Rheims names
+  const BOOK_ABBR = Object.fromEntries(('GEN gn;EXO ex;LEV lv;NUM nm nb;DEU dt;JOS jsh;JDG jgs jg judg;RUT ru;1SA 1sm 1sam;2SA 2sm 2sam;1KI 1kgs 1kg 3kings 3kgs;2KI 2kgs 2kg 4kings 4kgs;1CH 1chr 1chron 1paralipomenon 1par;'
+    + '2CH 2chr 2chron 2paralipomenon 2par;EZR 1esdras;NEH 2esdras;TOB tb tobias;JDT jth;EST esth;1MA 1mc 1mac 1macc 1machabees;2MA 2mc 2mac 2macc 2machabees;JOB jb;PSA ps pss;PRO prv prov pr;ECC eccl eccles qoh qoheleth;SNG sg song ct cant canticle canticles canticleofcanticles;'
+    + 'WIS ws;SIR ecclus ecclesiasticus;ISA is isaias;JER jeremias;EZK ez ezek ezechiel;DAN dn;HOS osee;JOL jl;AMO am;OBA ob abdias;JON jonas;MIC mi micheas;NAM na;HAB hb habacuc;ZEP zp sophonias;HAG hg aggeus;ZEC zc zach zacharias;MAL ml malachias;'
+    + 'MAT mt matt;MRK mk mr;LUK lk lu;JHN jn jo;ACT ac actsoftheapostles;ROM rm;1CO 1cor;2CO 2cor;GAL gl;PHP phil;PHM phlm philem;1TH 1thes;2TH 2thes;1TI 1tm 1tim;2TI 2tm 2tim;TIT ti;JAS jm;1PE 1pt 1pet;2PE 2pt 2pet;1JN 1jo;2JN 2jo;3JN 3jo;JUD jude;REV rv apoc apocalypse')
+    .split(';').flatMap(x => { const [code, ...as] = x.split(' '); return as.map(a => [a, code]); }));
+  // "John 3:16", "1 Cor 13", "Ps 23,1-3" => { code, c, v } ; { error } when that book has no such place; null when it is not a reference
+  function parseRef(q) {
+    const m = q.trim().match(/^((?:\d\s*|I{1,3}\s+|IV\s+)?\p{L}[\p{L}\s.]*?)\.?\s*(\d{1,3})(?:\s*[:.,]\s*(\d{1,3})[a-z]{0,2})?(?:\s*[-–—]\s*\d{1,3}[a-z]?(?::\d{1,3})?)?$/iu);
+    const code = m && findBook(m[1]);
+    if (!code) return null;
+    const b = BOOK[code], name = refName(code);
+    let c = +m[2], v = m[3] ? +m[3] : 0;
+    if (b.chapters.length === 1 && !v && c > 1) { v = c; c = 1; }   // Jude 5
+    if (c < 1 || c > b.chapters.length) return { error: code === 'PSA' ? 'There are 150 Psalms.' : `${b.name} has ${b.chapters.length} chapter${b.chapters.length === 1 ? '' : 's'}.` };
+    if (m[3] && VNUM[`${code}.${c}.${v}`] === undefined) return { error: `${name} ${c} has no verse ${v} in this edition.` };
+    return { code, c, v: v && VNUM[`${code}.${c}.${v}`] !== undefined ? v : null };
   }
   function routeFromHash() {
     let h = location.hash.replace(/^#\/?/, '');

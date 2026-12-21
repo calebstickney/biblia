@@ -49,15 +49,21 @@ if [ "$MODE" != "--fast" ]; then
   if [ ! -x "$CHROME" ]; then
     bad "self-test skipped: Google Chrome not found (open build/selftest.html yourself, see its comment)"
   else
-    port=$((8790 + RANDOM % 200)); profile=$(mktemp -d)
     q="runner"; [ "$MODE" = "--full" ] && q="runner&full"
-    echo "== App self-test (Chrome, hidden window, port $port)"
-    ruby build/checks/serve.rb "$ROOT" "$port" 1800 & srv=$!
-    sleep 1
-    "$CHROME" --headless=new --disable-gpu --no-first-run --no-default-browser-check --disable-background-timer-throttling \
-      --user-data-dir="$profile" --window-size=1400,1000 "http://127.0.0.1:$port/build/selftest.html?$q" >/dev/null 2>&1 & chrome=$!
-    wait $srv; st=$?
-    kill $chrome 2>/dev/null; wait $chrome 2>/dev/null; rm -rf "$profile"
+    base_port=$((8790 + RANDOM % 200))
+    echo "== App self-test (Chrome, three hidden windows, ports $base_port-$((base_port + 2)))"
+    part() {
+      local port=$((base_port + $1)) profile srv chrome st; profile=$(mktemp -d)
+      ruby build/checks/serve.rb "$ROOT" "$port" 1800 & srv=$!
+      sleep 1
+      "$CHROME" --headless=new --disable-gpu --no-first-run --no-default-browser-check --disable-background-timer-throttling \
+        --user-data-dir="$profile" --window-size=1400,1000 "http://127.0.0.1:$port/build/selftest.html?$q&part=$1" >/dev/null 2>&1 & chrome=$!
+      wait $srv; st=$?
+      kill $chrome 2>/dev/null; wait $chrome 2>/dev/null; rm -rf "$profile"
+      return $st
+    }
+    part 0 & p0=$!; part 1 & p1=$!; part 2 & p2=$!
+    st=0; for p in $p0 $p1 $p2; do wait $p || st=1; done
     [ $st -eq 0 ] || status=1
   fi
 fi

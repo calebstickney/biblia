@@ -8,6 +8,8 @@
 // When the page was opened by build/check.sh, progress goes to /__progress and the result to /__selftest.
 (async () => {
   const P = new URLSearchParams(location.search), FULL = P.has('full'), RUNNER = P.has('runner');
+  // part=0, 1 or 2: build/check.sh shares the books among three windows; the first also runs every other check
+  const PART = P.has('part') ? +P.get('part') : null, mine = i => PART === null || PART === [0, 1, 1, 2, 2][i % 5];
   const t0 = Date.now(), fails = [], passed = []; let checks = 0;
   const $id = id => document.getElementById(id);
   const post = (path, body) => RUNNER ? fetch(path, { method: 'POST', body }).catch(() => { }) : Promise.resolve();
@@ -74,7 +76,8 @@
   const books = [...await booksOf('OT'), ...await booksOf('NT')];
   if (books.length < 73) fail('book list', `${books.length} books, expected 73`); else pass('book list: 73 books');
   let nCh = 0;
-  for (const b of books) {
+  for (const [i, b] of books.entries()) {
+    if (!mine(i)) continue;
     const n = await chaptersOf(b);
     const list = FULL ? Array.from({ length: n }, (_, i) => i + 1) : [...new Set([1, n, 1 + Math.floor(Math.random() * n)])];
     for (const c of list) { nCh++; await check(`${b} ${c}`, () => goTo(b, c), ['#content']); }
@@ -102,6 +105,7 @@
     note(`${b}: ${list.length} chapter(s), texts, Parallel, word cards`);
   }
   note(`${nCh} chapters checked`);
+  if (PART) return finish();
 
   // ---- word card details: links, pronunciation, buttons
   await check('Psalm 23:1 “regit” links to the Hebrew “shepherd”, with its pronunciation', async () => {
@@ -378,6 +382,23 @@
     await until(() => /\d verses? found/.test(text('#sres')), 20000);
     const t = text('#sres'); await closeAll();
     return /1 Corinthians 13:4/.test(t) ? '' : `found “${t.slice(0, 80)}”`;
+  });
+  await check('Search opens references', async () => {
+    const bad = [];
+    const type = async q => { await closeAll(); $('#searchBtn').click(); await until(() => $('#sq'), 3000); $('#sq').value = q; $('#sgo').click(); };
+    for (const [q, want] of Object.entries({ 'John 3:16': '#/JHN/3/16', 'jn 3,16': '#/JHN/3/16', '1 Cor 13': '#/1CO/13', 'II Cor. 5:17': '#/2CO/5/17', 'Ps 23': '#/PSA/23', 'psalm 51:3-5': '#/PSA/51/3', 'Song of Songs 4:7': '#/SNG/4/7',
+      'Jude 5': '#/JUD/1/5', 'Apoc. 12:1': '#/REV/12/1', 'Isaias 7:14': '#/ISA/7/14', '4 Kings 2:11': '#/2KI/2/11', '1 Kings 19:12': '#/1KI/19/12', 'Phil 2:5–11': '#/PHP/2/5', 'Ecclus 24': '#/SIR/24', '1Jn4:8': '#/1JN/4/8', 'Mt 5': '#/MAT/5' })) {
+      await type(q); if (!await until(() => win.location.hash === want, 8000)) bad.push(`${q} → ${win.location.hash}`);
+    }
+    for (const [q, want] of [['John 30', /21 chapters/], ['John 3:99', /no verse 99/]]) { await type(q); if (!await until(() => want.test(text('#sres')), 3000)) bad.push(`${q}: “${text('#sres')}”`); }
+    await closeAll(); await goTo('JHN', 1);
+    return bad.join('; ');
+  });
+  await check('fonts come from this site', async () => {
+    const f = win.document.fonts; await f.ready;
+    if (![...f].some(x => /Garamond/.test(x.family) && x.status === 'loaded')) return 'EB Garamond did not load';
+    const out = win.performance.getEntriesByType('resource').filter(r => new URL(r.name).origin !== win.location.origin).map(r => r.name);
+    return out.length ? `loaded from elsewhere: ${out[0]}` : '';
   });
   await check('importing a backup merges notes and refuses other files', async () => {
     if (!/not a Biblia backup/.test(await importText('hello'))) return 'no message for a file that is not a backup';

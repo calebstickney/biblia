@@ -2,10 +2,10 @@
  * - App files (page, script, styles, icons): network first, so updates arrive when online; cached copy when offline.
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
- * - Google Fonts: cached after first use. */
-const SHELL_CACHE = 'nt-shell-33';
+ * - Fonts (fonts/*.woff2): cache first, saved when first used, or all at once with the offline copy. A changed font needs a new file name. */
+const SHELL_CACHE = 'nt-shell-34';
 const DATA_CACHE = 'nt-data-4';
-const FONT_CACHE = 'nt-fonts-1';
+const FONT_CACHE = 'nt-fonts-2';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
 // so a small rebuild does not re-download everything. At each such rebuild, add an entry with a new id and its files.
 // Each refresh runs once per device: a marker entry in DATA_CACHE records it, so later app updates do not download the files again.
@@ -48,15 +48,15 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    e.respondWith(caches.open(FONT_CACHE).then(async c => {
-      const hit = await c.match(req);
-      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
-    }));
+  if (url.origin !== location.origin) return;
+
+  if (url.pathname.includes('/fonts/')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(FONT_CACHE).then(c => c.put(req, copy)); }
+      return r;
+    })));
     return;
   }
-  if (url.origin !== location.origin) return;
 
   // Data: cache first (lexicon.js and books_ot.js live in the shell cache, everything else in the data cache).
   if (url.pathname.includes('/data/')) {
