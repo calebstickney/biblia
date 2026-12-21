@@ -353,6 +353,32 @@
     $('#importNotes').files = dt.files; $('#importNotes').dispatchEvent(new win.Event('change')); await wait(500);
     const t = text('#dialog'); await closeAll(); return t;
   };
+  await check('a second tab: what it saves is kept when this one saves', async () => {
+    const key = 'ntselftest.bookmarks', was = win.localStorage.getItem(key), read = () => JSON.parse(win.localStorage.getItem(key) || '[]');
+    await goTo('JHN', 1); await closeAll();
+    localStorage.setItem(key, JSON.stringify([...read(), 'JHN.2.1'])); await wait(400);   // this page is the other tab
+    $$('#content .vn')[2].click(); await until(() => $('.menu [data-a="bm"]')); $('.menu [data-a="bm"]').click(); await wait(200);
+    const now = read();
+    if (was === null) localStorage.removeItem(key); else localStorage.setItem(key, was);
+    await wait(400);
+    return now.includes('JHN.2.1') && now.includes('JHN.1.3') ? '' : `bookmarks are ${JSON.stringify(now)}`;
+  });
+  await check('dialogs take the focus, have a name, and give the focus back', async () => {
+    await closeAll(); $('#aboutBtn').focus(); $('#aboutBtn').click(); await wait(100);
+    const d = $('#dialog'), a = doc.activeElement;
+    if (a !== d && !d.contains(a)) return 'the focus stayed on the page behind';
+    if (d.getAttribute('aria-label') !== 'About Biblia') return `the dialog is called “${d.getAttribute('aria-label')}”`;
+    if (!$('#layout').inert) return 'the page behind can still be reached';
+    $('#overlay [data-close]').click(); await wait(100);
+    return $('#layout').inert ? 'the page is still blocked after closing' : doc.activeElement === $('#aboutBtn') ? '' : 'the focus did not return';
+  });
+  await check('phrase search ignores punctuation', async () => {
+    await goTo('JHN', 1); $('#searchBtn').click(); await until(() => $('#sq'), 3000);
+    $('#sq').value = 'charity is patient is kind'; $('#st').value = 'dra'; $('#sgo').click();
+    await until(() => /\d verses? found/.test(text('#sres')), 20000);
+    const t = text('#sres'); await closeAll();
+    return /1 Corinthians 13:4/.test(t) ? '' : `found “${t.slice(0, 80)}”`;
+  });
   await check('importing a backup merges notes and refuses other files', async () => {
     if (!/not a Biblia backup/.test(await importText('hello'))) return 'no message for a file that is not a backup';
     if (!/not a Biblia backup/.test(await importText('[1]'))) return 'no message for some other JSON file';

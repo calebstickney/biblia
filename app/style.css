@@ -181,6 +181,7 @@ details.alts summary { cursor: pointer; color: var(--muted); }
 /* ---------- dialogs */
 #overlay { position: fixed; inset: 0; background: rgba(20, 14, 5, .35); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; z-index: 20; }
 #dialog { background: var(--paper); width: min(760px, 100%); max-height: 86vh; overflow: auto; border-radius: 12px; box-shadow: var(--shadow); padding: 18px 22px; }
+#dialog:focus { outline: none; }
 #dialog h2 { margin: 0 0 12px; font-family: var(--font-text); font-weight: 600; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
 .srow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .srow input[type=text] { flex: 1; min-width: 200px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }

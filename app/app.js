@@ -30,7 +30,11 @@
   if (SELFTEST) { window.__selftestErrors = []; addEventListener('error', e => __selftestErrors.push(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`)); addEventListener('unhandledrejection', e => __selftestErrors.push('unhandled: ' + (e.reason && e.reason.message || e.reason))); }
   const store = {
     get(k, d) { try { const v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { } if (USER_KEYS.includes(k)) markUnsaved(); },
+    set(k, v) {
+      try { localStorage.setItem(KEY + k, JSON.stringify(v)); }
+      catch (e) { if (USER_KEYS.includes(k)) toast('This browser could not save that: its storage is full or turned off. Export a backup from Notes.'); return; }
+      if (USER_KEYS.includes(k)) markUnsaved();
+    },
   };
   // Notes, bookmarks and flashcard progress exist only in this browser's storage, which a browser may clear
   // (Safari: after about a week without a visit, unless the app is on the Home Screen). So: ask the browser to keep it
@@ -46,6 +50,14 @@
   }, store.get('settings', {}));
   if (!store.get('sawOT', false)) { if (!S.parallel.includes('heb')) S.parallel.push('heb'); store.set('sawOT', true); }   // show the Hebrew column once to people who used the NT-only version
   const saveSettings = () => store.set('settings', S);
+  // The app may be open in two tabs (or a tab and the installed app). Each holds the notes, bookmarks and flashcard records in
+  // memory and writes them whole, so take in what the other has saved, or the next save here would erase it.
+  function syncUserData() {
+    const was = JSON.stringify([notes, bookmarks]);
+    notes = store.get('notes', {}); bookmarks = store.get('bookmarks', []);
+    srs = store.get('srs', {}); studied = store.get('studied', {}); srsDay = store.get('srsDay', { day: 0, fresh: {} });
+    if (JSON.stringify([notes, bookmarks]) !== was) refresh();
+  }
   let notes = store.get('notes', {});
   let bookmarks = store.get('bookmarks', []);
 
@@ -1593,9 +1605,28 @@
   }
 
   // ------------------------------------------------------------------ dialogs
-  function dialog(html) { $('#dialog').innerHTML = html; $('#overlay').classList.remove('hidden'); }
-  function closeDialog() { $('#overlay').classList.add('hidden'); }
-  const closeBtn = '<button class="icon" data-close>×</button>';
+  // While a dialog is open the keyboard and screen readers stay inside it; closing it returns to where the reader was.
+  let dialogFrom = null;
+  const behindDialog = on => $$('#topbar, #locbar, #layout').forEach(e => { e.inert = on; });
+  function dialog(html) {
+    const d = $('#dialog'), opening = $('#overlay').classList.contains('hidden');
+    if (opening) dialogFrom = document.activeElement;
+    d.innerHTML = html;
+    const h = d.querySelector('h2')?.cloneNode(true);
+    if (h) { h.querySelectorAll('button').forEach(b => b.remove()); d.setAttribute('aria-label', h.textContent.trim()); }
+    $('#overlay').classList.remove('hidden');
+    behindDialog(true);
+    if (opening) d.scrollTop = 0;
+    d.focus({ preventScroll: true });
+  }
+  function closeDialog() {
+    if ($('#overlay').classList.contains('hidden')) return;
+    $('#overlay').classList.add('hidden');
+    behindDialog(false);
+    if (dialogFrom && dialogFrom.isConnected && dialogFrom !== document.body) dialogFrom.focus({ preventScroll: true });
+    dialogFrom = null;
+  }
+  const closeBtn = '<button class="icon" data-close aria-label="Close">×</button>';
   // About: the description on the loading screen (kept here before that screen is removed), the author and the year
   const ABOUT = (() => {
     const i = document.querySelector('#loading .intro');
@@ -1675,9 +1706,10 @@
     tgt.innerHTML = '<div class="small">Searching…</div>';
     try { await loadAll(tm); } catch (e) { tgt.innerHTML = '<div class="none">Search needs every book. Some are not saved on this device yet; connect once to save them.</div>'; return; }
     const norm = t === 'lat' ? foldLat : fold;
-    const nq = norm(q);
-    const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp((whole ? '(^|[^\\p{L}])(' : '()(') + escRe(nq).replace(/\s+/g, '\\s+') + (whole ? ')(?=$|[^\\p{L}])' : ')'), 'u');
+    // the words of the query, with any punctuation between them ("charity is patient is kind" finds "Charity is patient, is kind")
+    const words = norm(q).split(/[^\p{L}\p{N}']+/u).map(x => x.replace(/^'+|'+$/g, '')).filter(Boolean);
+    if (!words.length) { tgt.innerHTML = '<div class="none">Type a word or phrase to search for.</div>'; return; }
+    const re = new RegExp((whole ? '(^|[^\\p{L}])(' : '()(') + words.join('[^\\p{L}\\p{N}]+') + (whole ? ')(?=$|[^\\p{L}])' : ')'), 'u');
     const sc = SCOPES[tm].find(x => x[0] === scope);
     const inScope = code => isOT(code) === (tm === 'OT') && (scope === 'cur' ? code === current.book : !sc || !sc[2] || sc[2].includes(code));
     const res = [];
@@ -1870,7 +1902,7 @@
   // verse menu
   function verseMenu(n, x, y) {
     $('.menu')?.remove();
-    const r = VERSES[n];
+    const r = VERSES[n], from = document.activeElement;
     const m = document.createElement('div');
     m.className = 'menu';
     m.innerHTML = `<div class="small" style="padding:4px 10px">${esc(refOf(n))}</div>
@@ -1881,11 +1913,19 @@
       <button data-a="copy">⧉ Copy verse (all texts)</button>
       <button data-a="link">🔗 Copy link to verse</button>`;
     document.body.appendChild(m);
-    m.style.left = Math.min(x, innerWidth - 200) + 'px';
+    m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
     m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+    const back = () => { if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); };
+    m.querySelector('button').focus({ preventScroll: true });
+    m.onkeydown = e => {
+      const bs = [...m.querySelectorAll('button')], step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + step + bs.length) % bs.length].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); m.remove(); back(); }
+      if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();   // the arrows do not turn the chapter
+    };
     m.onclick = e => {
       const a = e.target.dataset.a; if (!a) return;
-      m.remove();
+      m.remove(); back();
       const V = verseByN(n);
       if (a === 'bm') { bookmarks = bookmarks.includes(r) ? bookmarks.filter(b => b !== r) : [...bookmarks, r]; store.set('bookmarks', bookmarks); refresh(); }
       if (a === 'note') editNote(n);
@@ -2491,6 +2531,7 @@
       };
       keyHandler = e => {
         if ($('#overlay').classList.contains('hidden') || !$('#fcShowRow')) { keyHandler = null; return; }
+        if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('button') && e.target.id !== 'fcShow') return;   // Close, or a grade reached with Tab
         if (!$('#fcShowRow').classList.contains('hidden')) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); } }
         else if (/^[1-4]$/.test(e.key)) grade(+e.key - 1);
       };
@@ -2587,7 +2628,7 @@
     let done = 0;
     for (const f of files) {
       if (!(await caches.match(f))) {
-        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); } catch (e) { offline.state = 'paused'; offline.running = false; updateOfflineUI(); return; }   // no signal: try again next time
+        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); } catch (e) { offline.state = e.name === 'QuotaExceededError' ? 'full' : 'paused'; offline.running = false; updateOfflineUI(); return; }   // no signal: try again next time
       }
       offline.done = ++done; updateOfflineUI();
     }
@@ -2600,6 +2641,7 @@
     if (offline.state === 'ready') return '✓ Everything is saved on this device. The app works with no connection.';
     if (offline.state === 'saving') return `Saving for offline use… ${offline.done} of ${offline.total} files.`;
     if (offline.state === 'paused') return `Saving paused (no connection) at ${offline.done} of ${offline.total} files. It continues next time you open the app online.`;
+    if (offline.state === 'full') return `This device has no room for the full offline copy (about 120 MB); ${offline.done} of ${offline.total} files are saved.`;
     if (offline.state === 'waiting') return `Data Saver is on, so the full offline copy (about 120 MB) is not downloaded automatically; ${offline.done} of ${offline.total} files are saved, and books you open are saved as you read them.`;
     return 'Preparing offline copy…';
   }
@@ -2714,6 +2756,8 @@
       const g = e.target.closest('[data-go]');
       if (g) { const [b, c] = g.dataset.go.split('/'); go(b, +c); return; }
     });
+    window.addEventListener('storage', e => { if (e.key === null || ['notes', 'bookmarks', 'srs', 'studied', 'srsDay'].some(k => e.key === KEY + k)) syncUserData(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncUserData(); });   // a sleeping tab may have missed the event
     window.addEventListener('hashchange', routeFromHash);
     // a link to the address already shown changes no address, so follow it here (a passage the reader has scrolled away from)
     document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && !e.defaultPrevented) { e.preventDefault(); routeFromHash(); } });
