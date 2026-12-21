@@ -48,7 +48,7 @@ Keep the `app` and `data` folders next to `index.html`.
 - **Offline:** installable as an app. The installed app saves all the texts, notes, the Catena, the tables and the fonts on the device by itself (about 35 MB to download, 125 MB of space). In a browser tab, books are saved as they are opened; “Save everything for offline use” in Settings saves the rest, and a bar offers it once, from the second day the app is used.
 - **Search:** words or a phrase (punctuation ignored) in any text, a Strong’s number, or a reference such as `John 3:16`, `1 Cor 13` or `Ps 23`, which opens the passage. The usual abbreviations and the Douay-Rheims book names work.
 - **Fonts:** EB Garamond, Gentium Book Plus and Noto Serif Hebrew are served from `fonts/` (SIL Open Font License, `fonts/OFL.txt`), so no request goes to Google.
-- Keyboard: `←` / `→` change chapter, `/` opens search, `Esc` closes panels. The browser’s (or phone’s) Back and Forward step through the chapters, Mass days and prayers you have visited.
+- Keyboard: `←` / `→` change chapter, `/` opens search, `Esc` closes panels. The browser’s (or phone’s) Back and Forward step through the chapters, Mass days and prayers you have visited. While a window, a menu or (on a phone) a word card is open, Back closes that first. Tabs, history and bookmarks are named after the page (“John 3 — Biblia”).
 
 ## Verse numbers
 

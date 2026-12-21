@@ -275,6 +275,23 @@
     win.history.forward(); if (!await until(() => loc().c === 2, 5000)) return 'Forward did not return to John 2';
     return '';
   });
+  await check('Back closes a window or menu, and closing it leaves nothing behind', async () => {
+    await closeAll(); await goTo('JHN', 1); $('#nextBtn').click(); await until(() => loc().c === 2); await wait(150);
+    const shut = () => $('#overlay').classList.contains('hidden'), back = async () => { win.history.back(); await wait(250); };
+    $('#aboutBtn').click(); await wait(150); await back();
+    if (!shut()) return 'Back did not close the window'; if (loc().c !== 2) return 'Back left the chapter';
+    $('#content .vn').click(); await wait(150); await back();
+    if ($('.menu')) return 'Back did not close the verse menu'; if (loc().c !== 2) return 'Back left the chapter with the verse menu';
+    $('#aboutBtn').click(); await wait(150); $('#overlay [data-close]').click(); await wait(250); await back();
+    if (!await until(() => loc().c === 1, 3000)) return 'after closing with ×, Back did not go to the last chapter at once';
+    $('#passagesBtn').click(); await wait(150); [...$$('#dialog a')].find(a => a.getAttribute('href') === '#/MAT/28/1').click();
+    if (!await until(() => loc().b === 'MAT', 5000)) return 'a passage did not open'; await wait(150); await back();
+    return await until(() => loc().b === 'JHN' && loc().c === 1, 5000) && shut() ? '' : `Back from the passage went to ${loc().b} ${loc().c}`;
+  });
+  await check('each page has its own title', async () => {
+    const want = async (h, t) => { win.location.hash = h; return await until(() => doc.title === t, 8000) ? '' : `${h} is called “${doc.title}”`; };
+    return await want('#/JHN/3', 'John 3 — Biblia') || await want('#/PSA/23', 'Psalm 23 — Biblia') || await want('#/mass/2026-12-25', 'Mass, Friday, December 25, 2026 — Biblia') || await want('#/prayer/our-father', 'The Our Father — Biblia') || await want('#/JHN/3/16', 'John 3:16 — Biblia');
+  });
   await check('arrow keys change chapter', async () => {
     await goTo('ROM', 5);
     doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -431,6 +448,13 @@
   for (const btn of ['#searchBtn', '#passagesBtn', '#prayersBtn', '#cardsBtn', '#notesBtn', '#settingsBtn']) {
     await check(`phone: ${btn.slice(1, -3)} window`, async () => { $('#menuBtn') && $('#menuBtn').offsetParent && $('#menuBtn').click(); $(btn).click(); await wait(500); const o = overflow(); await closeAll(); if (doc.body.classList.contains('menu-open')) $('#menuBtn').click(); return o; });
   }
+  await check('phone: Back closes the word card', async () => {
+    await goTo('JHN', 1); $('#nextBtn').click(); await until(() => loc().c === 2); await wait(150);
+    $$('#content .w')[2].click(); await until(() => $$('#panelBody .card').length > 0); await wait(150);
+    win.history.back(); await wait(300);
+    if (!$('#panel').classList.contains('hidden')) return 'the card stayed open'; if (loc().c !== 2) return 'the chapter was left';
+    win.history.back(); return await until(() => loc().c === 1, 3000) ? '' : 'the next Back did not go to the last chapter';
+  });
   await check('phone: word card', async () => { $$('#content .w')[2].click(); await until(() => $$('#panelBody .card').length > 0); const o = overflow(); $('#panelClose').click(); return o; });
   frame.style.width = ''; frame.style.height = '';
 

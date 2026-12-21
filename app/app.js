@@ -595,7 +595,7 @@
     massDay = M;
     renderMass(M);
     const hash = `#/mass/${date}`;
-    setHash(hash, !opts.fromHash && !opts.keepScroll);
+    setHash(hash, !opts.fromHash && !opts.keepScroll, `Mass, ${M.long}`);
     if (!opts.keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
     $('#locText').textContent = `${M.long}  ·  ${M.title}`;
     store.set('lastMass', date);
@@ -676,10 +676,59 @@
   // from the address itself (a link, a typed address, Back) only replace the current entry.
   let navReady = false;
   const pageOf = h => (h || '').replace(/^(#\/[^/]+\/[^/]+).*$/, '$1');
-  function setHash(hash, newPage) {
-    if (location.hash === hash) return;
-    if (newPage && navReady && pageOf(location.hash) !== pageOf(hash)) history.pushState(null, '', hash);
-    else history.replaceState(null, '', hash);
+  // title: what the browser's tab, history and bookmarks call the page (none for the bare address, which keeps the site's name)
+  function setHash(hash, newPage, title) {
+    whenAtPage(() => {
+      if (location.hash !== hash) {
+        if (newPage && navReady && pageOf(location.hash) !== pageOf(hash)) history.pushState(null, '', hash);
+        else history.replaceState(null, '', hash);
+      }
+      if (title) document.title = `${title} — Biblia`;
+    });
+  }
+  // ---- Back closes what is open over the page: a verse's menu, a window, the ☰ menu, and on phones the word card.
+  // Each open layer has a history entry of its own above the page's, with the same address and the state { layer: 1, 2… }.
+  // Back leaves the entry and the layer closes; a layer closed in any other way takes its entry along, so no press is wasted.
+  const layers = () => [
+    isPhone() && !$('#panel').classList.contains('hidden') && closePanel,
+    document.body.classList.contains('menu-open') && closeMenu,
+    !$('#overlay').classList.contains('hidden') && closeDialog,
+    $('.menu') && (() => $('.menu').remove())].filter(Boolean);
+  const depth = () => (history.state && history.state.layer) || 0;
+  let traversing = 0, atPage = [];   // traversing: a step of our own through the history is under way (it ends with a popstate)
+  function traverse(n) {
+    const id = traversing = Date.now() + Math.random();
+    history.go(n);
+    setTimeout(() => { if (traversing === id) arrived(); }, 1500);   // should a browser not report it
+  }
+  function arrived() {
+    traversing = 0;
+    if (atPage.length && depth()) return traverse(-depth());
+    const todo = atPage; atPage = [];
+    todo.forEach(f => f());
+    layersChanged();
+  }
+  // run f with the page's own entry current, not a layer's (addresses are only changed there)
+  function whenAtPage(f) {
+    if (traversing) atPage.push(f);
+    else if (depth()) { atPage.push(f); traverse(-depth()); }
+    else { f(); layersChanged(); }
+  }
+  function layersChanged() { setTimeout(matchLayers, 0); }
+  function matchLayers() {
+    if (traversing) return;
+    const want = layers().length, have = depth();
+    if (want < have) traverse(want - have);
+    else for (let i = have + 1; i <= want; i++) history.pushState({ layer: i }, '', location.href);
+  }
+  function initLayers() {
+    if (depth()) history.replaceState(null, '', location.href);   // reloaded while something was open: it no longer is
+    addEventListener('popstate', () => {
+      if (traversing) return arrived();
+      for (let open = layers(); open.length > depth(); open = layers()) open.pop()();
+      layersChanged();   // Forward onto the entry of a layer closed since
+    });
+    for (const ev of ['click', 'keydown']) document.addEventListener(ev, layersChanged, true);
   }
   function leaveMass() { massDate = null; massDay = null; prayerId = null; document.body.classList.remove('mass', 'prayer'); }
   // re-show what is on the page after a change of text, mode or settings
@@ -739,7 +788,7 @@
     if (seq !== goSeq) return;
     renderPrayer(p);
     const hash = `#/prayer/${p.id}`;
-    setHash(hash, !opts.fromHash && !opts.keepScroll);
+    setHash(hash, !opts.fromHash && !opts.keepScroll, p.title);
     if (!opts.keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
     $('#locText').textContent = `Prayers  ·  ${p.title}`;
     store.set('lastPrayer', p.id);
@@ -1061,7 +1110,7 @@
     }
     setLoc(v ? VNUM[`${code}.${c}.${v}`] : null);
     const hash = `#/${code}/${c}${v ? '/' + v : ''}`;
-    setHash(hash, !opts.fromHash && !opts.rerender);
+    setHash(hash, !opts.fromHash && !opts.rerender, opts.home ? '' : `${refName(code)} ${c}${v ? ':' + v : ''}`);
   }
   let navTm = null;
   // Words: one tab stop for the chapter, then the arrow keys move from word to word; Enter or Space opens the word.
@@ -1191,6 +1240,7 @@
     $('#panel').classList.remove('hidden');
     document.body.classList.add('panel-open');
     keepSelectionVisible();
+    layersChanged();
   }
   const isPhone = () => matchMedia('(max-width: 900px)').matches;
   // On phones the panel is a bottom sheet: make sure the selected word is not hidden behind it.
@@ -1216,6 +1266,7 @@
     $('#panelTitle').textContent = 'Word study';
     $('#panelBody').innerHTML = PANEL_HINT;
     selection = null; reapplyHighlight();
+    layersChanged();
   }
 
   // Word kinds (flashcard keys, concordances, parsing tables): New Testament g = Greek, l = Latin;
@@ -1618,11 +1669,13 @@
     behindDialog(true);
     if (opening) d.scrollTop = 0;
     d.focus({ preventScroll: true });
+    layersChanged();
   }
   function closeDialog() {
     if ($('#overlay').classList.contains('hidden')) return;
     $('#overlay').classList.add('hidden');
     behindDialog(false);
+    layersChanged();
     if (dialogFrom && dialogFrom.isConnected && dialogFrom !== document.body) dialogFrom.focus({ preventScroll: true });
     dialogFrom = null;
   }
@@ -2807,7 +2860,11 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncUserData(); });   // a sleeping tab may have missed the event
     window.addEventListener('hashchange', routeFromHash);
     // a link to the address already shown changes no address, so follow it here (a passage the reader has scrolled away from)
-    document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && !e.defaultPrevented) { e.preventDefault(); routeFromHash(); } });
+    document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const h = a.getAttribute('href');
+      if (h === location.hash) { e.preventDefault(); routeFromHash(); }
+      else if (depth() || traversing) { e.preventDefault(); whenAtPage(() => { location.hash = h; }); }   // the new page follows this one, not the window's entry
+    });
     document.addEventListener('keydown', e => {
       if (keyHandler && e.key !== 'Escape' && !$('#overlay').classList.contains('hidden') && !e.target.matches?.('input, textarea, select')) { keyHandler(e); if (keyHandler) return; }
       if (e.target.matches?.('input, textarea, select')) { if (e.key === 'Escape') { e.target.blur(); closeDialog(); } return; }
@@ -2819,7 +2876,8 @@
       else if (e.key === '/') { e.preventDefault(); openSearch(); }
     });
     $("#panelBody").innerHTML = PANEL_HINT;
-    routeFromHash() || go(S.book, S.chapter, null, { fromHash: true });   // the first page replaces, never adds, a history entry
+    initLayers();
+    routeFromHash() || go(S.book, S.chapter, null, { fromHash: true, home: true });   // the first page replaces, never adds, a history entry
     setTimeout(() => { navReady = true; }, 0);
     $('#content').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pw')) { e.preventDefault(); e.target.click(); } });
     $('#loading').remove();
