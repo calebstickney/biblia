@@ -257,7 +257,7 @@
   for (let i = 0; i < span; i++) { const d = new Date(today); d.setDate(d.getDate() + (FULL ? i : Math.floor(Math.random() * 366))); days.push(iso(d)); }
   for (const d of [...new Set(days)]) {
     await check(`Mass ${d}`, async () => {
-      const fresh = redrawn();
+      const fresh = win.location.hash.includes(d) ? () => true : redrawn();   // the day buttons clicked below may have opened it already
       win.location.hash = '#/mass/' + d;
       if (!await until(() => fresh() && $('.mass-head') && $$('#content .verse').length > 0 && win.location.hash.includes(d), 20000)) return 'readings did not show';
       for (const b of $$('#content [data-alt], #content [data-massday]').slice(0, 4)) { b.click(); await wait(250); const x = badIn(text('#content')); if (x) return x; }
