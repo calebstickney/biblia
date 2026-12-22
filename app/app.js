@@ -223,7 +223,7 @@
     let h = '';
     if (s.pre) h += esc(s.pre);
     if (!isSkip(s.t)) h += `<span class="w${s.red ? ' red' : ''}" data-t="bsb" data-n="${V.n}" data-i="${k}">${supplied(s.t)}</span>`;
-    if (s.fn) h += `<sup class="fn" data-fn="${esc(s.fn)}" title="Footnote">†</sup>`;
+    if (s.fn) h += `<sup class="fn" data-fn="${esc(s.fn)}" title="Footnote" tabindex="0" role="button" aria-label="Footnote">†</sup>`;
     if (s.post) h += esc(s.post);
     return h;
   }
@@ -231,8 +231,8 @@
     const r = VERSES[V.n];
     let h = '';
     if (bookmarks.includes(r)) h += '<span class="bm-ico" title="Bookmarked">★</span>';
-    if (notes[r]) h += `<span class="note-ico" data-note="${V.n}" title="${esc(notes[r])}">✎</span>`;
-    if (S.challoner && challonerNote(V)) h += `<span class="ch-ico" data-chnote="${V.n}" title="Challoner’s note">‡</span>`;
+    if (notes[r]) h += `<span class="note-ico" tabindex="0" role="button" aria-label="Your note" data-note="${V.n}" title="${esc(notes[r])}">✎</span>`;
+    if (S.challoner && challonerNote(V)) h += `<span class="ch-ico" tabindex="0" role="button" aria-label="Challoner’s note" data-chnote="${V.n}" title="Challoner’s note">‡</span>`;
     return h;
   }
   // ------------------------------------------------------------------ Challoner's notes (Douay-Rheims annotations)
@@ -282,7 +282,7 @@
     openPanel(`Catena Aurea — ${refOf(n)}`, '<div class="small" id="caWait">Loading the Catena Aurea…</div>');
     const wait = $('#caWait');
     let C;
-    try { C = await loadCatena(code); } catch (e) { if (wait.isConnected) $('#panelBody').innerHTML = '<div class="none">Could not load the Catena Aurea. If you are offline, open it once while connected so it is saved for offline use.</div>'; return; }
+    try { C = await loadCatena(code); } catch (e) { if (wait.isConnected) $('#panelBody').innerHTML = '<div class="none">Could not load the Catena Aurea. It is not saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings.</div>'; return; }
     if (!wait.isConnected) return;   // something else was opened meanwhile
     const i = C.s.indexOf(catenaSection(C, +c, +v));
     renderCatena(code, C, i);
@@ -1035,7 +1035,7 @@
     };
     const curated = () => {
       const cur = (window.BibliaPrayerWords || {})[lang + ':' + w];
-      if (cur) openPanel(title, curatedCard(lang, w, cur) + '<div class="card small">This form does not occur in the Scriptures of this edition.</div>');
+      if (cur) openPanel(title, curatedCard(lang, w, cur) + '<div class="card small">This form is explained here as the prayer uses it.</div>');
       return !!cur;
     };
     // not in Scripture: parse a Latin form with Whitaker's endings
@@ -1079,20 +1079,30 @@
     await loadNotes(code);
     if (seq !== goSeq) return;
     const same = !current.stale && current.book === code && current.c === c;
+    let kept = null;   // the verse being shown, when the same chapter is only drawn again
     if (!same || opts.rerender) {
       const keepScroll = opts.rerender && same && !v;
       const top = $('#reader').scrollTop;
+      const place = keepScroll && top > 0 ? placeInText() : null;
       current = { book: code, c };
       S.book = code; S.chapter = c; saveSettings(); store.set('last' + tmOf(code), [code, c]);
       renderChapter(book, c);
       keyPrep();
       syncNav();
       observeVerses();
-      if (keepScroll) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = top; $('#reader').style.scrollBehavior = ''; }
+      if (keepScroll) {
+        const rd = $('#reader'), el = place && document.getElementById('v' + place.n);
+        rd.style.scrollBehavior = 'auto';
+        rd.scrollTop = top;
+        if (el) rd.scrollTop += el.getBoundingClientRect().top - rd.getBoundingClientRect().top - place.off;
+        rd.style.scrollBehavior = '';
+        if (el && place.pinned) kept = { n: place.n, top: rd.scrollTop };
+        if (el) holdPlace(el, seq);
+      }
       else if (!v) { $('#reader').style.scrollBehavior = 'auto'; $('#reader').scrollTop = 0; $('#reader').style.scrollBehavior = ''; }
       if (selection) reapplyHighlight();
     }
-    pinned = null;
+    pinned = kept;
     ignoreScrollUntil = Date.now() + 400;
     if (v) {
       const n = VNUM[`${code}.${c}.${v}`];
@@ -1105,12 +1115,41 @@
         rd.style.scrollBehavior = '';
         document.scrollingElement.scrollTop = 0;
         pinned = { n, top: rd.scrollTop };   // show this verse in the location bar until the reader scrolls away
+        holdPlace(el, seq);
         el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       }
     }
+    if (kept) v = VERSES[kept.n].split('.')[2];
     setLoc(v ? VNUM[`${code}.${c}.${v}`] : null);
     const hash = `#/${code}/${c}${v ? '/' + v : ''}`;
     setHash(hash, !opts.fromHash && !opts.rerender, opts.home ? '' : `${refName(code)} ${c}${v ? ':' + v : ''}`);
+  }
+  // Where the reader is, by verse rather than by pixels: another text or layout makes the same chapter longer or shorter.
+  function placeInText() {
+    const rd = $('#reader'), rr = rd.getBoundingClientRect();
+    const at = el => el.getBoundingClientRect().top - rr.top;
+    if (pinned && Math.abs(rd.scrollTop - pinned.top) < 60) {
+      const el = document.getElementById('v' + pinned.n);
+      if (el) return { n: pinned.n, off: at(el), pinned: true };
+    }
+    const vs = $$('#content [id^="v"][data-n]');
+    const el = vs.find(x => at(x) >= 0 && at(x) < rr.height) || vs.find(x => x.getBoundingClientRect().bottom > rr.top);
+    return el ? { n: +el.dataset.n, off: at(el) } : null;
+  }
+  // A font that arrives after the chapter is drawn (the first Greek or Hebrew) changes its length: put the verse back,
+  // unless the reader has moved on.
+  function holdPlace(el, seq) {
+    const f = document.fonts;
+    if (!f || f.status !== 'loading') return;
+    const rd = $('#reader'), at = () => el.getBoundingClientRect().top - rd.getBoundingClientRect().top;
+    const top = rd.scrollTop, off = at();
+    f.ready.then(() => {
+      if (seq !== goSeq || !el.isConnected || Math.abs(rd.scrollTop - top) > 2) return;
+      rd.style.scrollBehavior = 'auto';
+      rd.scrollTop += at() - off;
+      rd.style.scrollBehavior = '';
+      if (pinned && Math.abs(pinned.top - top) <= 2) pinned.top = rd.scrollTop;
+    });
   }
   let navTm = null;
   // Words: one tab stop for the chapter, then the arrow keys move from word to word; Enter or Space opens the word.
@@ -1607,7 +1646,13 @@
   }
   const KIND_TEXT = { g: 'grc', s: 'grc', h: 'heb', l: 'lat', v: 'lat' };
   async function showConcordance(kind, key) {
-    if (KIND[kind].tm === 'OT') { try { await loadLexOT(); } catch (e) { openPanel('Concordance', '<div class="none">Could not load the Old Testament dictionary. Connect once to save it for offline use.</div>'); return; } }
+    if (KIND[kind].tm === 'OT' && !D.lexOT) {
+      openPanel('Concordance', '<div class="small" id="concWait">Loading…</div>');
+      const wait = $('#concWait');
+      let ok = true;
+      try { await loadLexOT(); } catch (e) { ok = false; }
+      if (!wait.isConnected) return;   // the reader has opened something else meanwhile
+      if (!ok) { openPanel('Concordance', '<div class="none">The Old Testament dictionary is not saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings.</div>'); return; } }
     const L = KIND[kind].lex();
     const list = decode(concList(kind, key));
     let title, head;
@@ -1643,7 +1688,7 @@
         const idx = wordsOf(V, kind, key);
         const dra = new Set();   // the Douay-Rheims words linked to them
         idx.forEach(i => related(V, mainT, i).dra.forEach(k => dra.add(k)));
-        return `<div class="conc-item" data-goto="${n}"><div class="conc-ref">${esc(refOf(n))}</div>
+        return `<div class="conc-item" tabindex="0" role="link" data-goto="${n}"><div class="conc-ref">${esc(refOf(n))}</div>
           <div class="ctx ${mainT === 'grc' ? 'grc-txt' : mainT === 'heb' ? 'heb' : ''}"${mainT === 'heb' ? ' dir="rtl" lang="he"' : ''}>${plainVerse(V, mainT, idx)}</div>
           <div class="conc-sub">${plainVerse(V, 'dra', dra)}</div></div>`;
       }).join('');
@@ -1738,7 +1783,7 @@
     const ref = parseRef(q);
     if (ref && ref.error) { out.innerHTML = `<div class="none">${esc(ref.error)}</div>`; return; }
     if (ref) { closeDialog(); go(ref.code, ref.c, ref.v); return; }
-    if (tm === 'OT') { try { await loadLexOT(); } catch (e) { out.innerHTML = '<div class="none">Could not load the Old Testament. Connect once to save it for offline use.</div>'; return; } }
+    if (tm === 'OT') { try { await loadLexOT(); } catch (e) { out.innerHTML = '<div class="none">The Old Testament is not saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings.</div>'; return; } }
     const L = tm === 'OT' ? D.lexOT : LEX;
     // lexical searches: a Strong's number, or an exact Greek / Hebrew dictionary form
     const gk = tm === 'OT' ? 's' : 'g';
@@ -1754,7 +1799,7 @@
       const fq = fold(q);
       // every dictionary word spelled so (דבר is both "word" and "plague")
       const hits = Object.keys(L[field] || {}).filter(k => fold(L[field][k][0]) === fq && concList(kind, k));
-      if (hits.length) out.innerHTML = hits.map(hit => `<div class="result" data-lex="${kind}:${hit}"><div class="ref">Dictionary form match</div><div class="txt ${kind === 'h' ? 'heb' : 'grc'}">${esc(L[field][hit][0])} — every occurrence (${/^\d+$/.test(hit) ? (kind === 'h' ? 'H' : 'G') + hit : 'LSJ'})</div>${L[field][hit][2] ? `<div class="small">${esc(L[field][hit][2].replace(/[{}]/g, '').slice(0, 90))}</div>` : ''}</div>`).join('') + '<div id="sres2"></div>';
+      if (hits.length) out.innerHTML = hits.map(hit => `<div class="result" tabindex="0" role="link" data-lex="${kind}:${hit}"><div class="ref">Dictionary form match</div><div class="txt ${kind === 'h' ? 'heb' : 'grc'}">${esc(L[field][hit][0])} — every occurrence (${/^\d+$/.test(hit) ? (kind === 'h' ? 'H' : 'G') + hit : 'LSJ'})</div>${L[field][hit][2] ? `<div class="small">${esc(L[field][hit][2].replace(/[{}]/g, '').slice(0, 90))}</div>` : ''}</div>`).join('') + '<div id="sres2"></div>';
     };
     lexHit('greek', gk, /[Ͱ-Ͽἀ-῿]/);
     if (tm === 'OT') lexHit('hebrew', 'h', /[א-ת]/);
@@ -1783,7 +1828,7 @@
     tgt.innerHTML = `<div class="small" style="margin:6px 0">${res.length >= 1000 ? 'First 1000' : res.length} verse${res.length === 1 ? '' : 's'} found</div>` +
       res.map(([n, p, a, l]) => {
         const mapped = markFolded(p, norm, a, l);
-        return `<div class="result" data-goto="${n}"><div class="ref">${esc(refOf(n))}</div><div class="txt ${t === 'grc' ? 'grc' : t === 'heb' ? 'heb' : ''}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${mapped}</div></div>`;
+        return `<div class="result" tabindex="0" role="link" data-goto="${n}"><div class="ref">${esc(refOf(n))}</div><div class="txt ${t === 'grc' ? 'grc' : t === 'heb' ? 'heb' : ''}"${t === 'heb' ? ' dir="rtl" lang="he"' : ''}>${mapped}</div></div>`;
       }).join('');
   }
   function markFolded(p, norm, a, l) {
@@ -1861,7 +1906,7 @@
   function openNotes() {
     const refs = [...new Set([...bookmarks, ...Object.keys(notes)])].filter(r => VNUM[r] !== undefined).sort((a, b) => BOOK_IX[a.split('.')[0]] - BOOK_IX[b.split('.')[0]] || VNUM[a] - VNUM[b]);
     dialog(`<h2>Bookmarks &amp; notes ${closeBtn}</h2>${refs.length ? '' : '<div class="none">No bookmarks or notes yet. Click a verse number to bookmark a verse or write a note.</div>'}
-      ${refs.map(r => `<div class="result" data-goto="${VNUM[r]}"><div class="ref">${bookmarks.includes(r) ? '★ ' : ''}${esc(refOf(VNUM[r]))}</div>${notes[r] ? `<div class="txt">${esc(notes[r])}</div>` : ''}</div>`).join('')}
+      ${refs.map(r => `<div class="result" tabindex="0" role="link" data-goto="${VNUM[r]}"><div class="ref">${bookmarks.includes(r) ? '★ ' : ''}${esc(refOf(VNUM[r]))}</div>${notes[r] ? `<div class="txt">${esc(notes[r])}</div>` : ''}</div>`).join('')}
       <div class="btnrow" style="margin-top:14px"><button id="exportNotes">Export notes, bookmarks &amp; flashcards (.json)</button><label class="small"><button id="importBtn">Import…</button><input type="file" id="importNotes" accept=".json" class="hidden"></label></div>`);
     $('#exportNotes').onclick = exportBackup;
     $('#importBtn').onclick = () => $('#importNotes').click();
@@ -2268,7 +2313,7 @@
     const ot = KIND[kind].tm === 'OT';
     dialog(`<h2>${{ g: 'Greek', s: 'Greek (Septuagint)', h: 'Hebrew', l: 'Latin', v: 'Latin' }[kind]} parsing table ${closeBtn}</h2><div id="paraBody" class="small">Loading…</div>`);
     const body = $('#paraBody');
-    try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { body.innerHTML = '<div class="none">Could not load the tables. If you are offline, open the app once while connected so they are saved.</div>'; return; }
+    try { await loadParadigms(ot); if (ot) await loadLexOT(); } catch (e) { body.innerHTML = '<div class="none">Could not load the tables. They are not saved on this device yet. When you have a connection, choose “Save everything for offline use” in Settings.</div>'; return; }
     if (!body.isConnected) return;   // another dialog was opened meanwhile
     body.className = '';
     body.innerHTML = kind === 'h' ? hebrewParadigm(key, extra) : kind === 'g' || kind === 's' ? greekParadigm(key, extra, ot) : latinParadigm(+key, extra && decodeURIComponent(extra), ot);
@@ -2866,6 +2911,7 @@
       else if (depth() || traversing) { e.preventDefault(); whenAtPage(() => { location.hash = h; }); }   // the new page follows this one, not the window's entry
     });
     document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches?.('.result, .conc-item, sup.fn, .note-ico, .ch-ico')) { e.preventDefault(); e.target.click(); return; }
       if (keyHandler && e.key !== 'Escape' && !$('#overlay').classList.contains('hidden') && !e.target.matches?.('input, textarea, select')) { keyHandler(e); if (keyHandler) return; }
       if (e.target.matches?.('input, textarea, select')) { if (e.key === 'Escape') { e.target.blur(); closeDialog(); } return; }
       const open = !$('#overlay').classList.contains('hidden'), menu = $('.menu');

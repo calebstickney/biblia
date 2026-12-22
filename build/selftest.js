@@ -153,7 +153,7 @@
     $('#notesBtn').click(); await until(() => /self-test note/.test(text('#dialog')), 3000);
     const d = text('#dialog');
     if (!/self-test note/.test(d)) return 'note not listed';
-    if (!/★ John 3:16/.test(d)) return 'bookmark not listed';
+    if (!/★ John 3:16/.test(d)) return 'bookmark not listed; saved: ' + win.localStorage.getItem('ntselftest.bookmarks') + '; list: ' + d.slice(0, 200);
     await closeAll();
     vn().click(); await until(() => $('[data-a="note"]'), 3000); $('[data-a="note"]').click(); await until(() => $('#noteDel'), 3000); $('#noteDel').click(); await wait(150);
     vn().click(); await until(() => $('[data-a="bm"]'), 3000); $('[data-a="bm"]').click(); await wait(150); await closeAll();
@@ -172,11 +172,12 @@
   const search = async (tm, t, q) => {
     await booksOf(tm); await closeAll();
     $('#searchBtn').click(); await until(() => $('#sq'), 3000);
+    $('#panelBody').innerHTML = '';   // not the last search's results
     $('#sq').value = q; $('#st').value = t; $('#sgo').click();
     // a Strong's number opens the concordance in the side panel; anything else lists results in the window
     const strongs = /^[GH]\d+$/.test(q);
-    const inPanel = () => $$('#panelBody .result, #panelBody [data-goto]').length;
-    await until(() => strongs ? inPanel() > 0 : $$('#dialog .result').length > 0 || /No |not found|0 verses/i.test(text('#dialog')), 15000);
+    const inPanel = () => new RegExp(`Strong’s ${q}\\b`).test(text('#panelBody')) ? $$('#panelBody [data-goto]').length : 0;
+    await until(() => strongs ? inPanel() > 0 : $$('#dialog .result').length > 0 || /No |not found|0 verses/i.test(text('#dialog')), 45000);   // H430 needs nearly every Old Testament book: 12 s with three windows at work
     const n = strongs ? inPanel() : $$('#dialog .result').length;
     await closeAll();
     return n ? '' : `no results for “${q}” in ${t}`;
@@ -430,6 +431,51 @@
     if (!/Mother of the Church/.test(await mass('2020-06-01'))) return 'Mary, Mother of the Church, is missing on 1 June 2020';
     await mass('2027-02-31'); await wait(300);
     return $('#massDate').value === iso(today) ? '' : `31 February 2027 opened ${$('#massDate').value}`;
+  });
+  await check('another text or layout, or a bookmark, keeps the verse being read', async () => {
+    const bad = [], top = () => doc.querySelector('#content .vn[data-vn="' + n + '"]').getBoundingClientRect().top - $('#reader').getBoundingClientRect().top;
+    win.location.hash = '#/JHN/6/50'; await until(() => /6\/50$/.test(win.location.hash) && loc().c === 6 && $$('#content .vn').length > 40); await wait(600);
+    const n = $$('#content .vn').find(x => x.textContent.trim() === '50').dataset.vn, t0 = top();
+    const same = name => { const d = Math.abs(top() - t0); if (d > 40) bad.push(`${name}: verse 50 moved ${Math.round(d)}px`); if (!/6\/50$/.test(win.location.hash)) bad.push(`${name}: address ${win.location.hash}`); if (!/50/.test(text('#locText'))) bad.push(`${name}: bar says ${text('#locText')}`); };
+    $('.modes [data-mode="parallel"]').click(); await wait(500); same('side by side');
+    $('.modes [data-mode="reading"]').click(); await wait(500); same('reading');
+    $('#textTabs [data-t="lat"]').click(); await wait(500); same('Latin');
+    $('#textTabs [data-t="dra"]').click(); await wait(500); same('Douay-Rheims');
+    for (const name of ['bookmark', 'bookmark removed']) { $$('#content .vn').find(x => x.dataset.vn === n).click(); await wait(50); $('.menu [data-a="bm"]').click(); await wait(400); same(name); }
+    return bad.join('; ');
+  });
+  await check('Enter opens a bookmark from the list', async () => {
+    await goTo('JHN', 6); $$('#content .vn')[4].click(); await wait(50); $('.menu [data-a="bm"]').click(); await wait(300);
+    const want = $$('#content .vn')[4].textContent.trim();
+    await goTo('JHN', 1); $('#notesBtn').click(); await wait(200);
+    const row = $$('#dialog .result').find(x => new RegExp('6:' + want + '$').test(x.querySelector('.ref').textContent.trim()));
+    if (!row) return 'the bookmark is not listed';
+    row.focus(); if (doc.activeElement !== row) return 'the row cannot be reached with the keyboard';
+    row.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    const ok = await until(() => new RegExp('JHN/6/' + want + '$').test(win.location.hash), 3000);
+    const v = $$('#content .vn')[4]; if (ok) { v.click(); await wait(50); $('.menu [data-a="bm"]').click(); await wait(200); }
+    return ok ? '' : 'Enter did not open the verse';
+  });
+  await check('prayer words are parsed as the prayer uses them', async () => {
+    win.location.hash = '#/prayer/our-father'; await until(() => doc.body.classList.contains('prayer') && $$('#content [data-prlang]').length > 0);
+    $('#content [data-prlang="grc"]').click(); if (!await until(() => $$('#content .pw').some(x => x.dataset.pw === 'grc|ἀφίεμεν'))) return 'the Greek did not show';
+    $$('#content .pw').find(x => x.dataset.pw === 'grc|ἀφίεμεν').click();
+    await until(() => /Parsing/.test(text('#panelBody')), 20000); const t = text('#panelBody');
+    $('#content [data-prlang="en"]')?.click(); $('#panelClose').click(); await wait(200);
+    return /present active indicative/.test(t) ? '' : `“${t.slice(0, 120)}”`;
+  });
+  await check('small text stands out enough from the paper in every theme', async () => {
+    const root = doc.documentElement, was = root.getAttribute('data-theme'), bad = [];
+    const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+    for (const th of ['light', 'sepia', 'dark']) {
+      root.setAttribute('data-theme', th); const cs = win.getComputedStyle(root), v = k => cs.getPropertyValue(k).trim();
+      for (const f of ['--muted', '--code', '--accent', '--red-letter']) for (const b of ['--bg', '--paper', '--panel', '--chip']) {
+        const [x, y] = [lum(v(f)), lum(v(b))].sort((p, q) => q - p), c = (x + .05) / (y + .05);
+        if (!(c >= 4.5)) bad.push(`${th} ${f} on ${b}: ${c.toFixed(1)}`);
+      }
+    }
+    if (was === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', was);
+    return bad.join('; ');
   });
   win.location.hash = '#/JHN/1'; await until(() => !doc.body.classList.contains('mass') && loc().b === 'JHN');
 

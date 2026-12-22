@@ -2,7 +2,7 @@
   --bg: #fbf8f1;
   --paper: #fffdf8;
   --ink: #26211b;
-  --muted: #7a6f60;
+  --muted: #6b6152;
   --faint: #e9e1d2;
   --line: #dcd1bd;
   --accent: #8a1c1c;      /* liturgical red */
@@ -20,7 +20,7 @@
   --size: 20px;
 }
 :root[data-theme="sepia"] {
-  --bg: #efe3c8; --paper: #f5ead2; --ink: #3b2c1a; --muted: #806a4c; --faint: #e2d2b0; --line: #d2bd94;
+  --bg: #efe3c8; --paper: #f5ead2; --ink: #3b2c1a; --muted: #66522f; --faint: #e2d2b0; --line: #d2bd94;
   --panel: #eadcbd; --chip: #e3d1ab; --hl: #f3d98a; --hl-strong: #e7b93d;
 }
 :root[data-theme="dark"] {
@@ -112,9 +112,9 @@ body.noheads .section-h, body.noheads .xref { display: none; }
 body.nored .w.red { color: inherit; }
 i.sup { color: var(--muted); }
 body.nosup i.sup { font-style: normal; color: inherit; }
-sup.fn { color: var(--accent-2); cursor: pointer; font-size: .6em; font-family: var(--font-ui); padding: 0 1px; }
-.note-ico { cursor: pointer; font-size: .7em; color: var(--accent-2); margin-left: 2px; }
-.bm-ico { font-size: .6em; color: var(--accent-2); vertical-align: super; }
+sup.fn { color: var(--code); cursor: pointer; font-size: .6em; font-family: var(--font-ui); padding: 0 1px; }
+.note-ico { cursor: pointer; font-size: .7em; color: var(--code); margin-left: 2px; }
+.bm-ico { font-size: .6em; color: var(--code); vertical-align: super; }
 .lab { font-size: .6em; color: var(--muted); }
 
 /* interlinear */
@@ -191,7 +191,7 @@ details.alts summary { cursor: pointer; color: var(--muted); }
 .result .txt { font-family: var(--font-text); font-size: 16px; }
 .result .txt.grc { font-family: var(--font-greek); }
 .result mark { background: var(--hl); color: inherit; }
-.plist h3 { font-family: var(--font-text); font-size: 17px; margin: 14px 0 4px; color: var(--accent-2); }
+.plist h3 { font-family: var(--font-text); font-size: 17px; margin: 14px 0 4px; color: var(--code); }
 .plist a { display: block; padding: 4px 6px; color: var(--ink); text-decoration: none; border-radius: 5px; }
 .plist a:hover { background: var(--faint); }
 .plist a span { color: var(--muted); font-size: 12.5px; margin-left: 6px; }
@@ -226,7 +226,7 @@ button.primary:hover { filter: brightness(1.08); }
 button:disabled { opacity: .5; cursor: default; }
 
 /* Challoner's notes */
-.ch-ico { cursor: pointer; font-family: var(--font-ui); font-size: .6em; font-weight: 700; color: var(--accent-2); vertical-align: super; padding: 0 2px; }
+.ch-ico { cursor: pointer; font-family: var(--font-ui); font-size: .6em; font-weight: 700; color: var(--code); vertical-align: super; padding: 0 2px; }
 .ch-ico:hover { color: var(--accent); }
 details.ch-intro { font-family: var(--font-text); font-size: calc(var(--size) * .82); line-height: 1.55; color: var(--ink); background: var(--panel); border: 1px solid var(--faint); border-radius: 8px; padding: 6px 14px; margin: 4px auto 10px; max-width: 680px; }
 details.ch-intro summary { cursor: pointer; color: var(--accent); font-size: 15px; }
@@ -262,7 +262,7 @@ table.para .nf { color: var(--line); }
 .fc-stats b { display: block; font-size: 26px; font-family: var(--font-text); color: var(--accent); font-weight: 600; }
 .fc-stats span { font-size: 12px; color: var(--muted); }
 .fc-card { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 26px 18px 18px; text-align: center; min-height: 190px; }
-.fc-new { position: absolute; top: 8px; left: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent-2); }
+.fc-new { position: absolute; top: 8px; left: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--code); }
 .fc-word { font-size: 40px; line-height: 1.2; }
 .fc-word.grc { font-family: var(--font-greek); }
 .fc-word.lat { font-family: var(--font-text); }
