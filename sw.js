@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Fonts (fonts/*.woff2): cache first, saved when first used, or all at once with the offline copy. A changed font needs a new file name. */
-const SHELL_CACHE = 'nt-shell-36';
+const SHELL_CACHE = 'nt-shell-37';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-2';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -19,6 +19,7 @@ const DATA_REFRESH = [
   { id: 'latin-senses-2026-12', match: /\/data\/(book_[^/]+|lexicon|lexicon_ot|lectionary)\.js$/ },   // every book: the right dictionary entry for each Vulgate word; missing words added; Mass reading citations corrected
   { id: 'text-fixes-2026-12', match: /\/data\/book_[^/]+\.js$/ },   // Douay-Rheims typing mistakes; Vulgate spacing before ! and ?
   { id: 'notes-fixes-2026-12', files: 'catena_JHN catena_LUK catena_MAT catena_MRK notes_1JN notes_GEN notes_JDG notes_JHN notes_MAL notes_PSA notes_REV notes_ROM notes_ZEC'.split(' ').map(k => `data/${k}.js`) },   // scanning mistakes in Challoner's notes and the Catena Aurea
+  { id: 'links-2026-12d', match: /\/data\/(book_[^/]+|lexicon|lexicon_ot|lectionary)\.js$/ },   // every book: word links retrained with all the texts as evidence; Latin senses and Septuagint glosses to match
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];

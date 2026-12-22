@@ -1,0 +1,31 @@
+// Word links verified by hand: a rebuild of the links must not undo them.
+//   osascript -l JavaScript build/checks/word_links.js [data dir]
+// Each line: verse, Douay-Rheims word, its Vulgate word, the start of the Hebrew or Greek word behind that ("" = not checked).
+// A word that comes more than once in its verse is given with its number: "love#2".
+ObjC.import('Foundation');
+const read = p => $.NSString.stringWithContentsOfFileEncodingError(p, 4, null).js;
+const parseData = s => JSON.parse(s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')));
+const LINKS = [
+  ['GEN 1:1', 'created', 'creavit', 'ברא'], ['GEN 1:2', 'moved', 'ferebatur', 'מרחפת'], ['GEN 1:2', 'of#1', 'abyssi', 'תהום'], ['GEN 1:2', 'darkness', 'tenebræ', 'וחשך'],
+  ['JDG 16:26', 'lad', 'puero', ''], ['NEH 9:19', 'way#2', 'iter', ''], ['1CH 26:29', 'business', 'opera', ''], ['GEN 8:3', 'going', 'euntes', ''],
+  ['PSA 23:1', 'ruleth', 'regit', 'רעי'], ['PSA 23:1', 'want', 'deerit', 'אחסר'], ['PSA 147:16', 'scattereth', 'spargit', ''], ['MIC 5:15', 'execute', 'faciam', ''],
+  ['JHN 21:15', 'love', 'amo', 'φιλῶ'], ['JHN 21:15', 'lovest', 'diligis', 'ἀγαπᾷς'], ['JHN 3:16', 'loved', 'dilexit', 'ἠγάπησεν'], ['JHN 3:16', 'world', 'mundum', 'κόσμον'],
+  ['MAT 6:12', 'debts', 'debita', 'ὀφειλήματα'], ['MAT 9:17', 'new#1', 'novum', 'νέον'], ['LUK 18:34', 'understood#2', 'intelligebant', 'ἐγίνωσκον'], ['ACT 7:36', 'doing', 'faciens', ''],
+  ['ACT 2:35', 'make', 'ponam', ''], ['HAB 1:14', 'ruler', 'principem', ''], ['WIS 8:3', 'glorifieth', 'glorificat', ''], ['1CO 4:20', 'of', 'Dei', ''],
+];
+function run(argv) {
+  const dir = argv[0] || 'data', books = {}, bad = [];
+  const plain = s => s.normalize('NFD').replace(/[\u0591-\u05c7]/g, '').normalize('NFC');
+  for (const [ref, dw, lw, hw] of LINKS) {
+    const [code, cv] = ref.split(' '), [c, v] = cv.split(':').map(Number);
+    const B = books[code] ||= parseData(read(`${dir}/book_${code}.js`)), V = B.chapters[c - 1].find(x => x.v === v);
+    const D = V.d.filter(Array.isArray), L = V.l.filter(Array.isArray), [w, k] = dw.split('#');
+    const d = D.filter(x => x[0] === w)[(k || 1) - 1];
+    if (!d) { bad.push(`${ref}: no “${dw}”`); continue; }
+    const l = L[d[1]];
+    if (!l || l[0] !== lw) { bad.push(`${ref} ${dw} → ${l ? l[0] : 'nothing'}, not ${lw}`); continue; }
+    if (hw) { const h = (V.hb && V.hb.length ? V.hb : V.g)[l[2]]; if (!h || !plain(h[0]).startsWith(hw)) bad.push(`${ref} ${lw} → ${h ? h[0] : 'nothing'}, not ${hw}`); }
+  }
+  if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));
+  return `word links: all ${LINKS.length} hand-checked links hold`;
+}

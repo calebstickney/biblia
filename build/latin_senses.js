@@ -153,7 +153,7 @@ const stems = new Map(), st = w => {
   stems.set(w, r); return r;
 };
 // Entries never to choose when there is another: noun doubles of ordinary adjectives, Roman abbreviations, doubtful homographs
-const BAN = [/^omnis, omnis|^omne,|^omnia\|/, /^cunct(us|a|um)(, [^|]*)?\|noun/, /^beatus, beati|^beatum, beati|^beo,/, /^benedictus, benedicti|^benedictum/, /^sepultus,/, /^suus[^|]*\|noun|^suum[^|]*\|noun/, /^scriptum, |^scriptus, scriptus/,
+const BAN = [/^ueneo,/, /^omnis, omnis|^omne,|^omnia\|/, /^cunct(us|a|um)(, [^|]*)?\|noun/, /^beatus, beati|^beatum, beati|^beo,/, /^benedictus, benedicti|^benedictum/, /^sepultus,/, /^suus[^|]*\|noun|^suum[^|]*\|noun/, /^scriptum, |^scriptus, scriptus/,
   /^collectus,|^datus, datus|^uetus[^|]*\|noun|^uolans|\|ministry \(of state|^adductus,|^abstractus,|^constitutum,/, /^nec\|adverb|^neque\|adverb|^itaque\|conj|^ait\|/, /^munero|^plus[^|]*\|noun/, /\|Nones \(pl\.\)|\|ante, abb|Aulus|\|Venus,|Germans \(pl/, /^secum, /, /^cateno|^contreo|^eo, eare|^sumo, sumere, sumsi/, /^tertio, |^nouo, /, /^spurius[^|]*\|noun|^sers?es/];
 const LEADIN = /^(in|de|a|ab|ad|ex|e|cum|per|pro|propter|sub|super|et|sed|aut|uel|nam|contra|post|ante|apud|o|ob|sine)$/;
 const ESSE = /^(est|sunt|erat|erant|erit|erunt|fuit|fuerunt|fuerat|fuerit|sit|sint|esset|essent|esse|sum|es)$/;

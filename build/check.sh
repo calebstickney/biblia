@@ -17,6 +17,7 @@ echo "== Biblia release checks"
 run_js build/checks/syntax.js "$ROOT"
 run_js build/checks/offline.js "$ROOT"
 run_js build/checks/data_integrity.js "$ROOT/data"
+run_js build/checks/word_links.js "$ROOT/data"
 run_js build/checks/readings.js "$ROOT"
 run_js build/checks/grammar.js "$ROOT"
 
