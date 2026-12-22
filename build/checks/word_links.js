@@ -1,6 +1,7 @@
 // Word links verified by hand: a rebuild of the links must not undo them.
 //   osascript -l JavaScript build/checks/word_links.js [data dir]
-// Each line: verse, Douay-Rheims word, its Vulgate word, the start of the Hebrew or Greek word behind that ("" = not checked).
+// Each line: verse, Douay-Rheims word, its Vulgate word, the start of the Hebrew or Greek word behind that ("" = not checked,
+// "-" = the Vulgate word must have no Hebrew or Greek link: these once pointed to an unrelated word).
 // A word that comes more than once in its verse is given with its number: "love#2".
 ObjC.import('Foundation');
 const read = p => $.NSString.stringWithContentsOfFileEncodingError(p, 4, null).js;
@@ -12,6 +13,8 @@ const LINKS = [
   ['JHN 21:15', 'love', 'amo', 'φιλῶ'], ['JHN 21:15', 'lovest', 'diligis', 'ἀγαπᾷς'], ['JHN 3:16', 'loved', 'dilexit', 'ἠγάπησεν'], ['JHN 3:16', 'world', 'mundum', 'κόσμον'],
   ['MAT 6:12', 'debts', 'debita', 'ὀφειλήματα'], ['MAT 9:17', 'new#1', 'novum', 'νέον'], ['LUK 18:34', 'understood#2', 'intelligebant', 'ἐγίνωσκον'], ['ACT 7:36', 'doing', 'faciens', ''],
   ['ACT 2:35', 'make', 'ponam', ''], ['HAB 1:14', 'ruler', 'principem', ''], ['WIS 8:3', 'glorifieth', 'glorificat', ''], ['1CO 4:20', 'of', 'Dei', ''],
+  ['SNG 8:5', 'apple', 'malo', 'התפוח'], ['2KI 20:12', 'heard', 'audierat', 'שמע'],
+  ['PSA 37:35', 'cedars', 'cedros', '-'], ['EXO 12:31', 'sacrifice', 'immolate', '-'], ['GEN 38:8', 'son', 'filium', '-'], ['LAM 4:11', 'Caph', 'Caph', '-'],
 ];
 function run(argv) {
   const dir = argv[0] || 'data', books = {}, bad = [];
@@ -24,6 +27,7 @@ function run(argv) {
     if (!d) { bad.push(`${ref}: no “${dw}”`); continue; }
     const l = L[d[1]];
     if (!l || l[0] !== lw) { bad.push(`${ref} ${dw} → ${l ? l[0] : 'nothing'}, not ${lw}`); continue; }
+    if (hw === '-') { if (l[2] >= 0) bad.push(`${ref} ${lw} is linked again, though nothing stands behind it`); continue; }
     if (hw) { const h = (V.hb && V.hb.length ? V.hb : V.g)[l[2]]; if (!h || !plain(h[0]).startsWith(hw)) bad.push(`${ref} ${lw} → ${h ? h[0] : 'nothing'}, not ${hw}`); }
   }
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));

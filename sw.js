@@ -20,6 +20,7 @@ const DATA_REFRESH = [
   { id: 'text-fixes-2026-12', match: /\/data\/book_[^/]+\.js$/ },   // Douay-Rheims typing mistakes; Vulgate spacing before ! and ?
   { id: 'notes-fixes-2026-12', files: 'catena_JHN catena_LUK catena_MAT catena_MRK notes_1JN notes_GEN notes_JDG notes_JHN notes_MAL notes_PSA notes_REV notes_ROM notes_ZEC'.split(' ').map(k => `data/${k}.js`) },   // scanning mistakes in Challoner's notes and the Catena Aurea
   { id: 'links-2026-12d', match: /\/data\/(book_[^/]+|lexicon|lexicon_ot|lectionary)\.js$/ },   // every book: word links retrained with all the texts as evidence; Latin senses and Septuagint glosses to match
+  { id: 'links-2026-12e', files: '1CH 1KI 1SA 2CH 2KI 2SA AMO DAN DEU ECC EST EXO EZK EZR GEN HAB HAG HOS ISA JDG JER JOB JOL JON JOS LAM LEV MAL MIC NAM NEH NUM OBA PRO PSA RUT SNG ZEC ZEP'.split(' ').map(b => `data/book_${b}.js`) },   // Old Testament: unsupported Latin-Hebrew links taken back
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
