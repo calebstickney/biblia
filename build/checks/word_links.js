@@ -15,11 +15,12 @@ const LINKS = [
   ['ACT 2:35', 'make', 'ponam', ''], ['HAB 1:14', 'ruler', 'principem', ''], ['WIS 8:3', 'glorifieth', 'glorificat', ''], ['1CO 4:20', 'of', 'Dei', ''],
   ['SNG 8:5', 'apple', 'malo', 'התפוח'], ['2KI 20:12', 'heard', 'audierat', 'שמע'],
   ['PSA 37:35', 'cedars', 'cedros', '-'], ['EXO 12:31', 'sacrifice', 'immolate', '-'], ['GEN 38:8', 'son', 'filium', '-'], ['LAM 4:11', 'Caph', 'Caph', '-'],
-  ['RUT 1:13', 'distress', 'angustia', 'מר'], ['RUT 1:16', 'people#1', 'Populus', 'עמך'], ['RUT 4:4', 'buy#2', 'emam', 'אגאל'], ['RUT 2:14', 'heaped', 'congessit', 'ויצבט'],   // read by hand (build/links/hand/)
+  ['RUT 1:13', 'distress', 'angustia', 'מר'], ['RUT 1:16', 'people#1', 'Populus', 'עמך'], ['RUT 4:4', 'buy#2', 'emam', 'אגאל'], ['RUT 2:14', 'heaped', 'congessit', 'ויצבט'],
+  ['GEN 1:16', 'lesser', 'minus', 'הקטן'], ['GEN 3:6', 'behold', 'aspectuque', 'להשכיל'], ['GEN 6:3', 'remain', 'permanebit', 'ידון'], ['GEN 6:14', 'pitch', 'linies', 'וכפרת'], ['GEN 1:11', 'bring', 'Germinet', 'תדשא'],   // read by hand (build/links/hand/)
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
-const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
-const DOUBT = [['RUT 4:6', 'l', 'carere', true], ['RUT 1:1', 'l', 'fames', false], ['GEN 1:1', 'l', 'creavit', false], ['GEN 1:1', 'd', 'created', false]];
+const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['GEN 4:9', 'num', 'μὴ', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
+const DOUBT = [['RUT 4:6', 'l', 'carere', true], ['RUT 1:1', 'l', 'fames', false], ['GEN 1:1', 'l', 'creavit', false], ['GEN 3:6', 'l', 'aspectuque', false], ['GEN 1:1', 'd', 'created', false]];
 function run(argv) {
   const dir = argv[0] || 'data', books = {}, bad = [];
   const plain = s => s.normalize('NFD').replace(/[\u0591-\u05c7]/g, '').normalize('NFC');

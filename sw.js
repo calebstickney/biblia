@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Fonts (fonts/*.woff2): cache first, saved when first used, or all at once with the offline copy. A changed font needs a new file name. */
-const SHELL_CACHE = 'nt-shell-38';
+const SHELL_CACHE = 'nt-shell-39';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-2';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -22,6 +22,7 @@ const DATA_REFRESH = [
   { id: 'links-2026-12d', match: /\/data\/(book_[^/]+|lexicon|lexicon_ot|lectionary)\.js$/ },   // every book: word links retrained with all the texts as evidence; Latin senses and Septuagint glosses to match
   { id: 'links-2026-12e', files: '1CH 1KI 1SA 2CH 2KI 2SA AMO DAN DEU ECC EST EXO EZK EZR GEN HAB HAG HOS ISA JDG JER JOB JOL JON JOS LAM LEV MAL MIC NAM NEH NUM OBA PRO PSA RUT SNG ZEC ZEP'.split(' ').map(b => `data/book_${b}.js`) },   // Old Testament: unsupported Latin-Hebrew links taken back
   { id: 'links-2026-12f', match: /\/data\/book_[^/]+\.js$/ },   // every book: Vulgate words tied directly to the Septuagint; uncertain links marked; Ruth corrected by hand
+  { id: 'links-2026-12g', files: ['data/book_GEN.js'] },   // Genesis 1-11: uncertain links read and corrected by hand
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
