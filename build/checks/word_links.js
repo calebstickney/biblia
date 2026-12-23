@@ -15,7 +15,11 @@ const LINKS = [
   ['ACT 2:35', 'make', 'ponam', ''], ['HAB 1:14', 'ruler', 'principem', ''], ['WIS 8:3', 'glorifieth', 'glorificat', ''], ['1CO 4:20', 'of', 'Dei', ''],
   ['SNG 8:5', 'apple', 'malo', 'התפוח'], ['2KI 20:12', 'heard', 'audierat', 'שמע'],
   ['PSA 37:35', 'cedars', 'cedros', '-'], ['EXO 12:31', 'sacrifice', 'immolate', '-'], ['GEN 38:8', 'son', 'filium', '-'], ['LAM 4:11', 'Caph', 'Caph', '-'],
+  ['RUT 1:13', 'distress', 'angustia', 'מר'], ['RUT 1:16', 'people#1', 'Populus', 'עמך'], ['RUT 4:4', 'buy#2', 'emam', 'אגאל'], ['RUT 2:14', 'heaped', 'congessit', 'ויצבט'],   // read by hand (build/links/hand/)
 ];
+// Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
+const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
+const DOUBT = [['RUT 4:6', 'l', 'carere', true], ['RUT 1:1', 'l', 'fames', false], ['GEN 1:1', 'l', 'creavit', false], ['GEN 1:1', 'd', 'created', false]];
 function run(argv) {
   const dir = argv[0] || 'data', books = {}, bad = [];
   const plain = s => s.normalize('NFD').replace(/[\u0591-\u05c7]/g, '').normalize('NFC');
@@ -30,6 +34,17 @@ function run(argv) {
     if (hw === '-') { if (l[2] >= 0) bad.push(`${ref} ${lw} is linked again, though nothing stands behind it`); continue; }
     if (hw) { const h = (V.hb && V.hb.length ? V.hb : V.g)[l[2]]; if (!h || !plain(h[0]).startsWith(hw)) bad.push(`${ref} ${lw} → ${h ? h[0] : 'nothing'}, not ${hw}`); }
   }
+  const verse = ref => { const [code, cv] = ref.split(' '), [c, v] = cv.split(':').map(Number); return (books[code] ||= parseData(read(`${dir}/book_${code}.js`))).chapters[c - 1].find(x => x.v === v); };
+  const marked = (V, k, i) => !!(V.uq && V.uq[k] && V.uq[k].includes(i));
+  for (const [ref, lw, gw, q] of DIRECT) {
+    const V = verse(ref), j = V.l.filter(Array.isArray).findIndex(x => x[0] === lw), at = (V.lg || []).findIndex((x, k) => k % 2 === 0 && x === j), g = at < 0 ? '-' : V.g[V.lg[at + 1]][0];
+    if (j < 0 || !g.normalize('NFC').startsWith(gw.normalize('NFC'))) bad.push(`${ref} ${lw} → ${g} in the Septuagint, not ${gw}`);
+    else if (marked(V, 'x', j) !== q) bad.push(`${ref} ${lw} → ${g}: ${q ? 'not ' : ''}marked uncertain`);
+  }
+  for (const [ref, k, w, q] of DOUBT) {
+    const V = verse(ref), i = V[k].filter(Array.isArray).findIndex(x => x[0] === w);
+    if (i < 0 || marked(V, k, i) !== q) bad.push(`${ref} ${w}: ${i < 0 ? 'not found' : q ? 'not marked uncertain' : 'marked uncertain'}`);
+  }
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));
-  return `word links: all ${LINKS.length} hand-checked links hold`;
+  return `word links: all ${LINKS.length + DIRECT.length + DOUBT.length} hand-checked links hold`;
 }

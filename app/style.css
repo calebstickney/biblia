@@ -480,6 +480,7 @@ body.prayer #bookSel, body.prayer #chapSel, body.prayer .bible-only, body.prayer
 @media (max-width: 600px) {
   body.prayer #backBible { height: 42px; padding: 0 12px; font-size: 15px; }
 }
+.unsure { font-size: 12.5px; line-height: 1.4; color: var(--muted); border-left: 3px dotted var(--muted); padding: 1px 0 1px 8px; margin: 2px 0 8px; }
 .def.word-note { border-left: 3px solid var(--accent-2); padding: 4px 0 4px 9px; margin: 8px 0; background: var(--faint); border-radius: 0 5px 5px 0; }
 /* a long option ("Douay-Rheims (English, from the Vulgate)") must not push a dialog's selector past a phone's edge */
 .srow select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }

@@ -308,6 +308,20 @@
   };
   for (const [b, c, re, want] of [['ROM', 1, /^Paulus/, /POW-loos/], ['ROM', 1, /^Paulus/, /Paul\b/], ['EXO', 20, /^sum/, /\bbe\b|exist/], ['JHN', 3, /^dilexit/, /love/], ['MAT', 14, /^quinque/, /five/], ['JHN', 8, /^responderunt/i, /DEH-roont/]])
     await check(`Latin word ${re.source} in ${b} ${c} says ${want.source}`, async () => { const t = await latCard(b, c, re); return want.test(t) ? '' : `card says “${t.slice(0, 160).replace(/\s+/g, ' ')}”`; });
+  // Vulgate words tied directly to the Septuagint, and the note on links with little support
+  await check('Joshua 7:3 “civitatem” shows πόλιν, without an uncertain note; πόλιν leads back', async () => {
+    const t = await latCard('JOS', 7, /^civitatem/); if (!/πόλιν/.test(t)) return 'no πόλιν in the card';
+    if ($('#panelBody .unsure')) return 'marked uncertain';
+    await useText('grc'); const w = $('#content .w.hl[data-t="grc"]'); if (!w) return 'πόλιν is not highlighted';
+    $('#panelBody').innerHTML = ''; w.click();
+    return await until(() => $$('#panelBody .big.lat').some(e => /civitatem/.test(e.textContent)), 5000) ? '' : 'πόλιν does not lead back to civitatem';
+  });
+  await check('Uncertain links carry a note (Ruth 4:6 “carere”), others none (Ruth 1:1 “fames”)', async () => {
+    await latCard('RUT', 4, /^carere/); const n = $('#panelBody .unsure');
+    if (!n || !/^Uncertain link/.test(n.textContent)) return 'no note on carere';
+    if ($('#panelBody .card.primary .unsure')) return 'the word clicked is itself marked';
+    await latCard('RUT', 1, /^fames/); return $('#panelBody .unsure') ? 'fames is marked' : '';
+  });
   await check('John 1:1 θεός: the definition begins “a deity”', async () => {
     await goTo('JHN', 1); await useText('grc');
     const w = wordsOf('grc').find(e => /^θεο/.test(e.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())); if (!w) return 'θεός not found';

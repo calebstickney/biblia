@@ -50,6 +50,21 @@ function run(argv) {
           if (V.gh.length !== (V.g || []).length) add('gh length', ref);
           V.gh.forEach((k, i) => { if (!(Number.isInteger(k) && k >= -1 && k < (V.hb || []).length)) add('Septuagint → Hebrew out of range', `${ref} ${i}→${k}`); });
         }
+        if (V.lg) {
+          if (V.lg.length % 2 || !V.lg.length) add('lg length', ref);
+          if (!(V.hb || []).length) add('lg without Hebrew', ref);
+          const seenL = new Set();
+          for (let k = 0; k < V.lg.length; k += 2) {
+            const j = V.lg[k], g = V.lg[k + 1];
+            if (!lw[j] || !(V.g || [])[g] || seenL.has(j)) add('Latin → Septuagint out of range or twice', `${ref} ${j}→${g}`);
+            else if (lw[j][2] >= 0 && (V.gh || []).includes(lw[j][2])) add('Latin → Septuagint where the Hebrew already leads there', `${ref} ${lw[j][0]}`);
+            seenL.add(j);
+          }
+        }
+        if (V.uq) Object.entries(V.uq).forEach(([k, xs]) => {
+          const linked = { d: i => dw[i] && dw[i][1] >= 0, l: i => lw[i] && lw[i][2] >= 0, g: i => V.gh && V.gh[i] >= 0, x: i => (V.lg || []).some((x, q) => q % 2 === 0 && x === i) }[k];
+          if (!linked || !xs.length || new Set(xs).size !== xs.length || !xs.every(linked)) add('uncertain mark on a word without a link', `${ref} ${k} ${xs}`);
+        });
         (V.e || []).forEach(s => { if (s.g !== undefined && !(s.g >= 0 && s.g < H.length)) add('BSB segment out of range', `${ref} ${s.t}`); });
       });
     });

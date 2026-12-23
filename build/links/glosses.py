@@ -5,7 +5,7 @@ def bare_text(b):      # a book without its links and Septuagint glosses: this m
         for V in ch:
             for w in words(V['d']): w[1] = 0
             for w in words(V.get('l') or []): w[2] = 0; w[4] = 0
-            V.pop('ga', None); V.pop('gh', None)
+            for k in ('ga', 'gh', 'lg', 'uq'): V.pop(k, None)
             if V['n'] >= LOT['n0']:
                 for g in V.get('g') or []: del g[3:]
     return b

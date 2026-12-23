@@ -1242,20 +1242,42 @@
   // ------------------------------------------------------------------ alignment: related tokens across texts
   // Every verse links its texts through a hub: the Hebrew (Old Testament, where there is a Hebrew text) or the Greek.
   // V.ga: hub word -> Latin words; Latin word [2]: its hub word; V.e[k].g: BSB segment -> hub word; V.gh: Greek word -> Hebrew word.
+  // V.lg: [Latin word, Greek word, ...]: Vulgate words tied directly to the Septuagint, where the way through the Hebrew shows none.
+  // V.uq: the links that little supports, by the word they start from: d Douay, l Vulgate, g Septuagint, x Vulgate words of V.lg.
+  // R.unsure: the words that were reached only through such a link.
   function related(V, t, i) {
     const lw = LW(V), dw = DW(V);
     const hub = V.hb ? 'heb' : 'grc';
-    const R = { grc: new Set(), lat: new Set(), dra: new Set(), bsb: new Set(), heb: new Set() };
-    const latFromHub = h => (V.ga[h] || []).forEach(j => R.lat.add(j));
-    const draFromLat = j => (lw[j] ? draLinks(V, lw[j]) : []).forEach(k => R.dra.add(k));
-    const bsbFromHub = h => V.e.forEach((s, k) => { if (s.g === h && !isSkip(s.t)) R.bsb.add(k); });
-    const grcFromHeb = h => { if (V.gh) V.gh.forEach((x, gi) => { if (x === h) R.grc.add(gi); }); };
-    const hubOnly = h => { R[hub].add(h); bsbFromHub(h); if (hub === 'heb') grcFromHeb(h); };
-    if (t === hub) { hubOnly(i); latFromHub(i); R.lat.forEach(draFromLat); }
-    else if (t === 'grc') { R.grc.add(i); const h = V.gh ? V.gh[i] : -1; if (h >= 0) { R.heb.add(h); bsbFromHub(h); latFromHub(h); R.lat.forEach(draFromLat); } }
-    else if (t === 'lat') { R.lat.add(i); const h = lw[i] && lw[i][2]; if (h >= 0) hubOnly(h); draFromLat(i); }
-    else if (t === 'dra') { R.dra.add(i); const j = dw[i] && dw[i][1]; if (j >= 0) { R.lat.add(j); const h = lw[j][2]; if (h >= 0) hubOnly(h); } }
-    else if (t === 'bsb') { R.bsb.add(i); const h = V.e[i].g; if (h !== undefined) { R[hub].add(h); if (hub === 'heb') grcFromHeb(h); latFromHub(h); R.lat.forEach(draFromLat); } }
+    const sets = () => ({ grc: new Set(), lat: new Set(), dra: new Set(), bsb: new Set(), heb: new Set() });
+    const R = sets(); R.unsure = sets();
+    const weak = (k, x) => !!(V.uq && V.uq[k] && V.uq[k].includes(x));
+    const put = (k, x, q) => {
+      if (!R[k].has(x)) { R[k].add(x); if (q) R.unsure[k].add(x); }
+      else if (!q) R.unsure[k].delete(x);
+    };
+    const latFromHub = (h, q) => (V.ga[h] || []).forEach(j => put('lat', j, q || weak('l', j)));
+    const draFromLat = (j, q) => (lw[j] ? draLinks(V, lw[j]) : []).forEach(k => put('dra', k, q || weak('d', k)));
+    const draFromAllLat = () => R.lat.forEach(j => draFromLat(j, R.unsure.lat.has(j)));
+    const bsbFromHub = (h, q) => V.e.forEach((s, k) => { if (s.g === h && !isSkip(s.t)) put('bsb', k, q); });
+    const grcFromHeb = (h, q) => { if (V.gh) V.gh.forEach((x, gi) => { if (x === h) put('grc', gi, q || weak('g', gi)); }); };
+    const hubOnly = (h, q) => { put(hub, h, q); bsbFromHub(h, q); if (hub === 'heb') grcFromHeb(h, q); };
+    const direct = f => { if (V.lg) for (let k = 0; k < V.lg.length; k += 2) f(V.lg[k], V.lg[k + 1]); };
+    const grcFromLat = (j, q) => direct((l, g) => { if (l === j) put('grc', g, q || weak('x', l)); });
+    if (t === hub) { hubOnly(i); latFromHub(i); draFromAllLat(); }
+    else if (t === 'grc') {
+      put('grc', i);
+      const h = V.gh ? V.gh[i] : -1, q = weak('g', i);
+      if (h >= 0) { put('heb', h, q); bsbFromHub(h, q); latFromHub(h, q); }
+      direct((l, g) => { if (g === i) put('lat', l, weak('x', l)); });
+      draFromAllLat();
+    }
+    else if (t === 'lat') { put('lat', i); const h = lw[i] && lw[i][2]; if (h >= 0) hubOnly(h, weak('l', i)); grcFromLat(i); draFromLat(i); }
+    else if (t === 'dra') {
+      put('dra', i);
+      const j = dw[i] && dw[i][1], q = weak('d', i);
+      if (j >= 0) { put('lat', j, q); const h = lw[j][2]; if (h >= 0) hubOnly(h, q || weak('l', j)); grcFromLat(j, q); }
+    }
+    else if (t === 'bsb') { put('bsb', i); const h = V.e[i].g; if (h !== undefined) { put(hub, h); if (hub === 'heb') grcFromHeb(h); latFromHub(h); draFromAllLat(); } }
     return R;
   }
 
@@ -1604,18 +1626,25 @@
     const hub = V.hb ? 'heb' : 'grc';
     const none = (title, msg) => `<div class="card"><h4><span>${title}</span></h4><div class="none">${msg}</div></div>`;
     const cards = { grc: '', lat: '', dra: '', bsb: '', heb: '' };
-    if (hasText(VERSES[n].split('.')[0], 'heb')) cards.heb = [...R.heb].map(hi => hebrewCard(V, hi, t === 'heb')).join('') ||
+    // a small note under the heading of a card that was reached through a link with little support
+    const note = (html, words) => html.replace('</h4>', `</h4><div class="unsure"><b>Uncertain link${words ? ': ' + esc(words) : ''}.</b> This may not be the matching word.</div>`);
+    const mark = (k, x, html) => R.unsure[k].has(x) ? note(html) : html;
+    const markEnglish = (k, html) => {
+      const q = [...R.unsure[k]].sort((a, b) => a - b), w = x => k === 'dra' ? DW(V)[x][0] : cleanGloss(V.e[x].t);
+      return !q.length ? html : note(html, q.length < R[k].size ? q.map(x => `“${w(x)}”`).join(', ') : '');
+    };
+    if (hasText(VERSES[n].split('.')[0], 'heb')) cards.heb = [...R.heb].map(hi => mark('heb', hi, hebrewCard(V, hi, t === 'heb'))).join('') ||
       none('Hebrew', !V.hb || !V.hb.length ? 'This verse is not in the Hebrew Bible; it has come down in Greek.' : t === 'bsb' ? 'This English word is supplied by the translator for sense; it has no separate Hebrew word.' : 'No corresponding Hebrew word was identified. The Vulgate and the Septuagint often render the Hebrew freely, add a word for sense, or follow a different text.');
-    cards.grc = [...R.grc].map(gi => greekCard(V, gi, t === 'grc')).join('') ||
+    cards.grc = [...R.grc].map(gi => mark('grc', gi, greekCard(V, gi, t === 'grc'))).join('') ||
       none(ot ? 'Greek (Septuagint)' : 'Greek', !V.g.length ? 'This verse is not in the Septuagint.'
         : hub === 'heb' ? 'No corresponding Septuagint word was identified. The Septuagint is an ancient translation of the Hebrew and often renders it freely or follows a different Hebrew text.'
         : t === 'lat' || t === 'dra'
           ? (ot ? 'No corresponding Greek word was identified. St. Jerome’s Latin of this book often follows a different text from the Greek.' : 'No corresponding Greek word was identified. The Vulgate (and the Douay-Rheims made from it) sometimes follows a different manuscript tradition from the modern critical Greek text used here, or supplies a word for sense.')
           : 'This English word is supplied by the translator for sense; it has no separate Greek word.');
-    cards.lat = [...R.lat].sort((a, b) => a - b).map(j => latinCard(V, j, t === 'lat')).join('') ||
+    cards.lat = [...R.lat].sort((a, b) => a - b).map(j => mark('lat', j, latinCard(V, j, t === 'lat'))).join('') ||
       none('Latin (Vulgate)', `No corresponding Latin word identified (${hub === 'heb' ? 'Latin often expresses Hebrew particles, prefixes and pronoun endings through word endings or word order' : 'Greek articles and particles often have no Latin equivalent, and Latin expresses some Greek words through word endings'}).`);
-    cards.dra = englishCard(V, 'dra', R.dra, t === 'dra');
-    if (hasText(VERSES[n].split('.')[0], 'bsb')) cards.bsb = englishCard(V, 'bsb', R.bsb, t === 'bsb');
+    cards.dra = markEnglish('dra', englishCard(V, 'dra', R.dra, t === 'dra'));
+    if (hasText(VERSES[n].split('.')[0], 'bsb')) cards.bsb = markEnglish('bsb', englishCard(V, 'bsb', R.bsb, t === 'bsb'));
     const order = [t, ...['heb', 'grc', 'lat', 'dra', 'bsb'].filter(x => x !== t)];
     const word = t === 'grc' ? V.g[i][0] : t === 'heb' ? V.hb[i][0].replace(/[׃׀]/g, '') : t === 'lat' ? LW(V)[i][0] : t === 'dra' ? DW(V)[i][0] : cleanGloss(V.e[i].t);
     openPanel(`“⁨${word}⁩” — ${refOf(n)}`, order.map(x => cards[x]).join('') + verseContext(V));   // isolate the word so Hebrew does not flip the quotation marks
@@ -1957,7 +1986,7 @@
         <h3>Verse numbers</h3>
         <p>The Old Testament follows the Hebrew and English verse numbers (as the Catholic lectionary and modern Catholic Bibles do: Psalm 23 is “The Lord is my shepherd”). The Vulgate and Douay-Rheims number many Psalms one lower (Psalm 22 there); a note under each chapter heading gives their number, and each Latin verse is placed beside the Hebrew verse it translates. Tobit, Judith, Esther, 1–2 Maccabees, Wisdom, Sirach, Baruch and Daniel follow the Vulgate and Douay-Rheims numbering, which includes the parts found only in Greek (Esther 10:4–16:24, Daniel 3:24–90 and chapters 13–14).</p>
         <h3>How words are linked</h3>
-        <p>BSB ↔ Hebrew and BSB ↔ Greek links come from the Berean interlinear tables. The other links (Vulgate ↔ Hebrew, Septuagint ↔ Hebrew, Vulgate ↔ Greek, Douay-Rheims ↔ Vulgate) were computed by statistical word alignment across each Testament; they are reliable for most content words but are machine-made, so treat an occasional odd link with caution.</p>
+        <p>BSB ↔ Hebrew and BSB ↔ Greek links come from the Berean interlinear tables. The other links (Vulgate ↔ Hebrew, Septuagint ↔ Hebrew, Vulgate ↔ Greek, Douay-Rheims ↔ Vulgate) were computed by statistical word alignment across each Testament; they are reliable for most content words but are machine-made, so treat an occasional odd link with caution. A link with little support is marked “Uncertain link” on the word card. The links of the book of Ruth were read and corrected one by one, by an AI.</p>
         <h3>Notes and commentary</h3>
         <p><b>Challoner’s notes</b>: the annotations, book introductions and chapter summaries printed with the Douay-Rheims, for both Testaments (from the Project Gutenberg edition, public domain). <b>Catena Aurea</b>: St. Thomas Aquinas’s chain of patristic commentary on the four Gospels, translated under John Henry Newman (Oxford, 1841–45; public domain; text from isidore.co).</p>
         <h3>Lexicons</h3>
