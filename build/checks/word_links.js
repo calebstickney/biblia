@@ -37,6 +37,12 @@ const LINKS = [
   ['ROM 1:20', 'world', 'mundi', 'κόσμου'], ['ROM 3:25', 'propitiation', 'propitiationem', 'ἱλαστήριον'], ['ROM 5:14', 'figure', 'forma', 'τύπος'], ['ROM 7:24', 'body', 'corpore', 'σώματος'], ['ROM 8:13', 'deeds', 'facta', 'πράξεις'],
   ['ROM 9:21', 'potter', 'figulus', 'κεραμεὺς'], ['ROM 11:20', 'unbelief', 'incredulitatem', 'ἀπιστίᾳ'], ['ROM 11:33', 'depth', 'altitudo', 'βάθος'], ['ROM 12:6', 'different', 'differentes', 'διάφορα'], ['ROM 12:16', 'minding', 'sapientes', 'φρονοῦντες'],
   ['ROM 13:4', 'sword', 'gladium', 'μάχαιραν'], ['ROM 13:7', 'tribute#1', 'tributum', 'φόρον'], ['ROM 13:12', 'passed', 'præcessit', 'προέκοψεν'], ['ROM 16:14', 'Hermes', 'Hermen', 'Ἑρμῆν'], ['ROM 16:9', 'Urbanus', 'Urbanum', 'Οὐρβανὸν'],
+  ['1CO 2:9', 'entered', 'ascendit', 'ἀνέβη'], ['1CO 2:10', 'his', 'suum', '-'], ['1CO 3:8', 'are', 'sunt', 'εἰσιν'], ['1CO 3:22', 'come', 'futura', 'μέλλοντα'], ['1CO 4:9', 'appointed', 'destinatos', 'ἐπιθανατίους'],
+  ['1CO 10:17', 'being', 'sumus', 'ἐσμεν'], ['1CO 11:31', 'would', 'dijudicaremus', 'διεκρίνομεν'], ['1CO 13:12', 'manner', 'ænigmate', 'αἰνίγματι'], ['1CO 14:10', 'example', 'puta', 'τύχοι'], ['1CO 15:24', 'nought', 'evacuaverit', 'καταργήσῃ'],
+  ['1CO 15:41', 'stars', 'stellarum', 'ἀστέρων'], ['1CO 16:2', 'laying', 'recondens', 'θησαυρίζων'], ['1CO 16:8', 'tarry', 'Permanebo', 'ἐπιμενῶ'], ['1CO 7:35', 'power', 'facultatem', '-'], ['2CO 1:24', 'your#1', 'vestræ', 'ὑμῶν'],
+  ['2CO 3:18', 'beholding', 'speculantes', 'κατοπτριζόμενοι'], ['2CO 4:18', 'While', 'contemplantibus', 'σκοπούντων'], ['2CO 5:9', 'labour', 'contendimus', 'φιλοτιμούμεθα'], ['2CO 7:7', 'mourning', 'fletum', 'ὀδυρμόν'], ['2CO 7:12', 'did', 'fecit', 'ἀδικήσαντος'],
+  ['2CO 8:9', 'through', 'inopia', 'πτωχείᾳ'], ['2CO 9:1', 'superfluous', 'abundanti', 'περισσόν'], ['2CO 10:13', 'measured', 'mensus', 'ἐμέρισεν'], ['2CO 11:27', 'often', 'multis', 'πολλάκις'], ['2CO 12:15', 'spent', 'impendar', 'ἐκδαπανηθήσομαι'],
+  ['2CO 12:20', 'animosities', 'animositates', 'θυμοί'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
@@ -81,7 +87,7 @@ function run(argv) {
       for (const ii of Object.values(by)) if (ii[ii.length - 1] - ii[0] + 1 !== ii.length && new Set(ii.map(i => D[i][0].toLowerCase())).size < ii.length) n += ii.length;
     }
     all += n;
-    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
+    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
   }
   if (all > 6000) bad.push(`${all} English words repeated under one Latin word in the whole Bible`);
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));

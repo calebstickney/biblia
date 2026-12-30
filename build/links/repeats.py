@@ -145,7 +145,7 @@ def learn(test):
         print(c,dict(n))
 def put(part,of):
     w,T,C=pickle.load(open(S+'repeats.pkl','rb')); COMMON.update(C); n=collections.Counter()
-    codes=sorted((b for b in ALL if b not in READ+('JHN','ACT','ROM')),key=lambda c:-os.path.getsize(P+f'data/book_{c}.js'))[part::of]
+    codes=sorted((b for b in ALL if b not in READ+('JHN','ACT','ROM','1CO','2CO')),key=lambda c:-os.path.getsize(P+f'data/book_{c}.js'))[part::of]
     for c in codes:
         f=P+f'data/book_{c}.js'; t,a,z,b=load(f); m=load(f)[3]; m=m if c in NT else ot(m); hand=doubt.hand(c)
         for ci,(cc,mc) in enumerate(zip(b['chapters'],m['chapters'])):
@@ -170,7 +170,7 @@ SMALL=set("""the a an of to in for by with from at on into unto upon he she it t
 def twins():
     n=0
     for c in ALL:
-        if c in READ+('JHN','ACT','ROM'): continue      # John, Acts and Romans were read later, after the model was trained
+        if c in READ+('JHN','ACT','ROM','1CO','2CO'): continue      # John, Acts, Romans and Corinthians were read later, after the model was trained
         f=P+f'data/book_{c}.js'; t,a,z,b=load(f); hand=doubt.hand(c); did=0
         for ci,cc in enumerate(b['chapters']):
             for V in cc:
