@@ -36,13 +36,16 @@ const FIX = [
   ['ACT', 21, 37, 'May speak something', 'May I speak something'], ['ROM', 9, 8, 'children of God; buy they', 'children of God; but they'],
   ['1CO', 2, 10, 'by this Spirit', 'by his Spirit'], ['1CO', 3, 8, 'that watereth, ate one', 'that watereth, are one'], ['1CO', 3, 22, 'things to some', 'things to come'], ['1CO', 13, 12, 'I know I part', 'I know in part'],
   ['2CO', 7, 12, 'for his sake that I did', 'for his sake that did'],
+  ['GAL', 5, 26, 'envying on another', 'envying one another'], ['EPH', 1, 12, 'hoped Christ', 'hoped in Christ'], ['EPH', 6, 12, 'principalities and power', 'principalities and powers'],
+  ['PHP', 1, 20, 'wither', 'whether'], ['PHP', 3, 12, 'though I has', 'though I had'], ['COL', 4, 10, 'Barnabus', 'Barnabas'], ['HEB', 11, 38, 'caved', 'caves'],
 ];
 // The same for the Vulgate: [book, chapter, verse, the source’s word, the right word]; the right word must stand elsewhere in the book, whose dictionary form it takes.
 // (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.) 'name': a proper name with no dictionary entry, only its spelling is put right.
 const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Galiææ', 'Galilææ'], ['LUK', 3, 27, 'Salatheil', 'Salathiel', 'name'], ['LUK', 8, 2, 'infirmatibus', 'infirmitatibus'],
   ['LUK', 8, 40, 'erunt', 'erant'], ['JHN', 10, 3, 'ovas', 'oves'],
   ['JHN', 6, 10, 'Discumberunt', 'Discubuerunt', [4377, 0]], ['JHN', 15, 4, 'fere', 'ferre', [11333, 0]], ['ACT', 2, 9, 'Mespotamiam', 'Mesopotamiam', 'name'],
-  ['ROM', 13, 9, 'adultabis', 'adulterabis', [2778, 0]], ['ROM', 13, 7, 'tribulatum', 'tributum', [2618, 1]], ['2CO', 1, 24, 'vestæ', 'vestræ']];
+  ['ROM', 13, 9, 'adultabis', 'adulterabis', [2778, 0]], ['ROM', 13, 7, 'tribulatum', 'tributum', [2618, 1]], ['2CO', 1, 24, 'vestæ', 'vestræ'],
+  ['COL', 1, 24, 'passionem', 'passionum', [11836, 0]], ['1TH', 4, 11, 'opera', 'operam', [6160, 0]], ['1TI', 2, 9, 'margaritas', 'margaritis', [15504, 0]], ['2TI', 2, 2, 'erant', 'erunt', [1029, 0]]];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);

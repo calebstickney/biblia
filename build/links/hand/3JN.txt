@@ -1,0 +1,16 @@
+# Third John: every link of all 14 verses (1 chapter) read and corrected by hand (Claude, December 2026). Format: see doubt.py. Word numbers count from 0.
+# A verse alone: read, nothing to change. The links are the state after the machine alignment; doubt.py apply 3JN puts these in.
+1:1
+1:2 D7>- D12>7 D13>7 L4>3 L7>5
+1:3 D11>8 D14>9 D15>9 L1>0 L9>7
+1:4 D9>- L4>4 L5>-
+1:5 L3>3 L9>-
+1:6 D4>3 D14>9 D15>9 D18>10 D20>10 D21>10 D22>10 D23>10 D24>11
+1:7 D0>2 D1>0 D2>3 D6>4 L5>4
+1:8 D7>7 D8>7 D9>7 L7>8
+1:9 D11>8 D12>8 D14>7 D15>7 D18>12 L1>1 L4>5 L9>-
+1:10 D24>18 D25>19 D42>- D43>28 L15>- L17>- L25>25
+1:11 D15>9 D20>13 D22>14 D24>16
+1:12 D3>2 D13>- D15>10 L9>11
+1:13
+1:14 D11>6 D13>8

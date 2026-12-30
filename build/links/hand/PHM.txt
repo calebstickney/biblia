@@ -1,0 +1,27 @@
+# Philemon: every link of all 25 verses (1 chapter) read and corrected by hand (Claude, December 2026). Format: see doubt.py. Word numbers count from 0.
+# A verse alone: read, nothing to change. The links are the state after the machine alignment; doubt.py apply PHM puts these in.
+1:1 D10>7
+1:2 L14>-
+1:3 D10>-
+1:4 D1>1 D2>0
+1:5 L7>9
+1:6 L12>-
+1:7 D17>12 D18>12 D19>12
+1:8 D1>4 D14>13 D17>12 L12>-
+1:9 D3>3 L4>6
+1:10
+1:11 D1>4 D9>11 D11>7 L4>-
+1:12 D2>1 D5>2 D6>2 D8>9 L3>- L4>- L6>-
+1:13 L3>3
+1:14 D8>7 D11>12 D12>14 D14>14 D17>9 L7>8
+1:15 D15>11 L6>- L7>-
+1:16
+1:17
+1:18 D2>3 D6>2 D11>6 D12>6 D13>6 D14>9
+1:19 D16>10 D19>15 D22>13 D23>13 D24>13 D25>12
+1:20 D2>4 L9>8 L10>11 L11>12
+1:21 D13>8 D15>9 D16>9 L1>- L10>10
+1:22 D15>11 L12>14
+1:23
+1:24 L3>-
+1:25

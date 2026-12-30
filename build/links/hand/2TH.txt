@@ -1,0 +1,49 @@
+# Second Thessalonians: every link of all 47 verses (3 chapters) read and corrected by hand (Claude, December 2026). Format: see doubt.py. Word numbers count from 0.
+# A verse alone: read, nothing to change. The links are the state after the machine alignment; doubt.py apply 2TH puts these in.
+1:1
+1:2 D10>-
+1:3 D1>2 D5>0 D15>10 D31>22
+1:4 D3>4 D4>2 D6>5 L2>- L16>-
+1:5 D15>8 L0>- L5>6 L8>11
+1:6 D0>0 D5>2 L3>-
+1:7 D4>3 D13>7 D14>7
+1:8
+1:9 D2>2 L3>-
+1:10 D17>10 L15>14
+1:11 D10>8 D11>8
+1:12 D7>1 L6>-
+2:1 L4>4
+2:2 D23>19 D32>23 D33>23 D34>23 L0>0 L5>5
+2:3 D0>3 D1>1 D5>5 L13>15
+2:4 D3>3 D28>20 L6>- L10>- L20>20
+2:5 D1>1 L3>4
+2:6 L5>5
+2:7 D13>10 D16>14 D18>14 D22>13
+2:8 D4>4 L3>3
+2:9
+2:10 D11>13 D20>16 D21>16 D22>16 D24>- D26>- D33>- L5>5 L6>5 L8>7 L14>15 L16>17
+2:11 L6>9
+2:12 D12>8 D14>9
+2:13 D5>3 D15>13 D17>16 L24>26
+2:14
+2:15 D3>2
+2:16 L8>-
+2:17 D5>4
+3:1 D15>11 D18>13
+3:2 D3>2 D14>11 L11>-
+3:3
+3:4 D16>9
+3:5
+3:6 L10>-
+3:7 D6>5 D10>10 L10>9
+3:8 D5>5 D15>15 D21>19 D25>17 L10>-
+3:9 D2>1 D9>9 D15>10
+3:10
+3:11 D5>- D9>- D13>7 D15>7 D18>11 L10>10 L11>10
+3:12 L2>0 L4>-
+3:13 D6>5
+3:14 D9>- D12>9 D13>9 D15>12 D22>17 D23>17 L0>1 L11>-
+3:15
+3:16 L7>11 L10>14 L12>-
+3:17
+3:18

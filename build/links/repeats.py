@@ -11,6 +11,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json,re,collections,math,random,pickle,time,subprocess,itertools,glob
 import doubt
 P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..',''); S=os.path.join(os.environ.get('LINKS_WORK','.'),''); READ=('MRK','MAT','LUK','RUT')
+EPISTLES=('GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD')
 def load(f): t=open(f,encoding='utf8').read(); a=t.index('(')+1; z=t.rindex(')'); return t,a,z,json.loads(t[a:z])
 W=doubt.words; h=lambda w,x:-1 if w[x] is None or w[x]<0 else w[x]
 X=load(P+'data/lexicon.js')[3]; F=X['latinForms']; E=X['latinEntries']
@@ -145,7 +146,7 @@ def learn(test):
         print(c,dict(n))
 def put(part,of):
     w,T,C=pickle.load(open(S+'repeats.pkl','rb')); COMMON.update(C); n=collections.Counter()
-    codes=sorted((b for b in ALL if b not in READ+('JHN','ACT','ROM','1CO','2CO')),key=lambda c:-os.path.getsize(P+f'data/book_{c}.js'))[part::of]
+    codes=sorted((b for b in ALL if b not in READ+('JHN','ACT','ROM','1CO','2CO')+EPISTLES),key=lambda c:-os.path.getsize(P+f'data/book_{c}.js'))[part::of]
     for c in codes:
         f=P+f'data/book_{c}.js'; t,a,z,b=load(f); m=load(f)[3]; m=m if c in NT else ot(m); hand=doubt.hand(c)
         for ci,(cc,mc) in enumerate(zip(b['chapters'],m['chapters'])):
@@ -170,7 +171,7 @@ SMALL=set("""the a an of to in for by with from at on into unto upon he she it t
 def twins():
     n=0
     for c in ALL:
-        if c in READ+('JHN','ACT','ROM','1CO','2CO'): continue      # John, Acts, Romans and Corinthians were read later, after the model was trained
+        if c in READ+('JHN','ACT','ROM','1CO','2CO')+EPISTLES: continue      # John, Acts and all the Epistles were read later, after the model was trained
         f=P+f'data/book_{c}.js'; t,a,z,b=load(f); hand=doubt.hand(c); did=0
         for ci,cc in enumerate(b['chapters']):
             for V in cc:

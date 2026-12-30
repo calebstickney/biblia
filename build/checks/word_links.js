@@ -43,6 +43,14 @@ const LINKS = [
   ['2CO 3:18', 'beholding', 'speculantes', 'κατοπτριζόμενοι'], ['2CO 4:18', 'While', 'contemplantibus', 'σκοπούντων'], ['2CO 5:9', 'labour', 'contendimus', 'φιλοτιμούμεθα'], ['2CO 7:7', 'mourning', 'fletum', 'ὀδυρμόν'], ['2CO 7:12', 'did', 'fecit', 'ἀδικήσαντος'],
   ['2CO 8:9', 'through', 'inopia', 'πτωχείᾳ'], ['2CO 9:1', 'superfluous', 'abundanti', 'περισσόν'], ['2CO 10:13', 'measured', 'mensus', 'ἐμέρισεν'], ['2CO 11:27', 'often', 'multis', 'πολλάκις'], ['2CO 12:15', 'spent', 'impendar', 'ἐκδαπανηθήσομαι'],
   ['2CO 12:20', 'animosities', 'animositates', 'θυμοί'],
+  ['GAL 2:14', 'livest', 'vivis', 'ζῇς'], ['GAL 5:26', 'one', 'invicem', 'ἀλλήλους'], ['GAL 5:23', 'continency', 'continentia', 'ἐγκράτεια'], ['EPH 1:12', 'in', 'in', 'ἐν'], ['EPH 4:28', 'need', 'necessitatem', 'χρείαν'],
+  ['EPH 6:12', 'powers', 'potestates', 'ἐξουσίας'], ['EPH 4:16', 'joint', 'juncturam', 'ἁφῆς'], ['PHP 1:20', 'whether', 'sive', 'εἴτε'], ['PHP 3:12', 'had', 'acceperim', 'ἔλαβον'], ['PHP 4:15', 'giving', 'dati', 'δόσεως'],
+  ['PHP 2:3', 'esteem', 'arbitrantes', 'ἡγούμενοι'], ['COL 1:24', 'sufferings#2', 'passionum', 'θλίψεων'], ['COL 4:10', 'Barnabas', 'Barnabæ', 'Βαρνάβα'], ['COL 2:19', 'joints', 'nexus', 'ἁφῶν'], ['1TH 4:11', 'endeavour', 'operam', 'φιλοτιμεῖσθαι'],
+  ['1TH 2:17', 'taken', 'desolati', 'ἀπορφανισθέντες'], ['2TH 1:3', 'thanks', 'Gratias', 'Εὐχαριστεῖν'], ['1TI 1:9', 'manslayers', 'homicidis', 'ἀνδροφόνοις'], ['1TI 1:9', 'murderers#2', 'matricidis', 'μητρολῴαις'], ['1TI 2:9', 'pearls', 'margaritis', 'μαργαρίταις'],
+  ['1TI 5:22', 'not', 'nemini', 'μηδενὶ'], ['2TI 2:2', 'shall', 'erunt', 'ἔσονται'], ['2TI 1:5', 'that#1', 'ejus', '-'], ['TIT 1:4', 'beloved', 'dilecto', 'γνησίῳ'], ['PHM 1:8', 'though', 'habens', 'ἔχων'],
+  ['HEB 1:12', 'as', 'velut', 'ὡσεὶ'], ['HEB 9:14', 'Holy', 'Sanctum', 'αἰωνίου'], ['HEB 11:38', 'caves', 'cavernis', 'ὀπαῖς'], ['HEB 4:6', 'did', 'introierunt', 'εἰσῆλθον'], ['JAS 3:4', 'turned', 'circumferuntur', 'μετάγεται'],
+  ['JAS 5:10', 'suffering', 'exitus', 'κακοπαθίας'], ['1PE 4:15', 'coveter', 'appetitor', 'ἀλλοτριεπίσκοπος'], ['2PE 2:16', 'yoke', 'subjugale', 'ὑποζύγιον'], ['2PE 3:4', 'were', 'perseverant', 'διαμένει'], ['1JN 5:15', 'request#1', 'postulamus', 'ᾐτήκαμεν'],
+  ['2JN 1:2', 'dwelleth', 'permanet', 'μένουσαν'], ['3JN 1:9', 'eminence', 'primatum', 'φιλοπρωτεύων'], ['JUD 1:12', 'plucked', 'eradicatæ', 'ἐκριζωθέντα'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
@@ -87,7 +95,7 @@ function run(argv) {
       for (const ii of Object.values(by)) if (ii[ii.length - 1] - ii[0] + 1 !== ii.length && new Set(ii.map(i => D[i][0].toLowerCase())).size < ii.length) n += ii.length;
     }
     all += n;
-    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
+    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
   }
   if (all > 6000) bad.push(`${all} English words repeated under one Latin word in the whole Bible`);
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));

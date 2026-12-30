@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Fonts (fonts/*.woff2): cache first, saved when first used, or all at once with the offline copy. A changed font needs a new file name. */
-const SHELL_CACHE = 'nt-shell-48';
+const SHELL_CACHE = 'nt-shell-49';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-2';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -30,6 +30,7 @@ const DATA_REFRESH = [
   { id: 'links-2026-12l', files: ['data/book_ACT.js'] },   // Acts: every link read and corrected by hand, eight misprints
   { id: 'links-2026-12m', files: ['data/book_ROM.js', 'data/book_MAT.js', 'data/book_MRK.js', 'data/book_JHN.js'] },   // Romans: every link read and corrected by hand, three misprints; one or two links in Matthew, Mark and John
   { id: 'links-2026-12n', files: ['data/book_1CO.js', 'data/book_2CO.js'] },   // 1 and 2 Corinthians: every link read and corrected by hand, six misprints
+  { id: 'links-2026-12o', files: 'GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD MAT LUK JHN ROM 1CO 2CO'.split(' ').map(b => `data/book_${b}.js`) },   // Galatians to Jude: every link read and corrected by hand, eleven misprints; prior as an adjective in six books read before
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];

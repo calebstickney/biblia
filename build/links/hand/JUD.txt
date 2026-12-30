@@ -1,0 +1,27 @@
+# Jude: every link of all 25 verses (1 chapter) read and corrected by hand (Claude, December 2026). Format: see doubt.py. Word numbers count from 0.
+# A verse alone: read, nothing to change. The links are the state after the machine alignment; doubt.py apply JUD puts these in.
+1:1 L9>- L18>-
+1:2
+1:3 D15>10 D24>- D25>15 D28>19 L8>9
+1:4 D3>0 D4>0 D5>0 D6>0 D9>6 D10>6 D17>- D18>15 D23>- D31>20 L7>6
+1:5 D2>1 D5>4 D13>13 D23>19 D24>14
+1:6 D18>15 D24>14
+1:7 D8>7 D14>9 D28>18 L5>7 L15>19
+1:8 D4>2
+1:9 D12>8 D14>12 D23>15 D24>15 L0>5 L3>- L5>8 L11>15 L18>21
+1:10 D2>0 D10>6 D13>12
+1:11 D13>8 D19>11 D24>11 L3>- L12>14 L14>-
+1:12 D6>6 D22>19 D28>23 D30>23 L14>-
+1:13 D0>1 D20>13 L12>-
+1:14 L3>-
+1:15 D3>2 D6>5 D19>15 D28>19 D32>21 L22>23
+1:16 D3>3 D4>3 D5>3 D17>12
+1:17 D5>4 D13>7 L4>3 L8>7
+1:18 L3>-
+1:19 D2>2 L4>-
+1:20 D6>7
+1:21
+1:22 D1>1 D4>4 L1>1
+1:23 D1>0 D3>5 D4>- D10>6 L0>0 L16>-
+1:24 D6>6 D12>10 D13>10 D14>- D22>16 D23>17 L0>0 L4>2 L18>-
+1:25
