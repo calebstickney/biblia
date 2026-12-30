@@ -33,13 +33,14 @@ const FIX = [
   ['JHN', 15, 6, 'and be burneth', 'and he burneth'], ['JHN', 15, 9, 'loved you', 'loved you. Abide in my love'], ['JHN', 19, 29, 'vinegar and hyssop', 'vinegar about hyssop'],
   ['ACT', 2, 26, 'and any tongue', 'and my tongue'], ['ACT', 8, 28, 'sitting in this chariot', 'sitting in his chariot'], ['ACT', 9, 11, 'called Stait', 'called Strait'],
   ['ACT', 10, 25, 'came to meet him, Cornelius came to meet him', 'came to meet him'], ['ACT', 18, 9, 'in the nights', 'in the night'], ['ACT', 21, 25, 'things strangles', 'things strangled'],
-  ['ACT', 21, 37, 'May speak something', 'May I speak something'],
+  ['ACT', 21, 37, 'May speak something', 'May I speak something'], ['ROM', 9, 8, 'children of God; buy they', 'children of God; but they'],
 ];
 // The same for the Vulgate: [book, chapter, verse, the source’s word, the right word]; the right word must stand elsewhere in the book, whose dictionary form it takes.
 // (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.) 'name': a proper name with no dictionary entry, only its spelling is put right.
 const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Galiææ', 'Galilææ'], ['LUK', 3, 27, 'Salatheil', 'Salathiel', 'name'], ['LUK', 8, 2, 'infirmatibus', 'infirmitatibus'],
   ['LUK', 8, 40, 'erunt', 'erant'], ['JHN', 10, 3, 'ovas', 'oves'],
-  ['JHN', 6, 10, 'Discumberunt', 'Discubuerunt', [4377, 0]], ['JHN', 15, 4, 'fere', 'ferre', [11333, 0]], ['ACT', 2, 9, 'Mespotamiam', 'Mesopotamiam', 'name']];
+  ['JHN', 6, 10, 'Discumberunt', 'Discubuerunt', [4377, 0]], ['JHN', 15, 4, 'fere', 'ferre', [11333, 0]], ['ACT', 2, 9, 'Mespotamiam', 'Mesopotamiam', 'name'],
+  ['ROM', 13, 9, 'adultabis', 'adulterabis', [2778, 0]], ['ROM', 13, 7, 'tribulatum', 'tributum', [2618, 1]]];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);

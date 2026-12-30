@@ -34,6 +34,10 @@ const LINKS = [
   ['ACT 2:26', 'my#2', 'mea', 'μου'], ['ACT 9:11', 'Strait', 'Rectus', 'Εὐθεῖαν'], ['ACT 10:11', 'by', 'initiis', 'ἀρχαῖς'], ['ACT 16:27', 'keeper', 'custos', 'δεσμοφύλαξ'], ['ACT 17:26', 'appointed', 'statuta', 'προστεταγμένους'],
   ['ACT 20:16', 'determined', 'Proposuerat', 'Κεκρίκει'], ['ACT 21:1', 'day', 'die', 'ἑξῆς'], ['ACT 21:13', 'my', 'meum', 'μου'], ['ACT 23:20', 'certain', 'certius', 'ἀκριβέστερον'], ['ACT 25:22', 'he', 'inquit', 'φησίν'],
   ['ACT 26:22', 'aided', 'adjutus', 'τυχὼν'], ['ACT 27:3', 'day', 'die', 'ἑτέρᾳ'], ['ACT 27:28', 'fathoms#1', 'passus', 'ὀργυιὰς'], ['ACT 5:31', 'Prince', 'principem', 'Ἀρχηγὸν'], ['ACT 23:15', 'know', 'cognituri', 'διαγινώσκειν'],
+  ['ROM 1:20', 'world', 'mundi', 'κόσμου'], ['ROM 3:25', 'propitiation', 'propitiationem', 'ἱλαστήριον'], ['ROM 5:14', 'figure', 'forma', 'τύπος'], ['ROM 7:24', 'body', 'corpore', 'σώματος'], ['ROM 8:13', 'deeds', 'facta', 'πράξεις'],
+  ['ROM 9:21', 'potter', 'figulus', 'κεραμεὺς'], ['ROM 11:20', 'unbelief', 'incredulitatem', 'ἀπιστίᾳ'], ['ROM 11:33', 'depth', 'altitudo', 'βάθος'], ['ROM 12:6', 'different', 'differentes', 'διάφορα'], ['ROM 12:16', 'minding', 'sapientes', 'φρονοῦντες'],
+  ['ROM 13:4', 'sword', 'gladium', 'μάχαιραν'], ['ROM 13:7', 'tribute#1', 'tributum', 'φόρον'], ['ROM 13:12', 'passed', 'præcessit', 'προέκοψεν'], ['ROM 16:14', 'Hermes', 'Hermen', 'Ἑρμῆν'], ['ROM 16:9', 'Urbanus', 'Urbanum', 'Οὐρβανὸν'],
+  ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
@@ -77,7 +81,7 @@ function run(argv) {
       for (const ii of Object.values(by)) if (ii[ii.length - 1] - ii[0] + 1 !== ii.length && new Set(ii.map(i => D[i][0].toLowerCase())).size < ii.length) n += ii.length;
     }
     all += n;
-    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
+    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
   }
   if (all > 6000) bad.push(`${all} English words repeated under one Latin word in the whole Bible`);
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));
