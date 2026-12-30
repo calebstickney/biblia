@@ -2859,6 +2859,24 @@
       <p class="small">${ios ? 'On iPhone or iPad: open this site in Safari, tap the Share button, then <b>Add to Home Screen</b>.' : installEvt ? '' : 'To install: use your browser’s menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>`;
   }
 
+  // The first page opened after an update is still drawn from the files saved before it. When the service worker says that
+  // corrected files have replaced them, load the page again: at once if the reader has not touched it yet, else by a button.
+  function freshPage() {
+    let touched = false; const touch = () => { touched = true; }, evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach(e => window.addEventListener(e, touch, { passive: true }));
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data !== 'data-refreshed' || $('#freshBar')) return;
+      let again = true; try { again = !!sessionStorage.getItem('freshened'); sessionStorage.setItem('freshened', '1'); } catch (err) {}   // never by itself twice: no endless loading
+      if (!touched && !again) { location.reload(); return; }
+      const bar = document.createElement('div'); bar.id = 'freshBar'; bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span>The texts have been corrected. Load the page again to see the new version.</span><span class="bb-btns"><button id="fbGo">Reload</button><button id="fbNo">Later</button></span>';
+      document.body.appendChild(bar);
+      $('#fbGo').onclick = () => location.reload();
+      $('#fbNo').onclick = () => bar.remove();
+    });
+    navigator.serviceWorker.startMessages?.();
+  }
+
   // ------------------------------------------------------------------ wiring
   function init() {
     applySettings();
@@ -2984,6 +3002,7 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !SELFTEST) {
       // an update may drop saved files that have changed: fetch them again now, not at the next visit
       const updating = !!navigator.serviceWorker.controller;
+      if (updating) freshPage();
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) setTimeout(offlineSync, 1500); });
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
       // an installed app can stay open for days: look for corrections when it comes back to the front, at most once an hour

@@ -4,6 +4,7 @@
 // - every file named in DATA_REFRESH exists, and the refresh ids are unique;
 // - DATA_CACHE is the same name in sw.js and app/app.js (they must change together);
 // - every data file the app saves for offline use (books, notes, Catena, tables, lectionary) exists.
+// - the message by which sw.js tells an open page that saved files were replaced is one app.js answers;
 // - the fonts app.js saves are those style.css uses, they exist, and nothing is loaded from another site's font service.
 // Whether a release that changes files also bumps SHELL_CACHE / adds a DATA_REFRESH entry is checked by build/check.sh,
 // which knows what changed since the last push.
@@ -34,6 +35,7 @@ function run(argv) {
   if (!used.length || used.join() !== saved.join()) bad.push('the fonts in app/style.css and FONT_FILES in app/app.js differ');
   for (const f of used) if (!exists(`${root}/${f}`)) bad.push(`font file is missing: ${f}`);
   if (/fonts\.(googleapis|gstatic)\.com/.test(read(root + '/index.html') + css)) bad.push('a font is loaded from Google');
+  if (!sw.includes("postMessage('data-refreshed')") || !app.includes("e.data !== 'data-refreshed'")) bad.push('sw.js and app.js no longer agree on the message data-refreshed: the first page after an update would show the old texts');
   if (bad.length) throw new Error('offline copy:\n  ' + bad.join('\n  '));
   return `offline copy: ${C.SHELL.length} app files, ${C.DATA_REFRESH.length} data refreshes, ${books.length} books with notes; caches ${C.SHELL_CACHE} / ${C.DATA_CACHE}`;
 }

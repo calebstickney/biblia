@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Fonts (fonts/*.woff2): cache first, saved when first used, or all at once with the offline copy. A changed font needs a new file name. */
-const SHELL_CACHE = 'nt-shell-46';
+const SHELL_CACHE = 'nt-shell-47';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-2';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -42,15 +42,19 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('nt-') && !keep.includes(k)).map(k => caches.delete(k))))
     .then(() => caches.open(DATA_CACHE)).then(async c => {
+      let dropped = false;
       for (const r of DATA_REFRESH) {
         const mark = new URL('__refreshed/' + r.id, self.registration.scope).href;
         if (await c.match(mark)) continue;
         await Promise.all((r.files || []).map(f => c.delete(new URL(f, self.registration.scope).href, { ignoreSearch: true })));
         if (r.match) for (const req of await c.keys()) if (r.match.test(new URL(req.url).pathname)) await c.delete(req);   // a whole family of files
         await c.put(mark, new Response('1'));
+        dropped = true;
       }
-    })
-    .then(() => self.clients.claim()));
+      await self.clients.claim();
+      // pages already open were drawn from the old files: tell them (app.js then loads the page again, or offers to)
+      if (dropped) for (const page of await self.clients.matchAll({ type: 'window' })) page.postMessage('data-refreshed');
+    }));
 });
 
 self.addEventListener('fetch', e => {
