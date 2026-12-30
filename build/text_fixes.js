@@ -26,10 +26,14 @@ const FIX = [
   ['MRK', 2, 18, 'disiples', 'disciples'], ['MRK', 9, 31, 'taught his disciple', 'taught his disciples'], ['MRK', 9, 44, 'Where there worm', 'Where their worm'], ['MRK', 14, 39, 'A going', 'And going'],
   ['MAT', 1, 10, 'Manesses', 'Manasses'], ['MAT', 7, 3, 'Any why', 'And why'], ['MAT', 9, 18, 'And he was', 'As he was'], ['MAT', 10, 36, 'And as a man’s', 'And a man’s'], ['MAT', 15, 22, 'grieviously', 'grievously'],
   ['MAT', 16, 1, 'Sadduccees', 'Sadducees'],
+  ['LUK', 1, 11, 'alter', 'altar'], ['LUK', 3, 16, 'mightier that', 'mightier than'], ['LUK', 5, 37, 'old bottle', 'old bottles'], ['LUK', 7, 28, 'prophet that', 'prophet than'],
+  ['LUK', 10, 18, 'lightening', 'lightning'], ['LUK', 11, 51, 'alter', 'altar'], ['LUK', 13, 7, 'Cut it done', 'Cut it down'], ['LUK', 16, 25, 'Lazareth', 'Lazarus'],
+  ['LUK', 17, 24, 'lightening', 'lightning'], ['LUK', 18, 14, 'rather that', 'rather than'], ['LUK', 24, 28, 'drew night', 'drew nigh'],
 ];
 // The same for the Vulgate: [book, chapter, verse, the source’s word, the right word]; the right word must stand elsewhere in the book, whose dictionary form it takes.
-// (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.)
-const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis']];
+// (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.) 'name': a proper name with no dictionary entry, only its spelling is put right.
+const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Galiææ', 'Galilææ'], ['LUK', 3, 27, 'Salatheil', 'Salathiel', 'name'], ['LUK', 8, 2, 'infirmatibus', 'infirmitatibus'],
+  ['LUK', 8, 40, 'erunt', 'erant']];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);
@@ -80,9 +84,10 @@ for (const [code, fixes] of Object.entries(byBook)) {
     changed++;
     log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);
   }
-  for (const [, c, v, from, to] of LATIN_FIX.filter(x => x[0] === code)) {
+  for (const [, c, v, from, to, name] of LATIN_FIX.filter(x => x[0] === code)) {
     const t = book.chapters[c - 1].find(x => x.v == v).l.find(x => x[0] === from);
     if (!t) continue;
+    if (name) { t[0] = to; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`); continue; }
     const same = book.chapters.flat().flatMap(x => x.l).find(x => x[0] === to);
     if (!same) { log.push(`not found: ${code} “${to}”`); continue; }
     t[0] = to; t[1] = same[1]; t[3] = same[3]; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);

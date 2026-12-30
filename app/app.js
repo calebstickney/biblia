@@ -151,6 +151,17 @@
   const isLabel = g => g[1] === '' && /^⁽/.test(g[0]);   // "⁽5⁾": where a second Septuagint verse begins inside this verse
   const draLinks = (V, it) => (it[4] || []).filter(k => DW(V)[k] && !ARTICLE.test(DW(V)[k][0]));
   const LW = V => V._lw || (V._lw = V.l.filter(Array.isArray));
+  // the English under a Latin word: a word that comes back from another part of the verse is shown once ("as long as" stays whole, "are are" does not)
+  const glossWords = (ks, dw) => {
+    const near = (a, b) => { for (let k = a + 1; k < b; k++) if (!ARTICLE.test(dw[k][0])) return false; return true; };
+    const q = [...ks].sort((a, b) => a - b), out = []; let from = 0;      // from: where the present unbroken run starts
+    q.forEach((k, i) => {
+      if (i && !near(q[i - 1], k)) from = out.length;
+      const w = dw[k][0].toLowerCase();
+      if (!out.some((x, j) => (j < from || j === out.length - 1) && x.toLowerCase() === w)) out.push(dw[k][0]);
+    });
+    return out;
+  };
   const DW = V => V._dw || (V._dw = V.d.filter(Array.isArray));
 
   // ------------------------------------------------------------------ text helpers
@@ -206,7 +217,7 @@
       return V.l.map(it => {
         if (!Array.isArray(it)) return esc(it.replace(/[\[\]]/g, ""));
         const i = j++;
-        const gl = draLinks(V, it).map(k => dw[k][0]).join(" ");
+        const gl = glossWords(draLinks(V, it), dw).join(' ');
         return `<span class="w" data-t="lat" data-n="${n}" data-i="${i}">${esc(it[0])}<span class="gl">${esc(gl || '·')}</span></span>`;
       }).join('') || `<span class="none">[${V.vp ? 'in the Vulgate this is part of the previous verse' : 'not in the Vulgate'}]</span>`;
     }
@@ -1986,7 +1997,7 @@
         <h3>Verse numbers</h3>
         <p>The Old Testament follows the Hebrew and English verse numbers (as the Catholic lectionary and modern Catholic Bibles do: Psalm 23 is “The Lord is my shepherd”). The Vulgate and Douay-Rheims number many Psalms one lower (Psalm 22 there); a note under each chapter heading gives their number, and each Latin verse is placed beside the Hebrew verse it translates. Tobit, Judith, Esther, 1–2 Maccabees, Wisdom, Sirach, Baruch and Daniel follow the Vulgate and Douay-Rheims numbering, which includes the parts found only in Greek (Esther 10:4–16:24, Daniel 3:24–90 and chapters 13–14).</p>
         <h3>How words are linked</h3>
-        <p>BSB ↔ Hebrew and BSB ↔ Greek links come from the Berean interlinear tables. The other links (Vulgate ↔ Hebrew, Septuagint ↔ Hebrew, Vulgate ↔ Greek, Douay-Rheims ↔ Vulgate) were computed by statistical word alignment across each Testament; they are reliable for most content words but are machine-made, so treat an occasional odd link with caution. A link with little support is marked “Uncertain link” on the word card. The links of the Gospels of Matthew and Mark and the book of Ruth, and the uncertain links of Genesis 1–11, were read and corrected one by one, by an AI.</p>
+        <p>BSB ↔ Hebrew and BSB ↔ Greek links come from the Berean interlinear tables. The other links (Vulgate ↔ Hebrew, Septuagint ↔ Hebrew, Vulgate ↔ Greek, Douay-Rheims ↔ Vulgate) were computed by statistical word alignment across each Testament; they are reliable for most content words but are machine-made, so treat an occasional odd link with caution. A link with little support is marked “Uncertain link” on the word card. The links of the Gospels of Matthew, Mark and Luke and the book of Ruth, and the uncertain links of Genesis 1–11, were read and corrected one by one, by an AI.</p>
         <h3>Notes and commentary</h3>
         <p><b>Challoner’s notes</b>: the annotations, book introductions and chapter summaries printed with the Douay-Rheims, for both Testaments (from the Project Gutenberg edition, public domain). <b>Catena Aurea</b>: St. Thomas Aquinas’s chain of patristic commentary on the four Gospels, translated under John Henry Newman (Oxford, 1841–45; public domain; text from isidore.co).</p>
         <h3>Lexicons</h3>
@@ -2961,6 +2972,12 @@
       const updating = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) setTimeout(offlineSync, 1500); });
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(offlineSync, 1500)).catch(() => {});
+      // an installed app can stay open for days: look for corrections when it comes back to the front, at most once an hour
+      let asked = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden || Date.now() - asked < 36e5) return;
+        asked = Date.now(); navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+      });
     }
     if (OLD_HOST && hasUserData()) movedBar();
     else if (!SELFTEST) setTimeout(backupReminder, 4000);

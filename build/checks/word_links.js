@@ -25,6 +25,10 @@ const LINKS = [
   ['MAT 9:18', 'As', 'loquente', 'λαλοῦντος'], ['MAT 25:42', 'gave#2', 'dedistis', 'ἐποτίσατέ'], ['MAT 26:74', 'he#2', 'novisset', 'οἶδα'], ['MAT 25:44', 'did#2', 'ministravimus', 'διηκονήσαμέν'], ['MAT 7:22', 'name#1', 'nomine', 'ὀνόματι'],
   ['MAT 5:8', 'heart', 'corde', 'καρδίᾳ'], ['MAT 5:43', 'hate', 'odio', 'μισήσεις'], ['MAT 6:30', 'faith', 'fidei', 'ὀλιγόπιστοι'], ['MAT 16:18', 'rock', 'petram', 'πέτρᾳ'], ['MAT 28:19', 'baptizing', 'baptizantes', 'βαπτίζοντες'],
   ['MAT 21:5', 'yoke', 'subjugalis', 'ὑποζυγίου'], ['MRK 6:5', 'he#1', 'poterat', 'ἐδύνατο'],
+  ['LUK 1:11', 'altar', 'altaris', 'θυσιαστηρίου'], ['LUK 1:28', 'blessed', 'benedicta', '-'], ['LUK 6:38', 'measure#2', 'mensura', 'μέτρῳ'], ['LUK 8:40', 'were', 'erant', 'ἦσαν'], ['LUK 10:3', 'I', 'ego', '-'],
+  ['LUK 11:39', 'full', 'plenum', 'γέμει'], ['LUK 14:32', 'peace', 'pacis', 'εἰρήνην'], ['LUK 15:18', 'heaven', 'cælum', 'οὐρανὸν'], ['LUK 16:6', 'bill', 'cautionem', 'γράμματα'], ['LUK 22:7', 'necessary', 'necesse', 'ἔδει'],
+  ['LUK 23:7', 'those', 'illis', 'ταύταις'], ['LUK 23:34', 'not', 'non', 'οὐ'], ['LUK 23:40', 'thou#2', 'es', 'εἶ'], ['LUK 24:36', 'not', 'nolite', '-'], ['LUK 24:44', 'while', 'cum', 'ὢν'],
+  ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
 const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['GEN 4:9', 'num', 'μὴ', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
@@ -54,6 +58,22 @@ function run(argv) {
     const V = verse(ref), i = V[k].filter(Array.isArray).findIndex(x => x[0] === w);
     if (i < 0 || marked(V, k, i) !== q) bad.push(`${ref} ${w}: ${i < 0 ? 'not found' : q ? 'not marked uncertain' : 'marked uncertain'}`);
   }
+  // One Latin word must not collect the same English word from several parts of its verse ("et: And And and"); an unbroken run ("as long as") is fine.
+  // A few are right (one Latin word, said twice in English); read by hand: at most 80 words in a book; all books together: at most 6000 (there were 55,000)
+  const files = ObjC.deepUnwrap($.NSFileManager.defaultManager.contentsOfDirectoryAtPathError(dir, null)).map(f => f.match(/^book_(\w+)\.js$/)).filter(Boolean).map(m => m[1]);
+  let all = 0;
+  for (const code of files) {
+    const B = books[code] ||= parseData(read(`${dir}/book_${code}.js`)); let n = 0;
+    for (const V of B.chapters.flat()) {
+      if (!V.d || !V.l) continue;
+      const D = V.d.filter(Array.isArray), by = {};
+      D.forEach((w, i) => { if (w[1] >= 0) (by[w[1]] ||= []).push(i); });
+      for (const ii of Object.values(by)) if (ii[ii.length - 1] - ii[0] + 1 !== ii.length && new Set(ii.map(i => D[i][0].toLowerCase())).size < ii.length) n += ii.length;
+    }
+    all += n;
+    if (['MAT', 'MRK', 'LUK'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
+  }
+  if (all > 6000) bad.push(`${all} English words repeated under one Latin word in the whole Bible`);
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));
-  return `word links: all ${LINKS.length + DIRECT.length + DOUBT.length} hand-checked links hold`;
+  return `word links: all ${LINKS.length + DIRECT.length + DOUBT.length} hand-checked links hold; ${all} English words repeated under one Latin word`;
 }
