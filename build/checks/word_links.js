@@ -28,6 +28,9 @@ const LINKS = [
   ['LUK 1:11', 'altar', 'altaris', 'θυσιαστηρίου'], ['LUK 1:28', 'blessed', 'benedicta', '-'], ['LUK 6:38', 'measure#2', 'mensura', 'μέτρῳ'], ['LUK 8:40', 'were', 'erant', 'ἦσαν'], ['LUK 10:3', 'I', 'ego', '-'],
   ['LUK 11:39', 'full', 'plenum', 'γέμει'], ['LUK 14:32', 'peace', 'pacis', 'εἰρήνην'], ['LUK 15:18', 'heaven', 'cælum', 'οὐρανὸν'], ['LUK 16:6', 'bill', 'cautionem', 'γράμματα'], ['LUK 22:7', 'necessary', 'necesse', 'ἔδει'],
   ['LUK 23:7', 'those', 'illis', 'ταύταις'], ['LUK 23:34', 'not', 'non', 'οὐ'], ['LUK 23:40', 'thou#2', 'es', 'εἶ'], ['LUK 24:36', 'not', 'nolite', '-'], ['LUK 24:44', 'while', 'cum', 'ὢν'],
+  ['JHN 1:27', 'preferred', 'factus', '-'], ['JHN 2:10', 'then', 'tunc', '-'], ['JHN 3:30', 'I', 'me', 'ἐμὲ'], ['JHN 4:21', 'nor', 'neque', 'οὔτε'], ['JHN 5:13', 'he', 'Is', 'Ὁ'], ['JHN 7:52', 'also', 'et', 'καὶ'],
+  ['JHN 9:7', 'pool', 'natatoria', 'κολυμβήθραν'], ['JHN 11:39', 'stinketh', 'fœtet', 'ὄζει'], ['JHN 12:29', 'thundered', 'tonitruum', 'Βροντὴν'], ['JHN 13:26', 'dipped#2', 'intinxisset', 'βάψας'], ['JHN 14:27', 'as', 'quomodo', 'καθὼς'],
+  ['JHN 15:4', 'bear', 'ferre', 'φέρειν'], ['JHN 15:9', 'Abide', 'Manete', 'μείνατε'], ['JHN 18:32', 'die', 'moriturus', 'ἀποθνήσκειν'], ['JHN 19:29', 'hyssop', 'hyssopo', 'ὑσσώπῳ'], ['JHN 19:36', 'bone', 'Os', 'Ὀστοῦν'], ['JHN 21:9', 'As', 'Ut', 'Ὡς'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
@@ -71,7 +74,7 @@ function run(argv) {
       for (const ii of Object.values(by)) if (ii[ii.length - 1] - ii[0] + 1 !== ii.length && new Set(ii.map(i => D[i][0].toLowerCase())).size < ii.length) n += ii.length;
     }
     all += n;
-    if (['MAT', 'MRK', 'LUK'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
+    if (['MAT', 'MRK', 'LUK', 'JHN'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
   }
   if (all > 6000) bad.push(`${all} English words repeated under one Latin word in the whole Bible`);
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));

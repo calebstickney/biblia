@@ -29,11 +29,14 @@ const FIX = [
   ['LUK', 1, 11, 'alter', 'altar'], ['LUK', 3, 16, 'mightier that', 'mightier than'], ['LUK', 5, 37, 'old bottle', 'old bottles'], ['LUK', 7, 28, 'prophet that', 'prophet than'],
   ['LUK', 10, 18, 'lightening', 'lightning'], ['LUK', 11, 51, 'alter', 'altar'], ['LUK', 13, 7, 'Cut it done', 'Cut it down'], ['LUK', 16, 25, 'Lazareth', 'Lazarus'],
   ['LUK', 17, 24, 'lightening', 'lightning'], ['LUK', 18, 14, 'rather that', 'rather than'], ['LUK', 24, 28, 'drew night', 'drew nigh'],
+  ['JHN', 4, 21, 'not in Jerusalem', 'nor in Jerusalem'], ['JHN', 9, 17, 'opened they eyes', 'opened thy eyes'], ['JHN', 10, 35, 'whom to word', 'whom the word'], ['JHN', 15, 6, 'and case him', 'and cast him'],
+  ['JHN', 15, 6, 'and be burneth', 'and he burneth'], ['JHN', 15, 9, 'loved you', 'loved you. Abide in my love'], ['JHN', 19, 29, 'vinegar and hyssop', 'vinegar about hyssop'],
 ];
 // The same for the Vulgate: [book, chapter, verse, the source’s word, the right word]; the right word must stand elsewhere in the book, whose dictionary form it takes.
 // (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.) 'name': a proper name with no dictionary entry, only its spelling is put right.
 const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Galiææ', 'Galilææ'], ['LUK', 3, 27, 'Salatheil', 'Salathiel', 'name'], ['LUK', 8, 2, 'infirmatibus', 'infirmitatibus'],
-  ['LUK', 8, 40, 'erunt', 'erant']];
+  ['LUK', 8, 40, 'erunt', 'erant'], ['JHN', 10, 3, 'ovas', 'oves'],
+  ['JHN', 6, 10, 'Discumberunt', 'Discubuerunt', [4377, 0]], ['JHN', 15, 4, 'fere', 'ferre', [11333, 0]]];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);
@@ -55,7 +58,8 @@ for (const [code, fixes] of Object.entries(byBook)) {
     const V = book.chapters[c - 1].find(x => x.v == v);
     const words = () => V.d.map((t, i) => [t, i]).filter(([t]) => Array.isArray(t));
     const fw = tokens(from).filter(isWord), seps = tokens(from);
-    const W = words();
+    const W = words(), plain = s => ` ${tokens(s).filter(isWord).join(' ')} `;
+    if (plain(to).includes(plain(from)) && ` ${W.map(x => x[0][0]).join(' ')} `.includes(plain(to))) continue; // a row that only adds words is already in
     let at = -1;
     for (let k = 0; k + fw.length <= W.length && at < 0; k++) if (fw.every((w, j) => W[k + j][0][0] === w)) at = k;
     if (at < 0) { if (!words().map(x => x[0][0]).join(' ').includes(tokens(to).filter(isWord).join(' '))) log.push(`not found: ${code} ${c}:${v} “${from}”`); continue; }
@@ -87,6 +91,7 @@ for (const [code, fixes] of Object.entries(byBook)) {
   for (const [, c, v, from, to, name] of LATIN_FIX.filter(x => x[0] === code)) {
     const t = book.chapters[c - 1].find(x => x.v == v).l.find(x => x[0] === from);
     if (!t) continue;
+    if (Array.isArray(name)) { t[0] = to; t[1] = name[0]; t[3] = name[1]; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`); continue; } // [form, sense] of a word that stands in another book only
     if (name) { t[0] = to; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`); continue; }
     const same = book.chapters.flat().flatMap(x => x.l).find(x => x[0] === to);
     if (!same) { log.push(`not found: ${code} “${to}”`); continue; }
