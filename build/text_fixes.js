@@ -46,7 +46,26 @@ const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Gali�
   ['LUK', 8, 40, 'erunt', 'erant'], ['JHN', 10, 3, 'ovas', 'oves'],
   ['JHN', 6, 10, 'Discumberunt', 'Discubuerunt', [4377, 0]], ['JHN', 15, 4, 'fere', 'ferre', [11333, 0]], ['ACT', 2, 9, 'Mespotamiam', 'Mesopotamiam', 'name'],
   ['ROM', 13, 9, 'adultabis', 'adulterabis', [2778, 0]], ['ROM', 13, 7, 'tribulatum', 'tributum', [2618, 1]], ['2CO', 1, 24, 'vestæ', 'vestræ'],
-  ['COL', 1, 24, 'passionem', 'passionum', [11836, 0]], ['1TH', 4, 11, 'opera', 'operam', [6160, 0]], ['1TI', 2, 9, 'margaritas', 'margaritis', [15504, 0]], ['2TI', 2, 2, 'erant', 'erunt', [1029, 0]]];
+  ['COL', 1, 24, 'passionem', 'passionum', [11836, 0]], ['1TH', 4, 11, 'opera', 'operam', [6160, 0]], ['1TI', 2, 9, 'margaritas', 'margaritis', [15504, 0]], ['2TI', 2, 2, 'erant', 'erunt', [1029, 0]],
+  ['GEN', 33, 15, 'socri', 'socii', [17524, 0]]];
+// And for the Greek: [book, chapter, verse, the source’s word, the right word, Strong’s number, form]. The Septuagint source has scanning mistakes; and a word it has only with a second accent (ὥρκισέ με), or
+// spelt as in the printed editions (λήψομαι), had no number: there the two words are the same.
+const GREEK_FIX = [['GEN', 43, 20, 'κατέβηεν', 'κατέβημεν', 2597, 'V-AIA-1P'],
+  ['GEN', 5, 9, 'ἐννεήκοντα·', 'ἐννενήκοντα·', '', ''], ['GEN', 5, 10, 'ἑπτκόσια·', 'ἑπτακόσια·', 2035, 'Adj-ANP'], ['GEN', 11, 25, 'εἰκοσιπὲντε,', 'εἰκοσιπέντε,', '', ''], ['GEN', 13, 6, 'αὐτοὺδ', 'αὐτοὺς', 846, 'Adj-AMP'],
+  ['GEN', 16, 2, 'ὑπήκουσελ', 'ὑπήκουσε', 5219, 'V-AIA-3S'], ['GEN', 16, 13, 'ἐτιδών', 'ἐπιδών', 1896, 'V-APA-NMS'], ['GEN', 18, 11, 'γυναικεια.', 'γυναικεῖα.', 1134, 'Adj-NNP'], ['GEN', 18, 21, 'ἐρχομενεην', 'ἐρχομένην', 2064, 'V-PPM-AFS'],
+  ['GEN', 20, 5, 'ἀδφή', 'ἀδελφή', 79, 'N-NFS'], ['GEN', 21, 8, 'ἀπεκγαλακτίσθη', 'ἀπεγαλακτίσθη', '', ''], ['GEN', 22, 16, 'ἀγαπτοῦ', 'ἀγαπητοῦ', 27, 'N-GMS'], ['GEN', 24, 18, 'ἕων', 'ἕως', 2193, 'Conj'],
+  ['GEN', 25, 7, 'ἑβδομηκονταπεντε', 'ἑβδομηκονταπέντε', '', ''], ['GEN', 29, 17, 'σφάδρα.', 'σφόδρα.', 4970, 'Adv'], ['GEN', 31, 23, 'ἑαντοῦ,', 'ἑαυτοῦ,', 1438, 'Adj-GNS'], ['GEN', 35, 8, 'τρόφος', 'τροφὸς', 5162, 'N-NFS'],
+  ['GEN', 38, 13, 'ἀπηγγέλε', 'ἀπηγγέλη', 518, 'V-AIP-3S'], ['GEN', 39, 23, 'εὐώδο', 'εὐώδου', 2137, 'V-IIA-3S'], ['GEN', 41, 24, 'ἐξῆγηταῖς,', 'ἐξηγηταῖς,', '', ''], ['GEN', 43, 11, 'τερέινθον,', 'τερέβινθον,', '', ''],
+  ['GEN', 46, 9, 'γἱοὶ', 'υἱοὶ', 5207, 'N-NMP'], ['GEN', 3, 11, 'ἀνήγγειλέ', 'ἀνήγγειλέ', 312, 'V-AIA-3S'], ['GEN', 3, 13, 'ἠπάτησέ', 'ἠπάτησέ', 538, 'V-AIA-3S'], ['GEN', 3, 24, 'στρεφομένην,', 'στρεφομένην,', 4762, 'V-PPM-AFS'],
+  ['GEN', 4, 17, 'ἐπῳνόμασε', 'ἐπῳνόμασε', 2028, 'V-AIA-3S'], ['GEN', 6, 3, 'εἴκοσιν', 'εἴκοσιν', 1501, 'Adj-NNP'], ['GEN', 6, 7, 'ἐνεθυμήθην,', 'ἐνεθυμήθην,', 1760, 'V-AIP-1S'],
+  ['GEN', 7, 17, 'ἐπῇρε', 'ἐπῇρε', 1869, 'V-AIA-3S'], ['GEN', 12, 12, 'ἴδωσί', 'ἴδωσί', 1492, 'V-ASA-3P'], ['GEN', 13, 11, 'ἀπῇρε', 'ἀπῇρε', 522, 'V-AIA-3S'], ['GEN', 14, 23, 'λήψομαι', 'λήψομαι', 2983, 'V-FIM-1S'],
+  ['GEN', 14, 24, 'λήψονται', 'λήψονται', 2983, 'V-FIM-3P'], ['GEN', 16, 2, 'συνέκλεισέ', 'συνέκλεισέ', 4788, 'V-AIA-3S'], ['GEN', 18, 5, 'λήψομαι', 'λήψομαι', 2983, 'V-FIM-1S'],
+  ['GEN', 20, 13, 'ἐξήγαγέ', 'ἐξήγαγέ', 1806, 'V-AIA-3S'], ['GEN', 24, 30, 'λελάληκέ', 'λελάληκέ', 2980, 'V-RIA-3S'], ['GEN', 24, 37, 'ὥρκισέ', 'ὥρκισέ', 3726, 'V-AIA-3S'], ['GEN', 25, 31, 'πρωτοτόκιά', 'πρωτοτόκιά', 4415, 'N-ANP'],
+  ['GEN', 26, 29, 'ἐχρησάμεθά', 'ἐχρησάμεθά', 5530, 'V-AIM-1P'], ['GEN', 27, 29, 'προσκυνήσουσί', 'προσκυνήσουσί', 4352, 'V-FIA-3P'], ['GEN', 27, 36, 'πρωτοτόκιά', 'πρωτοτόκιά', 4415, 'N-ANP'], ['GEN', 30, 6, 'ἔκρινέ', 'ἔκρινέ', 2919, 'V-AIA-3S'],
+  ['GEN', 30, 13, 'μακαριοῦσί', 'μακαριοῦσί', 3106, 'V-FIA-3P'], ['GEN', 30, 18, 'δέδωκέ', 'δέδωκέ', 1325, 'V-RIA-3S'], ['GEN', 31, 42, 'ἤλεγξέ', 'ἤλεγξέ', 1651, 'V-AIA-3S'], ['GEN', 32, 4, 'παρῴκησα,', 'παρῴκησα,', 3939, 'V-AIA-1S'],
+  ['GEN', 34, 16, 'ληψόμεθα', 'ληψόμεθα', 2983, 'V-FIM-1P'], ['GEN', 34, 21, 'ληψόμεθα', 'ληψόμεθα', 2983, 'V-FIM-1P'], ['GEN', 35, 3, 'διέσωσέ', 'διέσωσέ', 1295, 'V-AIA-3S'], ['GEN', 41, 52, 'ηὔξησέ', 'ηὔξησέ', 837, 'V-AIA-3S'],
+  ['GEN', 44, 27, 'ἔτεκέ', 'ἔτεκέ', 5088, 'V-AIA-3S'], ['GEN', 49, 8, 'προσκυνήσουσί', 'προσκυνήσουσί', 4352, 'V-FIA-3P'], ['GEN', 49, 25, 'ἐβοήθησέ', 'ἐβοήθησέ', 997, 'V-AIA-3S'], ['GEN', 50, 5, 'ὥρκισέ', 'ὥρκισέ', 3726, 'V-AIA-3S'],
+  ['GEN', 50, 6, 'ὥρκισέ', 'ὥρκισέ', 3726, 'V-AIA-3S']];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);
@@ -106,6 +125,11 @@ for (const [code, fixes] of Object.entries(byBook)) {
     const same = book.chapters.flat().flatMap(x => x.l).find(x => x[0] === to);
     if (!same) { log.push(`not found: ${code} “${to}”`); continue; }
     t[0] = to; t[1] = same[1]; t[3] = same[3]; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);
+  }
+  for (const [, c, v, from, to, strong, form] of GREEK_FIX.filter(x => x[0] === code)) {
+    for (const t of book.chapters[c - 1].find(x => x.v == v).g.filter(x => x[0] === from && (from !== to || x[1] !== strong))) {
+      t.splice(0, 3, to, strong, form); changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);
+    }
   }
   if (changed && !DRY) {
     const s = $.NSString.alloc.initWithUTF8String(m[1] + JSON.stringify(book) + m[3]);

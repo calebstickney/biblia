@@ -54,6 +54,10 @@ const LINKS = [
   ['REV 1:16', 'edged', 'parte', 'δίστομος'], ['REV 2:21', 'penance', 'pœnitentiam', 'μετανοήσῃ'], ['REV 3:18', 'fire', 'ignitum', 'πεπυρωμένον'], ['REV 5:11', 'thousands#1', 'millia', 'χιλιάδες'], ['REV 8:8', 'became', 'facta', 'ἐγένετο'],
   ['REV 11:17', 'art#1', 'es', 'ὢν'], ['REV 12:15', 'carried', 'trahi', 'ποταμοφόρητον'], ['REV 14:14', 'one', 'sedentem', 'καθήμενον'], ['REV 17:2', 'wine', 'vino', 'οἴνου'], ['REV 18:22', 'musicians', 'musicorum', 'μουσικῶν'],
   ['REV 20:6', 'is', 'Beatus', 'μακάριος'], ['REV 22:5', 'ever#1', 'sæcula', 'αἰῶνας'], ['REV 22:15', 'servers', 'servientes', 'εἰδωλολάτραι'],
+  ['GEN 1:16', 'light#1', 'luminare', 'המאור'], ['GEN 2:7', 'slime', 'limo', 'עפר'], ['GEN 3:15', 'crush', 'conteret', 'ישופך'], ['GEN 4:7', 'lust', 'appetitus', 'תשוקתו'], ['GEN 12:6', 'noble', 'illustrem', 'מורה'],
+  ['GEN 14:23', 'latchet', 'corigiam', 'שרוך'], ['GEN 15:6', 'reputed', 'reputatum', 'ויחשבה'], ['GEN 18:12', 'laughed', 'risit', 'ותצחק'], ['GEN 24:14', 'pitcher', 'hydriam', 'כדך'], ['GEN 28:12', 'ladder', 'scalam', 'סלם'],
+  ['GEN 30:37', 'poplar', 'populeas', 'לבנה'], ['GEN 33:15', 'accompany', 'socii', 'עמך'], ['GEN 37:3', 'coat', 'tunicam', 'כתנת'], ['GEN 38:14', 'veil', 'theristrum', 'בצעיף'], ['GEN 41:56', 'famine', 'fames', 'והרעב'],
+  ['GEN 44:5', 'cup', 'scyphus', '-'], ['GEN 45:26', 'awaked', 'evigilans', 'ויפג'], ['GEN 49:10', 'sceptre', 'sceptrum', 'שבט'], ['GEN 49:22', 'growing', 'accrescens', 'פרת'], ['GEN 50:26', 'embalmed', 'conditus', 'ויחנטו'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];

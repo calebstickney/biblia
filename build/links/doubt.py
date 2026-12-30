@@ -4,7 +4,7 @@ The last step of the link tools (run it again after any other tool has changed a
 2. V.lg: Vulgate words tied directly to a Septuagint word, where the way through the Hebrew shows none: [latin, greek, latin, greek, ...];
 3. V.uq: links that little supports, which the word card calls uncertain: {d: Douay words, l: Vulgate words, g: Septuagint words, x: Vulgate words of lg}.
 Needs c0-c3.json of combine.py in LINKS_WORK. Without "write" it only counts. "show" prints a book for reading, doubtful links marked ?.
-"apply" needs nothing but the hand file: it puts the hand corrections of one New Testament book into data/ and leaves its other verses alone"""
+"apply" needs nothing but the hand file: it puts the hand corrections of one book into data/ and leaves its other verses alone"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collections, multiprocessing; from glosses import *
 S = os.path.join(os.environ.get('LINKS_WORK', '.'), ''); HAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hand', '')
@@ -66,14 +66,18 @@ def judge(V, o, read=None):      # -> lg, uq
             if h < 0 or sc('5', i, h) >= LOW or isart(G[i]) and any(gh[q] == h for q in range(i + 1, min(i + 4, len(G)))): continue
             uq['g'].append(i)
     return [x for i in sorted(lg) for x in (i, lg[i])], {k: x for k, x in uq.items() if x}
-def apply(code):      # New Testament only: the Old Testament also has lg and the Septuagint's marks, which need c0-c3.json
+def apply(code):
     f = f'{R}book_{code}.js'; raw = open(f, encoding='utf8').read(); a0, z0 = raw.index('(') + 1, raw.rindex(')'); b = json.loads(raw[a0:z0]); before = bare_text(json.loads(raw[a0:z0])); hd = hand(code); n = 0
-    if any(V.get('hb') for cc in b['chapters'] for V in cc): raise SystemExit(f'{code}: apply is for the New Testament')
     for ci, cc in enumerate(b['chapters']):
         for V in cc:
             todo = hd.pop((ci + 1, V['v']), None)
             if todo is None: continue
-            keep, _ = fix(V, todo); V.pop('uq', None); uq = {k: sorted(set(x)) for k, x in keep.items() if x}; n += 1
+            keep, direct = fix(V, todo); V.pop('uq', None)
+            if V.get('hb'):      # Old Testament: a direct Greek link stays only where the Hebrew leads to none
+                old = V.pop('lg', []); L = words(V['l']); reach = set(V.get('gh') or []); lg = {**dict(zip(old[::2], old[1::2])), **direct}
+                lg = [x for i in sorted(lg) if lg[i] >= 0 and not (L[i][2] is not None and L[i][2] >= 0 and L[i][2] in reach) for x in (i, lg[i])]
+                if lg: V['lg'] = lg
+            uq = {k: sorted(set(x)) for k, x in keep.items() if x}; n += 1
             if uq: V['uq'] = uq
     if hd: raise SystemExit(f'{code}: no such verses {sorted(hd)}')
     text = raw[:a0] + json.dumps(b, ensure_ascii=False, separators=(',', ':')) + raw[z0:]
