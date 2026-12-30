@@ -24,7 +24,12 @@ const FIX = [
   ['MAT', 8, 6, 'grieviously', 'grievously'], ['2KI', 14, 28, 'velour', 'valour'], ['2CO', 7, 1, 'sactification', 'sanctification'],
   ['2CO', 10, 5, 'exhalteth', 'exalteth'], ['1TH', 2, 14, 'coutrymen', 'countrymen'], ['BAR', 1, 18, 'harkened', 'hearkened'],
   ['MRK', 2, 18, 'disiples', 'disciples'], ['MRK', 9, 31, 'taught his disciple', 'taught his disciples'], ['MRK', 9, 44, 'Where there worm', 'Where their worm'], ['MRK', 14, 39, 'A going', 'And going'],
+  ['MAT', 1, 10, 'Manesses', 'Manasses'], ['MAT', 7, 3, 'Any why', 'And why'], ['MAT', 9, 18, 'And he was', 'As he was'], ['MAT', 10, 36, 'And as a man’s', 'And a man’s'], ['MAT', 15, 22, 'grieviously', 'grievously'],
+  ['MAT', 16, 1, 'Sadduccees', 'Sadducees'],
 ];
+// The same for the Vulgate: [book, chapter, verse, the source’s word, the right word]; the right word must stand elsewhere in the book, whose dictionary form it takes.
+// (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.)
+const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis']];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);
@@ -74,6 +79,13 @@ for (const [code, fixes] of Object.entries(byBook)) {
     for (const t of V.l) if (Array.isArray(t) && t[4]) t[4] = t[4].map(k => idx.get(k)).filter(k => k !== undefined);
     changed++;
     log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);
+  }
+  for (const [, c, v, from, to] of LATIN_FIX.filter(x => x[0] === code)) {
+    const t = book.chapters[c - 1].find(x => x.v == v).l.find(x => x[0] === from);
+    if (!t) continue;
+    const same = book.chapters.flat().flatMap(x => x.l).find(x => x[0] === to);
+    if (!same) { log.push(`not found: ${code} “${to}”`); continue; }
+    t[0] = to; t[1] = same[1]; t[3] = same[3]; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);
   }
   if (changed && !DRY) {
     const s = $.NSString.alloc.initWithUTF8String(m[1] + JSON.stringify(book) + m[3]);

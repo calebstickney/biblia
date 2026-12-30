@@ -21,6 +21,10 @@ const LINKS = [
   ['MRK 8:33', 'that#1', 'quæ', 'τὰ'], ['MRK 9:14', 'his', 'suos', '-'], ['MRK 10:29', 'father', 'patrem', 'πατέρα'], ['MRK 10:43', 'greater', 'major', 'μέγας'], ['MRK 12:17', 'Caesar', 'Cæsari', 'Καίσαρι'],
   ['MRK 12:24', 'power', 'virtutem', 'δύναμιν'], ['MRK 14:4', 'waste', 'perditio', 'ἀπώλεια'], ['MRK 14:41', 'sinners', 'peccatorum', 'ἁμαρτωλῶν'], ['MRK 14:72', 'began', 'cœpit', 'ἐπιβαλὼν'], ['MRK 15:34', 'why', 'quid', 'τί'],
   ['MRK 15:44', 'already#2', 'jam', 'πάλαι'], ['MRK 16:18', 'recover', 'bene', 'καλῶς'], ['MRK 14:27', 'night', 'nocte', '-'], ['MRK 13:17', 'child', 'prægnantibus', 'γαστρὶ'],
+  ['MAT 22:21', 'Caesar’s#1', 'Cæsaris', 'Καίσαρος'], ['MAT 22:21', 'Caesar', 'Cæsari', 'Καίσαρι'], ['MAT 19:18', 'steal', 'furtum', 'κλέψεις'], ['MAT 6:14', 'offences#2', 'delicta', '-'],
+  ['MAT 9:18', 'As', 'loquente', 'λαλοῦντος'], ['MAT 25:42', 'gave#2', 'dedistis', 'ἐποτίσατέ'], ['MAT 26:74', 'he#2', 'novisset', 'οἶδα'], ['MAT 25:44', 'did#2', 'ministravimus', 'διηκονήσαμέν'], ['MAT 7:22', 'name#1', 'nomine', 'ὀνόματι'],
+  ['MAT 5:8', 'heart', 'corde', 'καρδίᾳ'], ['MAT 5:43', 'hate', 'odio', 'μισήσεις'], ['MAT 6:30', 'faith', 'fidei', 'ὀλιγόπιστοι'], ['MAT 16:18', 'rock', 'petram', 'πέτρᾳ'], ['MAT 28:19', 'baptizing', 'baptizantes', 'βαπτίζοντες'],
+  ['MAT 21:5', 'yoke', 'subjugalis', 'ὑποζυγίου'], ['MRK 6:5', 'he#1', 'poterat', 'ἐδύνατο'],
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
 const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['GEN 4:9', 'num', 'μὴ', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
