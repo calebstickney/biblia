@@ -163,6 +163,20 @@
     return out;
   };
   const DW = V => V._dw || (V._dw = V.d.filter(Array.isArray));
+  // A capital that only opens a Douay sentence ("And") looks wrong under a Latin word inside its clause (autem): it is printed small there.
+  // Names and titles keep theirs, and so does every capital inside a sentence.
+  const KEEP_CAP = /^(I|O|God.*|Lord.*|Father|Son|Spirit|Holy|Word|Lamb|Almighty|Saviour|Redeemer|Maker|Creator|Sovereign|Antichrists?|Christ.*|Amen|Alleluia|Hosanna|Ave|Eloi|Raca|Alpha|Omega|Sabaoth|Gentiles?|Jew.*|Hebrew|Greek|Grecian|Latin|Syriac?n?|Egypt.*|Pharis.*|Pharao|Sadducees|Herodians|Nazarites?|Patriarchs|Epicureans|Stoics|Lycaonian|Indian|Macedonia|Parasceve|Azymes|Scenopegia|Phurim?|Thau|Terebinth|Lamentations|Probatica|Forum|Tyrannus|Solomon|Abraham|Benjamin|Aman|Aaron|Josue|Jerusalem|Jerusatem|Azotus|Canaan|Ariel|Dodo|Petra|Orient|Hon|Siba|Jesbaham|Ar|Amman|Obed|Paros|Iris)$/;
+  const openers = V => {      // the Douay words that open a sentence, a clause or a speech
+    if (V._open) return V._open;
+    const s = V._open = new Set(); let k = 0, open = true;
+    for (const t of V.d) if (Array.isArray(t)) { if (open) s.add(k); k++; open = false; } else open = /[^\s]/.test(t);
+    return s;
+  };
+  const smallCaps = (V, it, words, ks, dw) => {
+    if (!/^\p{Ll}/u.test(it[0])) return words;
+    const first = new Set(ks.filter(k => openers(V).has(k)).map(k => dw[k][0]));
+    return words.map(w => first.has(w) && !/^[A-Z]{2}/.test(w) && !KEEP_CAP.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
+  };
 
   // ------------------------------------------------------------------ text helpers
   const romans = n => { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [v, r] of m) while (n >= v) { s += r; n -= v; } return s; };
@@ -217,7 +231,7 @@
       return V.l.map(it => {
         if (!Array.isArray(it)) return esc(it.replace(/[\[\]]/g, ""));
         const i = j++;
-        const gl = glossWords(draLinks(V, it), dw).join(' ');
+        const ks = draLinks(V, it), gl = smallCaps(V, it, glossWords(ks, dw), ks, dw).join(' ');
         return `<span class="w" data-t="lat" data-n="${n}" data-i="${i}">${esc(it[0])}<span class="gl">${esc(gl || '·')}</span></span>`;
       }).join('') || `<span class="none">[${V.vp ? 'in the Vulgate this is part of the previous verse' : 'not in the Vulgate'}]</span>`;
     }

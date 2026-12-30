@@ -102,6 +102,13 @@
       $('#modeReading').click(); await until(() => $$('#content span.verse').length > 0);
       return ok ? '' : 'no Parallel rows';
     });
+    if (b === 'MAT') await check('interlinear: sentence capitals are small inside a Latin clause, names keep theirs', async () => {
+      if (!await useText('lat')) return 'no Latin';
+      const gl = (v, w) => { const x = wordsOf('lat').find(e => e.dataset.n === v && e.firstChild.textContent === w); return x ? x.querySelector('.gl').textContent : 'no ' + w; };
+      const v = wordsOf('lat').find(e => e.firstChild.textContent === 'autem').dataset.n, got = ['autem', 'Isaac', 'et'].map(w => gl(v, w)).join(' ');
+      $('#textTabs [data-t="dra"]').click(); await wait(300);
+      return got === 'and Isaac and' ? '' : `got “${got}”`;
+    });
     note(`${b}: ${list.length} chapter(s), texts, Parallel, word cards`);
   }
   note(`${nCh} chapters checked`);
