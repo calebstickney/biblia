@@ -51,6 +51,9 @@ const LINKS = [
   ['HEB 1:12', 'as', 'velut', 'ὡσεὶ'], ['HEB 9:14', 'Holy', 'Sanctum', 'αἰωνίου'], ['HEB 11:38', 'caves', 'cavernis', 'ὀπαῖς'], ['HEB 4:6', 'did', 'introierunt', 'εἰσῆλθον'], ['JAS 3:4', 'turned', 'circumferuntur', 'μετάγεται'],
   ['JAS 5:10', 'suffering', 'exitus', 'κακοπαθίας'], ['1PE 4:15', 'coveter', 'appetitor', 'ἀλλοτριεπίσκοπος'], ['2PE 2:16', 'yoke', 'subjugale', 'ὑποζύγιον'], ['2PE 3:4', 'were', 'perseverant', 'διαμένει'], ['1JN 5:15', 'request#1', 'postulamus', 'ᾐτήκαμεν'],
   ['2JN 1:2', 'dwelleth', 'permanet', 'μένουσαν'], ['3JN 1:9', 'eminence', 'primatum', 'φιλοπρωτεύων'], ['JUD 1:12', 'plucked', 'eradicatæ', 'ἐκριζωθέντα'],
+  ['REV 1:16', 'edged', 'parte', 'δίστομος'], ['REV 2:21', 'penance', 'pœnitentiam', 'μετανοήσῃ'], ['REV 3:18', 'fire', 'ignitum', 'πεπυρωμένον'], ['REV 5:11', 'thousands#1', 'millia', 'χιλιάδες'], ['REV 8:8', 'became', 'facta', 'ἐγένετο'],
+  ['REV 11:17', 'art#1', 'es', 'ὢν'], ['REV 12:15', 'carried', 'trahi', 'ποταμοφόρητον'], ['REV 14:14', 'one', 'sedentem', 'καθήμενον'], ['REV 17:2', 'wine', 'vino', 'οἴνου'], ['REV 18:22', 'musicians', 'musicorum', 'μουσικῶν'],
+  ['REV 20:6', 'is', 'Beatus', 'μακάριος'], ['REV 22:5', 'ever#1', 'sæcula', 'αἰῶνας'], ['REV 22:15', 'servers', 'servientes', 'εἰδωλολάτραι'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
@@ -95,7 +98,7 @@ function run(argv) {
       for (const ii of Object.values(by)) if (ii[ii.length - 1] - ii[0] + 1 !== ii.length && new Set(ii.map(i => D[i][0].toLowerCase())).size < ii.length) n += ii.length;
     }
     all += n;
-    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
+    if (['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'].includes(code) && n > 80) bad.push(`${code}: ${n} English words repeated under one Latin word`);
   }
   if (all > 6000) bad.push(`${all} English words repeated under one Latin word in the whole Bible`);
   if (bad.length) throw new Error(`word links: ${bad.length} hand-checked link(s) lost:\n  ` + bad.join('\n  '));

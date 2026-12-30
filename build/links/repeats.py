@@ -11,7 +11,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json,re,collections,math,random,pickle,time,subprocess,itertools,glob
 import doubt
 P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..',''); S=os.path.join(os.environ.get('LINKS_WORK','.'),''); READ=('MRK','MAT','LUK','RUT')
-EPISTLES=('GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD')
+EPISTLES=('GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD','REV')     # and the Apocalypse
 def load(f): t=open(f,encoding='utf8').read(); a=t.index('(')+1; z=t.rindex(')'); return t,a,z,json.loads(t[a:z])
 W=doubt.words; h=lambda w,x:-1 if w[x] is None or w[x]<0 else w[x]
 X=load(P+'data/lexicon.js')[3]; F=X['latinForms']; E=X['latinEntries']
