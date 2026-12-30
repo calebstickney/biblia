@@ -14,7 +14,7 @@ const LINKS = [
   ['MAT 6:12', 'debts', 'debita', 'ὀφειλήματα'], ['MAT 9:17', 'new#1', 'novum', 'νέον'], ['LUK 18:34', 'understood#2', 'intelligebant', 'ἐγίνωσκον'], ['ACT 7:36', 'doing', 'faciens', ''],
   ['ACT 2:35', 'make', 'ponam', ''], ['HAB 1:14', 'ruler', 'principem', ''], ['WIS 8:3', 'glorifieth', 'glorificat', ''], ['1CO 4:20', 'of', 'Dei', ''],
   ['SNG 8:5', 'apple', 'malo', 'התפוח'], ['2KI 20:12', 'heard', 'audierat', 'שמע'],
-  ['PSA 37:35', 'cedars', 'cedros', '-'], ['EXO 12:31', 'sacrifice', 'immolate', '-'], ['GEN 38:8', 'son', 'filium', '-'], ['LAM 4:11', 'Caph', 'Caph', '-'],
+  ['PSA 37:35', 'cedars', 'cedros', '-'], ['EXO 12:31', 'sacrifice', 'immolate', 'עבדו'], ['GEN 38:8', 'son', 'filium', '-'], ['LAM 4:11', 'Caph', 'Caph', '-'],
   ['RUT 1:13', 'distress', 'angustia', 'מר'], ['RUT 1:16', 'people#1', 'Populus', 'עמך'], ['RUT 4:4', 'buy#2', 'emam', 'אגאל'], ['RUT 2:14', 'heaped', 'congessit', 'ויצבט'],
   ['GEN 1:16', 'lesser', 'minus', 'הקטן'], ['GEN 3:6', 'behold', 'aspectuque', 'להשכיל'], ['GEN 6:3', 'remain', 'permanebit', 'ידון'], ['GEN 6:14', 'pitch', 'linies', 'וכפרת'], ['GEN 1:11', 'bring', 'Germinet', 'תדשא'],   // read by hand (build/links/hand/)
   ['MRK 1:4', 'penance', 'pœnitentiæ', 'μετανοίας'], ['MRK 1:13', 'beasts', 'bestiis', 'θηρίων'], ['MRK 2:26', 'who', 'qui', 'τοῖς'], ['MRK 5:7', 'What', 'Quid', 'Τί'], ['MRK 6:24', 'to', 'matri', 'μητρὶ'],
@@ -58,6 +58,10 @@ const LINKS = [
   ['GEN 14:23', 'latchet', 'corigiam', 'שרוך'], ['GEN 15:6', 'reputed', 'reputatum', 'ויחשבה'], ['GEN 18:12', 'laughed', 'risit', 'ותצחק'], ['GEN 24:14', 'pitcher', 'hydriam', 'כדך'], ['GEN 28:12', 'ladder', 'scalam', 'סלם'],
   ['GEN 30:37', 'poplar', 'populeas', 'לבנה'], ['GEN 33:15', 'accompany', 'socii', 'עמך'], ['GEN 37:3', 'coat', 'tunicam', 'כתנת'], ['GEN 38:14', 'veil', 'theristrum', 'בצעיף'], ['GEN 41:56', 'famine', 'fames', 'והרעב'],
   ['GEN 44:5', 'cup', 'scyphus', '-'], ['GEN 45:26', 'awaked', 'evigilans', 'ויפג'], ['GEN 49:10', 'sceptre', 'sceptrum', 'שבט'], ['GEN 49:22', 'growing', 'accrescens', 'פרת'], ['GEN 50:26', 'embalmed', 'conditus', 'ויחנטו'],
+  ['EXO 2:3', 'bulrushes', 'scirpeam', 'גמא'], ['EXO 3:2', 'bush', 'rubi', 'הסנה'], ['EXO 7:17', 'rod', 'virga', 'במטה'], ['EXO 8:16', 'sciniphs', 'sciniphes', 'לכנם'], ['EXO 9:9', 'boils', 'ulcera', 'לשחין'],
+  ['EXO 12:15', 'leaven', 'fermentum', 'שאר'], ['EXO 12:22', 'hyssop', 'hyssopi', 'אזוב'], ['EXO 15:1', 'canticle', 'carmen', 'השירה'], ['EXO 16:13', 'quails', 'coturnix', 'השלו'], ['EXO 17:5', 'Go', 'Antecede', 'עבר'],
+  ['EXO 20:4', 'graven', 'sculptile', 'פסל'], ['EXO 21:6', 'ear', 'aurem', 'אזנו'], ['EXO 25:18', 'cherubims', 'cherubim', 'כרבים'], ['EXO 25:31', 'candlestick', 'candelabrum', 'מנרת'], ['EXO 28:29', 'judgment', 'judicii', 'המשפט'],
+  ['EXO 29:17', 'pieces', 'frusta', 'לנתחיו'], ['EXO 30:6', 'ark', 'arcam', 'ארן'], ['EXO 30:18', 'laver', 'labrum', 'כיור'], ['EXO 33:1', 'Go', 'Vade', 'לך'], ['EXO 34:29', 'horned', 'cornuta', 'קרן'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
