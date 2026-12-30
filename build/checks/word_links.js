@@ -17,6 +17,10 @@ const LINKS = [
   ['PSA 37:35', 'cedars', 'cedros', '-'], ['EXO 12:31', 'sacrifice', 'immolate', '-'], ['GEN 38:8', 'son', 'filium', '-'], ['LAM 4:11', 'Caph', 'Caph', '-'],
   ['RUT 1:13', 'distress', 'angustia', 'מר'], ['RUT 1:16', 'people#1', 'Populus', 'עמך'], ['RUT 4:4', 'buy#2', 'emam', 'אגאל'], ['RUT 2:14', 'heaped', 'congessit', 'ויצבט'],
   ['GEN 1:16', 'lesser', 'minus', 'הקטן'], ['GEN 3:6', 'behold', 'aspectuque', 'להשכיל'], ['GEN 6:3', 'remain', 'permanebit', 'ידון'], ['GEN 6:14', 'pitch', 'linies', 'וכפרת'], ['GEN 1:11', 'bring', 'Germinet', 'תדשא'],   // read by hand (build/links/hand/)
+  ['MRK 1:4', 'penance', 'pœnitentiæ', 'μετανοίας'], ['MRK 1:13', 'beasts', 'bestiis', 'θηρίων'], ['MRK 2:26', 'who', 'qui', 'τοῖς'], ['MRK 5:7', 'What', 'Quid', 'Τί'], ['MRK 6:24', 'to', 'matri', 'μητρὶ'],
+  ['MRK 8:33', 'that#1', 'quæ', 'τὰ'], ['MRK 9:14', 'his', 'suos', '-'], ['MRK 10:29', 'father', 'patrem', 'πατέρα'], ['MRK 10:43', 'greater', 'major', 'μέγας'], ['MRK 12:17', 'Caesar', 'Cæsari', 'Καίσαρι'],
+  ['MRK 12:24', 'power', 'virtutem', 'δύναμιν'], ['MRK 14:4', 'waste', 'perditio', 'ἀπώλεια'], ['MRK 14:41', 'sinners', 'peccatorum', 'ἁμαρτωλῶν'], ['MRK 14:72', 'began', 'cœpit', 'ἐπιβαλὼν'], ['MRK 15:34', 'why', 'quid', 'τί'],
+  ['MRK 15:44', 'already#2', 'jam', 'πάλαι'], ['MRK 16:18', 'recover', 'bene', 'καλῶς'], ['MRK 14:27', 'night', 'nocte', '-'], ['MRK 13:17', 'child', 'prægnantibus', 'γαστρὶ'],
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
 const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['GEN 4:9', 'num', 'μὴ', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];

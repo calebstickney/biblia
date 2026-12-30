@@ -19,6 +19,6 @@ Copy `data/lexicon.js` and `data/lexicon_ot.js` beside the new books, run `build
 - `apply.py` writes the links and the Douay-Rheims glosses of the Septuagint words that have no Hebrew behind them.
 - `tighten.py` takes back new Latin–Hebrew links that nothing but the aligner supports: a low score, no shared English meaning, and a pair of words not linked elsewhere.
 - `doubt.py` puts in the links corrected by hand, ties Vulgate words directly to the Septuagint where the Hebrew does not lead there (`V.lg`), and marks the links with little support (`V.uq`), which the word card calls uncertain.
-- `hand/` holds the books read by hand, one file each. `doubt.py show RUT` prints a book with every link numbered, for reading; the format of the corrections is explained in `doubt.py`.
+- `hand/` holds the books read by hand, one file each. `doubt.py show RUT` prints a book with every link numbered, for reading; the format of the corrections is explained in `doubt.py`. `doubt.py apply MRK` puts the hand file of one New Testament book into `data/` without the other steps (run `build/text_fixes.js` first).
 - `testset/` holds 100 random verses (`test.json`), the number of wrong and missing links found in each (`judged.json`: DL Douay–Vulgate, LH Vulgate–Hebrew or Greek, GH Septuagint–Hebrew) and the links as they were then (`links-as-judged.txt`), so that a later version need only be read where it differs.
 - `glosses.py` holds what the last tools share.

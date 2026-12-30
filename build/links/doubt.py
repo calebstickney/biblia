@@ -1,9 +1,10 @@
-"""doubt.py [write | show CODE]
+"""doubt.py [write | show CODE | apply CODE]
 The last step of the link tools (run it again after any other tool has changed a link). For every verse it
 1. puts in the links corrected by hand (build/links/hand/CODE.txt);
 2. V.lg: Vulgate words tied directly to a Septuagint word, where the way through the Hebrew shows none: [latin, greek, latin, greek, ...];
 3. V.uq: links that little supports, which the word card calls uncertain: {d: Douay words, l: Vulgate words, g: Septuagint words, x: Vulgate words of lg}.
-Needs c0-c3.json of combine.py in LINKS_WORK. Without "write" it only counts. "show" prints a book for reading, doubtful links marked ?"""
+Needs c0-c3.json of combine.py in LINKS_WORK. Without "write" it only counts. "show" prints a book for reading, doubtful links marked ?.
+"apply" needs nothing but the hand file: it puts the hand corrections of one New Testament book into data/ and leaves its other verses alone"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collections, multiprocessing; from glosses import *
 S = os.path.join(os.environ.get('LINKS_WORK', '.'), ''); HAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hand', '')
@@ -65,6 +66,20 @@ def judge(V, o, read=None):      # -> lg, uq
             if h < 0 or sc('5', i, h) >= LOW or isart(G[i]) and any(gh[q] == h for q in range(i + 1, min(i + 4, len(G)))): continue
             uq['g'].append(i)
     return [x for i in sorted(lg) for x in (i, lg[i])], {k: x for k, x in uq.items() if x}
+def apply(code):      # New Testament only: the Old Testament also has lg and the Septuagint's marks, which need c0-c3.json
+    f = f'{R}book_{code}.js'; raw = open(f, encoding='utf8').read(); a0, z0 = raw.index('(') + 1, raw.rindex(')'); b = json.loads(raw[a0:z0]); before = bare_text(json.loads(raw[a0:z0])); hd = hand(code); n = 0
+    if any(V.get('hb') for cc in b['chapters'] for V in cc): raise SystemExit(f'{code}: apply is for the New Testament')
+    for ci, cc in enumerate(b['chapters']):
+        for V in cc:
+            todo = hd.pop((ci + 1, V['v']), None)
+            if todo is None: continue
+            keep, _ = fix(V, todo); V.pop('uq', None); uq = {k: sorted(set(x)) for k, x in keep.items() if x}; n += 1
+            if uq: V['uq'] = uq
+    if hd: raise SystemExit(f'{code}: no such verses {sorted(hd)}')
+    text = raw[:a0] + json.dumps(b, ensure_ascii=False, separators=(',', ':')) + raw[z0:]
+    if bare_text(b) != before: raise SystemExit(f'{f}: something other than links changed')      # bare_text empties b: only after text is made
+    if text != raw: open(f, 'w', encoding='utf8').write(text)
+    print(f"{n} verses read by hand; {f} {'changed' if text != raw else 'already up to date'}")
 def part(a):
     p, write, show = a; new = collections.defaultdict(dict); C = collections.Counter(); out = []
     for c, ci, vi, o in json.load(open(f'{S}c{p}.json')): new[c][ci, vi] = o
@@ -94,6 +109,7 @@ def part(a):
     return C, out
 if __name__ == '__main__':
     A = sys.argv[1:]; show = A[1] if A[:1] == ['show'] else ''
+    if A[:1] == ['apply']: apply(A[1]); raise SystemExit
     with multiprocessing.Pool(4) as P: T = P.map(part, [(p, A == ['write'], show) for p in range(4)])
     if show: print('\n'.join(x for _, o in T for x in o))
     else:
