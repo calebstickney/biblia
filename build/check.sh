@@ -20,6 +20,8 @@ run_js build/checks/data_integrity.js "$ROOT/data"
 run_js build/checks/word_links.js "$ROOT/data"
 run_js build/checks/readings.js "$ROOT"
 run_js build/checks/grammar.js "$ROOT"
+left=$(osascript -l JavaScript build/text_fixes.js dry 2>&1)
+if [ -z "$left" ]; then ok "misprints: every correction of build/text_fixes.js stands in data/"; else bad "misprints: corrections of build/text_fixes.js not in data/ (run it): $(echo "$left" | head -5)"; fi
 
 # Release bookkeeping, against what was last pushed: phones keep the old app and data until sw.js says they changed.
 base=$(git rev-parse --verify -q '@{u}' 2>/dev/null || git rev-parse --verify -q origin/main 2>/dev/null)

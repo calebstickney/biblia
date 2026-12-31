@@ -36,6 +36,7 @@ const DATA_REFRESH = [
   { id: 'links-2026-12r', files: ['data/book_EXO.js', 'data/lexicon_ot.js'] },   // Exodus: every link read and corrected by hand, misprints; names and words without a dictionary entry
   { id: 'links-2026-12s', files: ['data/book_LEV.js', 'data/lexicon_ot.js'] },   // Leviticus: every link read and corrected by hand, misprints; words without a dictionary entry
   { id: 'links-2026-12t', files: ['data/book_NUM.js', 'data/book_LEV.js', 'data/lexicon_ot.js'] },   // Numbers: every link read and corrected by hand, misprints; names of people, places and clans in the dictionary
+  { id: 'text-2026-12u', files: '1CH 1KI 1MA 1SA 2CH 2KI 2MA 2SA AMO BAR DAN DEU ECC EST EZK EZR HAG HOS ISA JDG JDT JER JOB JOS MAL NAM NEH PRO PSA SIR SNG TOB ZEC'.split(' ').map(b => `data/book_${b}.js`) },   // misprints of the Douay-Rheims text, Deuteronomy to 2 Maccabees
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];
