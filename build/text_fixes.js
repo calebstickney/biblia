@@ -57,7 +57,29 @@ const FIX = [
   ['LEV', 26, 9, 'shell', 'shall'], ['LEV', 26, 22, 'held', 'field'], ['LEV', 27, 3, 'sides', 'sicles'], ['LEV', 27, 6, 'sides', 'sicles'],
   ['LEV', 27, 7, 'aisles', 'sicles'], ['LEV', 27, 8, 'pay tile estimation', 'pay the estimation'], ['LEV', 27, 8, 'before tile priest', 'before the priest'], ['LEV', 27, 9, 'ally', 'any'],
   ['LEV', 27, 11, 'if my man', 'if any man'], ['LEV', 27, 16, 'sides', 'sicles'], ['LEV', 27, 25, 'side', 'sicle'],
-];
+  ['NUM', 7, 14, 'ten sides', 'ten sicles'], ['NUM', 7, 20, 'ten sides', 'ten sicles'], ['NUM', 7, 26, 'ten sides', 'ten sicles'], ['NUM', 7, 32, 'ten sides', 'ten sicles'],
+  ['NUM', 7, 38, 'ten sides', 'ten sicles'], ['NUM', 7, 44, 'ten sides', 'ten sicles'], ['NUM', 7, 50, 'ten sides', 'ten sicles'], ['NUM', 7, 62, 'ten sides', 'ten sicles'],
+  ['NUM', 7, 68, 'ten sides', 'ten sicles'], ['NUM', 7, 74, 'ten sides', 'ten sicles'], ['NUM', 7, 80, 'ten sides', 'ten sicles'], ['NUM', 7, 19, 'thirty sides', 'thirty sicles'],
+  ['NUM', 7, 19, 'seventy sides', 'seventy sicles'], ['NUM', 7, 25, 'thirty sides', 'thirty sicles'], ['NUM', 7, 25, 'seventy sides', 'seventy sicles'], ['NUM', 7, 31, 'thirty sides', 'thirty sicles'],
+  ['NUM', 7, 31, 'seventy sides', 'seventy sicles'], ['NUM', 7, 37, 'thirty sides', 'thirty sicles'], ['NUM', 7, 37, 'seventy sides', 'seventy sicles'], ['NUM', 7, 43, 'thirty sides', 'thirty sicles'],
+  ['NUM', 7, 43, 'seventy sides', 'seventy sicles'], ['NUM', 7, 49, 'thirty sides', 'thirty sicles'], ['NUM', 7, 49, 'seventy sides', 'seventy sicles'], ['NUM', 7, 61, 'thirty sides', 'thirty sicles'],
+  ['NUM', 7, 61, 'seventy sides', 'seventy sicles'], ['NUM', 7, 67, 'thirty sides', 'thirty sicles'], ['NUM', 7, 67, 'seventy sides', 'seventy sicles'], ['NUM', 7, 73, 'thirty sides', 'thirty sicles'],
+  ['NUM', 7, 73, 'seventy sides', 'seventy sicles'], ['NUM', 7, 79, 'thirty sides', 'thirty sicles'], ['NUM', 7, 79, 'seventy sides', 'seventy sicles'], ['NUM', 7, 85, 'thirty sides', 'thirty sicles'],
+  ['NUM', 7, 85, 'seventy sides', 'seventy sicles'], ['NUM', 7, 85, 'hundred sides', 'hundred sicles'], ['NUM', 7, 86, 'ten sides', 'ten sicles'], ['NUM', 7, 86, 'twenty sides', 'twenty sicles'],
+  ['NUM', 1, 44, 'era', 'are'], ['NUM', 3, 44, 'saving', 'saying'], ['NUM', 3, 47, 'sides', 'sicles'], ['NUM', 4, 7, 'leaves', 'loaves'],
+  ['NUM', 4, 22, 'soils', 'sons'], ['NUM', 4, 23, 'Sears', 'years'], ['NUM', 6, 14, 'awe', 'ewe'], ['NUM', 7, 49, 'hour', 'flour'],
+  ['NUM', 8, 2, 'leaves', 'loaves'], ['NUM', 8, 21, 'Lard', 'Lord'], ['NUM', 10, 20, 'Cad', 'Gad'], ['NUM', 10, 21, 'same', 'came'],
+  ['NUM', 11, 5, 'Ash', 'fish'], ['NUM', 12, 7, 'Moses a who', 'Moses who'], ['NUM', 13, 5, 'Hurl', 'Huri'], ['NUM', 14, 17, 'their', 'then'],
+  ['NUM', 14, 23, 'aware', 'swore'], ['NUM', 14, 30, 'bend', 'hand'], ['NUM', 14, 33, 'ill', 'in'], ['NUM', 15, 6, 'hour', 'flour'],
+  ['NUM', 15, 38, 'them I to', 'them to'], ['NUM', 16, 9, 'spared', 'separated'], ['NUM', 16, 14, 'best', 'hast'], ['NUM', 16, 15, 'raid', 'said'],
+  ['NUM', 19, 14, 'mall', 'man'], ['NUM', 20, 22, 'Her', 'Hor'], ['NUM', 21, 2, 'It thou', 'If thou'], ['NUM', 21, 8, 'Make brazen', 'Make a brazen'],
+  ['NUM', 21, 14, 'Amen', 'Arnon'], ['NUM', 22, 5, 'Beer', 'Beor'], ['NUM', 22, 20, 'It these', 'If these'], ['NUM', 23, 12, 'Call I', 'Can I'],
+  ['NUM', 24, 3, 'ire', 'is'], ['NUM', 24, 7, 'awry', 'away'], ['NUM', 25, 14, 'Israelite, was', 'Israelite, that was'], ['NUM', 25, 14, 'a prince the', 'a prince of the'],
+  ['NUM', 26, 15, 'hin; Is', 'him is'], ['NUM', 26, 40, 'tile', 'the'], ['NUM', 26, 59, 'horn', 'born'], ['NUM', 28, 8, 'ill', 'in'],
+  ['NUM', 29, 23, 'tell', 'ten'], ['NUM', 29, 35, 'moat', 'most'], ['NUM', 31, 8, 'Beer', 'Beor'], ['NUM', 31, 22, 'lend', 'lead'],
+  ['NUM', 32, 33, 'Cad', 'Gad'], ['NUM', 32, 34, 'Cad', 'Gad'], ['NUM', 33, 3, 'eight', 'sight'], ['NUM', 33, 37, 'Her', 'Hor'],
+  ['NUM', 33, 41, 'Her', 'Hor'], ['NUM', 33, 45, 'Dibongab', 'Dibongad'], ['NUM', 35, 34, 'he cleansed', 'be cleansed'],
+  ['NUM', 11, 7, 'A Now', 'Now'], ['NUM', 36, 1, 'stock Of', 'stock of']];
 // The same for the Vulgate: [book, chapter, verse, the source’s word, the right word]; the right word must stand elsewhere in the book, whose dictionary form it takes.
 // (A rebuilt lexicon.js must be made after this: its Latin concordance counts these words.) 'name': a proper name with no dictionary entry, only its spelling is put right.
 const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Galiææ', 'Galilææ'], ['LUK', 3, 27, 'Salatheil', 'Salathiel', 'name'], ['LUK', 8, 2, 'infirmatibus', 'infirmitatibus'],
@@ -65,7 +87,8 @@ const LATIN_FIX = [['MAT', 25, 42, 'desistis', 'dedistis'], ['LUK', 3, 1, 'Gali�
   ['JHN', 6, 10, 'Discumberunt', 'Discubuerunt', [4377, 0]], ['JHN', 15, 4, 'fere', 'ferre', [11333, 0]], ['ACT', 2, 9, 'Mespotamiam', 'Mesopotamiam', 'name'],
   ['ROM', 13, 9, 'adultabis', 'adulterabis', [2778, 0]], ['ROM', 13, 7, 'tribulatum', 'tributum', [2618, 1]], ['2CO', 1, 24, 'vestæ', 'vestræ'],
   ['COL', 1, 24, 'passionem', 'passionum', [11836, 0]], ['1TH', 4, 11, 'opera', 'operam', [6160, 0]], ['1TI', 2, 9, 'margaritas', 'margaritis', [15504, 0]], ['2TI', 2, 2, 'erant', 'erunt', [1029, 0]],
-  ['GEN', 33, 15, 'socri', 'socii', [17524, 0]], ['EXO', 29, 17, 'frustra', 'frusta', [8596, 0]], ['EXO', 30, 6, 'arcum', 'arcam']];
+  ['GEN', 33, 15, 'socri', 'socii', [17524, 0]], ['EXO', 29, 17, 'frustra', 'frusta', [8596, 0]], ['EXO', 30, 6, 'arcum', 'arcam'],
+  ['NUM', 7, 25, 'similia', 'simila'], ['NUM', 7, 31, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 37, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 43, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 49, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 55, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 61, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 67, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 73, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 7, 79, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 15, 24, 'sacrificum', 'sacrificium', [7955, 0]], ['NUM', 15, 12, 'arietis', 'arietes'], ['NUM', 16, 18, 'Moyses', 'Moyse', [6239, 0]], ['NUM', 32, 2, 'Elezarum', 'Eleazarum', [11229, 0]], ['NUM', 35, 1, 'campes tribus', 'campestribus']];
 // And for the Greek: [book, chapter, verse, the source’s word, the right word, Strong’s number, form]. The Septuagint source has scanning mistakes; and a word it has only with a second accent (ὥρκισέ με), or
 // spelt as in the printed editions (λήψομαι), had no number: there the two words are the same.
 const GREEK_FIX = [['GEN', 43, 20, 'κατέβηεν', 'κατέβημεν', 2597, 'V-AIA-1P'],
@@ -153,7 +176,57 @@ const GREEK_FIX = [['GEN', 43, 20, 'κατέβηεν', 'κατέβημεν', 259
   ['LEV', 25, 22, 'γεννημάτων', 'γεννημάτων', 1081, 'N-GNP'], ['LEV', 25, 22, 'γέννημα', 'γέννημα', 1081, 'N-NNS'], ['LEV', 25, 30, 'κυρωθήσεται', 'κυρωθήσεται', 2964, 'V-FIP-3S'], ['LEV', 25, 34, 'ἐστον.', 'ἐστιν.', 1510, 'V-PIA-3S'],
   ['LEV', 25, 35, 'ἀντιλήψῃ', 'ἀντιλήψῃ', 'L810', 'V-FIM-2S'], ['LEV', 25, 37, 'πλεονασμῷ', 'πλεονασμῷ', 'L9401', 'N-DMS'], ['LEV', 26, 3, 'προστάγμασί', 'προστάγμασί', 'L438', 'N-DNP'], ['LEV', 26, 5, 'καταλήψεται', 'καταλήψεται', 2638, 'V-FIM-3S'],
   ['LEV', 26, 16, 'σφακελίζοντα', 'σφακελίζοντα', 'L2367', 'V-PPA-AMS'], ['LEV', 26, 30, 'ἐξολοθρεύσω', 'ἐξολοθρεύσω', 1842, 'V-FIA-1S'], ['LEV', 26, 43, 'προστάγμασί', 'προστάγμασί', 'L438', 'N-DNP'], ['LEV', 26, 43, 'προσώχθισαν', 'προσώχθισαν', 4360, 'V-AIA-3P'],
-  ['LEV', 27, 12, 'τιμήσηται', 'τιμήσηται', 5091, 'V-ASM-3S'], ['LEV', 27, 14, 'τιμήσηται', 'τιμήσηται', 5091, 'V-ASM-3S']];
+  ['LEV', 27, 12, 'τιμήσηται', 'τιμήσηται', 5091, 'V-ASM-3S'], ['LEV', 27, 14, 'τιμήσηται', 'τιμήσηται', 5091, 'V-ASM-3S'],
+  ['NUM', 1, 31, 'ἐπίσκέψις', 'ἐπίσκεψις', 'L1301', 'N-NFS'], ['NUM', 1, 51, 'ἀλλογενῆς', 'ἀλλογενὴς', 241, 'N-NMS'], ['NUM', 3, 27, 'Χεβρων', 'Χεβρὼν', 'L364', 'N-NMS'], ['NUM', 3, 30, 'Ἑλισαφὰν', 'Ἐλισαφὰν', 'L925', 'N-PRI'],
+  ['NUM', 7, 30, 'Ἑλισοῦρ', 'Ἐλισοὺρ', 'L1674', 'N-PRI'], ['NUM', 7, 35, 'Ἑλισοὺρ', 'Ἐλισοὺρ', 'L1674', 'N-PRI'], ['NUM', 6, 5, 'ηὐξατο', 'ηὔξατο', 2172, 'V-AIM-3S'], ['NUM', 6, 5, 'ἓως', 'ἕως', 2193, 'Conj'],
+  ['NUM', 7, 21, 'ἔνα', 'ἕνα', 1519, 'N-AMS'], ['NUM', 7, 38, 'Θυϊσκην', 'Θυΐσκην', 'L1154', 'N-AFS'], ['NUM', 7, 59, 'υἱοὺ', 'υἱοῦ', 5207, 'N-GMS'], ['NUM', 7, 13, 'ἀμφοτέρα', 'ἀμφότερα', 297, 'N-NNP'],
+  ['NUM', 7, 81, 'ὁλόκαύτωμα,', 'ὁλοκαύτωμα,', 3646, 'N-NNS'], ['NUM', 8, 15, 'μαρτυρίον·', 'μαρτυρίου·', 3142, 'N-GNS'], ['NUM', 9, 15, 'νεφελη', 'νεφέλη', 3507, 'N-NFS'], ['NUM', 10, 13, 'ἐξῆραν', 'ἐξῇραν', 1808, 'V-AIA-3P'],
+  ['NUM', 14, 9, 'φοβηθήτε', 'φοβηθῆτε', 5399, 'V-ASP-2P'], ['NUM', 14, 14, 'τούτῷ,', 'τούτῳ,', 3778, 'PPro-DMS'], ['NUM', 14, 22, 'ὁρώντες', 'ὁρῶντες', 3708, 'V-PPA-NMP'], ['NUM', 14, 35, 'ταύτη', 'ταύτῃ', 3778, 'PPro-DFS'],
+  ['NUM', 14, 39, 'ἐπενθησεν', 'ἐπένθησεν', 3996, 'V-AIA-3S'], ['NUM', 15, 14, 'ὂς', 'ὃς', 3739, 'RelPro-NMS'], ['NUM', 15, 15, 'νὀμος', 'νόμος', 3551, 'N-NMS'], ['NUM', 15, 26, 'συναγωγην', 'συναγωγὴν', 4864, 'N-AFS'],
+  ['NUM', 15, 30, 'ἐξόλοθρευθήσεται', 'ἐξολοθρευθήσεται', 1842, 'V-FIP-3S'], ['NUM', 15, 33, 'εὐρόντες', 'εὑρόντες', 2147, 'V-APA-NMP'], ['NUM', 16, 14, 'Ἀρχων', 'Ἄρχων', 758, 'N-NMS'], ['NUM', 16, 39, 'υἱοὶς', 'υἱὸς', 5207, 'N-NMS'],
+  ['NUM', 18, 1, 'ἀμαρτίας', 'ἁμαρτίας', 266, 'N-AFP'], ['NUM', 18, 29, 'ἀφαιρεμα', 'ἀφαίρεμα', 'L1288', 'N-NNS'], ['NUM', 20, 22, 'Καδης·', 'Κάδης·', 'L246', 'N-PRI'], ['NUM', 21, 25, 'κατῷκησεν', 'κατῴκησεν', 2730, 'V-AIA-3S'],
+  ['NUM', 23, 1, 'ἐτοίμασόν', 'ἑτοίμασόν', 2090, 'V-AMA-2S'], ['NUM', 24, 17, 'καῒ', 'καὶ', 2532, 'Conj'], ['NUM', 26, 3, 'Μωἀβ', 'Μωὰβ', 'L322', 'N-PRI'], ['NUM', 26, 27, 'ἑπισκέψεως', 'ἐπισκέψεως', 'L1301', 'N-GFS'],
+  ['NUM', 26, 38, 'χιλιαδες', 'χιλιάδες', 5505, 'N-NFP'], ['NUM', 27, 1, 'Μαχιρ,', 'Μαχὶρ,', 'L774', 'N-PRI'], ['NUM', 29, 8, 'ἀμνους', 'ἀμνοὺς', 286, 'N-AMP'], ['NUM', 29, 13, 'δυο,', 'δύο,', 1417, 'N'],
+  ['NUM', 29, 32, 'ἑβδομῃ', 'ἑβδόμῃ', 1442, 'N-DFS'], ['NUM', 29, 35, 'ποιησετε', 'ποιήσετε', 4160, 'V-ASA-2P'], ['NUM', 33, 24, 'ἑκ', 'ἐκ', 1537, 'Prep'], ['NUM', 36, 2, 'κυρῖῳ', 'κυρίῳ', 2962, 'N-DMS'],
+  ['NUM', 36, 7, 'φύλην,', 'φυλὴν,', 5443, 'N-AFS'], ['NUM', 15, 25, 'ἔνατι', 'ἔναντι', 1725, 'Adv'], ['NUM', 15, 32, 'ἑν', 'ἐν', 1722, 'Prep'], ['NUM', 15, 38, 'ἐαυτοῖς', 'ἑαυτοῖς', 1438, 'Adj-DNP'],
+  ['NUM', 17, 2, 'ἐπὶγραψον', 'ἐπίγραψον', 1924, 'V-AMA-2S'], ['NUM', 17, 8, 'ἐγενετο', 'ἐγένετο', 'L1', 'V-AIM-3S'], ['NUM', 17, 11, 'κύριος', 'Κύριος', 2962, 'N-NMS'], ['NUM', 18, 23, 'Λενίτης', 'Λευίτης', 3019, 'N-NMS'],
+  ['NUM', 18, 26, 'Λενίταις', 'Λευίταις', 'L1645', 'N-PRI'], ['NUM', 19, 2, 'ἄμωμου,', 'ἄμωμον,', 299, 'N-AMS'], ['NUM', 19, 10, 'αὐτου,', 'αὐτοῦ,', 846, 'Adj-GNS'], ['NUM', 20, 4, 'τα', 'τὰ', 3588, 'Art-ANP'],
+  ['NUM', 21, 35, 'αὐτον.', 'αὐτοῦ.', 846, 'Adj-GNS'], ['NUM', 24, 2, 'Θεου.', 'Θεοῦ.', 2316, 'N-GMS'], ['NUM', 24, 3, 'υἱοῖς', 'υἱὸς', 5207, 'N-NMS'], ['NUM', 26, 8, 'υἱοῖ', 'υἱοὶ', 5207, 'N-NMP'],
+  ['NUM', 26, 44, 'Αδαρί·', 'Ἀδαρί·', 'L2020', 'N-PRI'], ['NUM', 29, 3, 'κρίῳ', 'κριῷ', 'L272', 'N-DMS'], ['NUM', 29, 37, 'σύνκρισιν', 'σύγκρισιν', 'L668', 'N-AFS'], ['NUM', 30, 16, 'ἐ', 'ἐν', 1722, 'Prep'],
+  ['NUM', 31, 32, 'ὁ', 'ὃ', 3739, 'RelPro-NNS'], ['NUM', 31, 50, 'ἐμπλοκιον,', 'ἐμπλόκιον,', 'L1380', 'N-NNS'], ['NUM', 3, 38, 'Ἰηραήλ·', 'Ἰσραήλ·', 2474, 'N-NS'], ['NUM', 6, 7, 'αὐτοὶς', 'αὐτοῖς', 846, 'Adj-DNP'],
+  ['NUM', 10, 9, 'ὑμῖ,', 'ὑμῖν,', 4771, 'PPro-D2P'], ['NUM', 11, 16, 'Μωυσῆς,', 'Μωυσῆν,', 'L865', 'N-MS'], ['NUM', 12, 5, 'εἰν', 'εἰς', 1519, 'Prep'], ['NUM', 11, 8, 'ἐνκρυφίας·', 'ἐγκρυφίας·', 'L297', 'N-AMP'],
+  ['NUM', 11, 10, 'κλαίοντων', 'κλαιόντων', 2799, 'V-PPA-GMP'], ['NUM', 21, 8, 'εἰπε', 'εἶπε', 'L25', 'V-AIA-3S'], ['NUM', 23, 6, 'ἐφιστήκει', 'ἐφειστήκει', 2186, 'V-LIA-3S'], ['NUM', 25, 12, 'εἰπον,', 'εἶπον,', 'L25', 'V-AMA-2S'],
+  ['NUM', 28, 10, 'τὴς', 'τῆς', 3588, 'Art-GFS'], ['NUM', 26, 43, 'Σωφανι.', 'Σωφανί.', 'L2018', 'N-PRI'], ['NUM', 26, 58, 'Ἁμράμ.', 'Ἀμράμ.', 'L2034', 'N-PRI'], ['NUM', 13, 22, 'ἐπτὰ', 'ἑπτὰ', 2033, 'N'],
+  ['NUM', 31, 19, 'ἐπτὰ', 'ἑπτὰ', 2033, 'N'],
+  ['NUM', 1, 17, 'ἀνακληθέντας', 'ἀνακληθέντας', 'L1320', 'V-APP-AMP'], ['NUM', 1, 49, 'λήμῃ,', 'λήψῃ,', 2983, 'V-FIM-2S'], ['NUM', 1, 53, 'παρεμβαλλέτωσαν', 'παρεμβαλλέτωσαν', 'L515', 'V-PMA-3P'], ['NUM', 2, 2, 'σημαίας,', 'σημαίας,', 'L8871', 'N-AFP'],
+  ['NUM', 2, 2, 'παρεμβαλλέτωσαν', 'παρεμβαλλέτωσαν', 'L515', 'V-PMA-3P'], ['NUM', 2, 10, 'ʼΡουβὴν,', 'Ῥουβὴν,', 4502, 'N-PRI'], ['NUM', 3, 3, 'ἠλειμμένοι,', 'ἠλειμμένοι,', 218, 'V-RPM-NMP'], ['NUM', 3, 13, 'προτότοκον·', 'πρωτότοκον·', 4416, 'Adj-NNS'],
+  ['NUM', 3, 15, 'αὐοτύς.', 'αὐτούς.', 846, 'Adj-AMP'], ['NUM', 4, 1, 'λέγεν,', 'λέγων,', 3004, 'V-PPA-NMS'], ['NUM', 4, 9, 'λήψονται', 'λήψονται', 2983, 'V-FIM-3P'], ['NUM', 4, 12, 'λήψονται', 'λήψονται', 2983, 'V-FIM-3P'],
+  ['NUM', 4, 14, 'λήψονται', 'λήψονται', 2983, 'V-FIM-3P'], ['NUM', 4, 14, 'συγκαλύψουσι', 'συγκαλύψουσι', 4780, 'V-FIA-3P'], ['NUM', 4, 18, 'ὀλοθρεύσητε', 'ὀλοθρεύσητε', 3645, 'V-ASA-2P'], ['NUM', 5, 2, 'πρόσταξον', 'πρόσταξον', 4367, 'V-AMA-2S'],
+  ['NUM', 5, 7, 'πλημμέλειαν·', 'πλημμέλειαν·', 'L1430', 'N-AFS'], ['NUM', 5, 13, 'μεμιασμένη,', 'μεμιασμένη,', 3392, 'V-RPM-NFS'], ['NUM', 5, 14, 'μεμιασμένη,', 'μεμιασμένη,', 3392, 'V-RPM-NFS'], ['NUM', 5, 17, 'ἀγγείῳ', 'ἀγγείῳ', 30, 'N-DNS'],
+  ['NUM', 5, 19, 'ἀθῶα', 'ἀθῶα', 121, 'Adj-NFS'], ['NUM', 5, 26, 'ἀνοίσεται', 'ἀνοίσεται', 399, 'V-FIM-3S'], ['NUM', 5, 27, 'μεμιασμένη', 'μεμιασμένη', 3392, 'V-RPM-NFS'], ['NUM', 5, 28, 'ἀθῶα', 'ἀθῶα', 121, 'Adj-NFS'],
+  ['NUM', 6, 7, 'μιανφήσεται', 'μιανθήσεται', 3392, 'V-FIP-3S'], ['NUM', 6, 7, 'ἀποφανόντων', 'ἀποθανόντων', 599, 'V-APA-GMP'], ['NUM', 6, 12, 'πλημμέλειαν·', 'πλημμέλειαν·', 'L1430', 'N-AFS'], ['NUM', 6, 12, 'πρότεραι', 'πρότεραι', 4387, 'Adj-NFP'],
+  ['NUM', 6, 19, 'ηὐγμένου', 'ηὐγμένου', 2172, 'V-RPM-GMS'], ['NUM', 6, 19, 'ξυρήσασθαι', 'ξυρήσασθαι', 3587, 'V-ANM'], ['NUM', 6, 20, 'στηθηνίου', 'στηθηνίου', 'L1287', 'N-GNS'], ['NUM', 7, 88, 'ἐνιαύσιαι,', 'ἐνιαύσιαι,', 'L983', 'Adj-NFP'],
+  ['NUM', 8, 12, 'ἐπιθήσονσι', 'ἐπιθήσουσι', 2007, 'V-FIA-3P'], ['NUM', 9, 14, 'αὐτόχθονι', 'αὐτόχθονι', 'L992', 'Adj-DMS'], ['NUM', 9, 20, 'σκεπάζῃ', 'σκεπάζῃ', 'L989', 'V-PSA-3S'], ['NUM', 9, 22, 'πλεοναζούσης', 'πλεοναζούσης', 4121, 'V-PPA-GFS'],
+  ['NUM', 9, 22, 'σκιαζούσης', 'σκιαζούσης', 'L1149', 'V-PPA-GFS'], ['NUM', 10, 1, 'ἀγυρᾶς·', 'ἀργυρᾶς·', 693, 'Adj-AFP'], ['NUM', 10, 2, 'ἀνακαλεῖν', 'ἀνακαλεῖν', 'L1320', 'V-PNA'], ['NUM', 10, 3, 'σαλπιεῖς', 'σαλπιεῖς', 4537, 'V-FIA-2S'],
+  ['NUM', 11, 16, 'αὐτῶς·', 'αὐτῶν·', 846, 'Adj-GMP'], ['NUM', 11, 22, 'σφαγήσονται', 'σφαγήσονται', 4969, 'V-FIP-3P'], ['NUM', 11, 32, 'ἔψυξαν', 'ἔψυξαν', 5594, 'V-AIA-3P'], ['NUM', 11, 32, 'ψυγμοὺς', 'ψυγμοὺς', 'L9445', 'N-AMP'],
+  ['NUM', 11, 33, 'πρινὴ', 'πρὶν ἢ', 4250, 'Prep'], ['NUM', 12, 5, 'τρεῖν', 'τρεῖς', 5140, 'Adj-NMP'], ['NUM', 12, 6, 'γυωσθήσομαι,', 'γνωσθήσομαι,', 1097, 'V-FIP-1S'], ['NUM', 12, 11, 'ἠγνοήσαμεν', 'ἠγνοήσαμεν', 50, 'V-AIA-1P'],
+  ['NUM', 13, 19, 'ἀτειχίστοις.', 'ἀτειχίστοις.', 'L8030', 'Adj-DFP'], ['NUM', 14, 11, 'πιστεύουσί', 'πιστεύουσί', 4100, 'V-PIA-3P'], ['NUM', 14, 24, 'ἐπηκολούθησέ', 'ἐπηκολούθησέ', 1872, 'V-AIA-3S'], ['NUM', 15, 1, 'ὑοῖς', 'υἱοῖς', 5207, 'N-DMP'],
+  ['NUM', 15, 7, 'εὐωδίς', 'εὐωδίας', 2175, 'N-GFS'], ['NUM', 15, 10, 'ἥμιου', 'ἥμισυ', 'L1123', 'Adj-ANS'], ['NUM', 15, 12, 'ποιήσντε,', 'ποιήσητε,', 4160, 'V-ASA-2P'], ['NUM', 15, 19, 'φυράματον', 'φυράματος', 5445, 'N-GNS'],
+  ['NUM', 15, 29, 'ἐγχωρίῳ', 'ἐγχωρίῳ', 'L529', 'Adj-DMS'], ['NUM', 15, 39, 'διαστραφήσεσθε', 'διαστραφήσεσθε', 1294, 'V-FIP-2P'], ['NUM', 16, 24, 'κύκγῳ', 'κύκλῳ', 'L371', 'N-DMS'], ['NUM', 16, 40, 'μηδὶς', 'μηδεὶς', 3367, 'Adj-NMS'],
+  ['NUM', 16, 41, 'ἀπεκτάγκατε', 'ἀπεκτάγκατε', 615, 'V-RIA-2P'], ['NUM', 16, 46, 'τοτάχος', 'τὸ τάχος', 5034, 'N-ANS'], ['NUM', 16, 47, 'ἐνῆρκτο', 'ἐνῆρκτο', 1728, 'V-LIM-3S'], ['NUM', 17, 13, 'σκηυῆς', 'σκηνῆς', 4633, 'N-GFS'],
+  ['NUM', 18, 9, 'ἀποδιδόασί', 'ἀποδιδόασί', 591, 'V-PIA-3P'], ['NUM', 18, 13, 'πρωτογεννήματα', 'πρωτογεννήματα', 'L1113', 'N-NNP'], ['NUM', 18, 23, 'λήψονται', 'λήψονται', 2983, 'V-FIM-3P'], ['NUM', 18, 26, 'ἐπιδεκάτου.', 'ἐπιδεκάτου.', 'L1855', 'Adj-GNS'],
+  ['NUM', 18, 30, 'γέννημα', 'γέννημα', 1081, 'N-NNS'], ['NUM', 19, 17, 'λήψονται', 'λήψονται', 2983, 'V-FIM-3P'], ['NUM', 19, 17, 'κέχεοῦσιν', 'ἐκχεοῦσιν', 1632, 'V-FIA-3P'], ['NUM', 20, 4, 'ἀνηγάγετε', 'ἀνηγάγετε', 321, 'V-AIA-2P'],
+  ['NUM', 20, 5, 'ἀνηγάγετε', 'ἀνηγάγετε', 321, 'V-AIA-2P'], ['NUM', 20, 14, 'εὑρόντα', 'εὑρόντα', 2147, 'V-APA-AMS'], ['NUM', 21, 13, 'ἐξέχον', 'ἐξέχον', 'L1160', 'V-PPA-ANS'], ['NUM', 21, 14, 'χιμάῤῥους', 'χιμάῤῥους', 5493, 'N-AMP'],
+  ['NUM', 21, 15, 'χιμάῤῥους', 'χιμάῤῥους', 5493, 'N-AMP'], ['NUM', 21, 21, 'πρέαβεις', 'πρέσβεις', 'L303', 'N-AMP'], ['NUM', 21, 22, 'παρευσόμεθα,', 'πορευσόμεθα,', 'L97', 'V-FIM-1P'], ['NUM', 21, 25, 'συγκυρούσαις', 'συγκυρούσαις', 'L2153', 'V-PPA-DFP'],
+  ['NUM', 22, 22, 'διαβαλεῖν', 'διαβαλεῖν', 1225, 'V-ANA'], ['NUM', 22, 35, 'συμπορεύθητι', 'συμπορεύθητι', 4848, 'V-AMP-2S'], ['NUM', 23, 17, 'ἐφειστήκει', 'ἐφειστήκει', 2186, 'V-LIA-3S'], ['NUM', 24, 3, 'φησὶ', 'φησὶ', 5346, 'V-PIA-3S'],
+  ['NUM', 24, 6, 'παράδεισοι', 'παράδεισοι', 3857, 'N-NMP'], ['NUM', 24, 11, 'ἐστέρησέ', 'ἐστέρησέ', 'L806', 'V-AIA-3S'], ['NUM', 24, 16, 'Φησὶ', 'Φησὶ', 5346, 'V-PIA-3S'], ['NUM', 24, 17, 'μακαρίζω,', 'μακαρίζω,', 3106, 'V-PIA-1S'],
+  ['NUM', 24, 21, 'νοσσίαν', 'νοσσίαν', 3555, 'N-AFS'], ['NUM', 24, 22, 'νοσσιὰ', 'νοσσιὰ', 3555, 'N-NFS'], ['NUM', 24, 22, 'αἰχμαλωτεύσουσί', 'αἰχμαλωτεύσουσί', 162, 'V-FIA-3P'], ['NUM', 24, 24, 'χειρῶς', 'χειρὸς', 5495, 'N-GFS'],
+  ['NUM', 25, 4, 'παραδειγμάτισον', 'παραδειγμάτισον', 3856, 'V-AMA-2S'], ['NUM', 25, 14, 'πεπληγότος,', 'πεπληγότος,', 4141, 'V-RPA-GMS'], ['NUM', 27, 7, 'λέγεν,', 'λέγων,', 3004, 'V-PPA-NMS'], ['NUM', 27, 8, 'περιθήσετε', 'περιθήσετε', 4060, 'V-FIA-2P'],
+  ['NUM', 27, 16, 'ἐπισκεψάσθω', 'ἐπισκεψάσθω', 1980, 'V-AMM-3S'], ['NUM', 29, 13, 'δεκατέσσαρας·', 'δεκατέσσαρας·', 1180, 'Adj-AMP'], ['NUM', 29, 29, 'δεκατέσσαρας', 'δεκατέσσαρας', 1180, 'Adj-AMP'], ['NUM', 29, 32, 'δεκατέσσαρας', 'δεκατέσσαρας', 1180, 'Adj-AMP'],
+  ['NUM', 31, 3, 'ἐξοπλίσατε', 'ἐξοπλίσατε', 'L2072', 'V-AMA-2P'], ['NUM', 31, 17, 'ἔγυω', 'ἔγνω', 1097, 'V-AIA-3S'], ['NUM', 31, 32, 'προενόμευσαν', 'προενόμευσαν', 'L1927', 'V-AIA-3P'], ['NUM', 31, 43, 'προβάων,', 'προβάτων,', 4263, 'N-GNP'],
+  ['NUM', 31, 52, 'ἑκκίδεκα', 'ἑκκαίδεκα', 'L2060', 'Adj-NFP'], ['NUM', 32, 13, 'ἐξανηλώθη', 'ἐξανηλώθη', 'L1334', 'V-AIP-3S'], ['NUM', 32, 30, 'διαβιβάσετε', 'διαβιβάσετε', 'L517', 'V-FIA-2P'], ['NUM', 33, 55, 'ἐχθρεύσουσιν', 'ἐχθρεύσουσιν', 'L1115', 'V-FIA-3P'],
+  ['NUM', 35, 5, 'διαχιλίους', 'δισχιλίους', 1367, 'Adj-AMP'], ['NUM', 35, 5, 'ὅμορα', 'ὅμορα', 'L5416', 'Adj-NNP'], ['NUM', 35, 26, 'φονεύασς', 'φονεύσας', 5407, 'V-APA-NMS'], ['NUM', 35, 34, 'κατασκηνώ', 'κατασκηνῶ', 2681, 'V-PIA-1S'],
+  ['NUM', 36, 3, 'πατέρεν', 'πατέρων', 3962, 'N-GMP'], ['NUM', 36, 8, 'ἀγχιατεύουσα', 'ἀγχιστεύουσα', 'L1641', 'V-PPA-NFS']];
 const DRY = $.NSProcessInfo.processInfo.arguments.js.map(a => a.js).includes('dry');
 const rd = p => ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, 4, null));
 const tokens = s => s.match(/[A-Za-z’']+|[^A-Za-z’']+/g);
@@ -206,7 +279,16 @@ for (const [code, fixes] of Object.entries(byBook)) {
     log.push(`${code} ${c}:${v}: “${from}” → “${to}”`);
   }
   for (const [, c, v, from, to, name] of LATIN_FIX.filter(x => x[0] === code)) {
-    const t = book.chapters[c - 1].find(x => x.v == v).l.find(x => x[0] === from);
+    const V = book.chapters[c - 1].find(x => x.v == v);
+    if (from.includes(' ')) { // one word printed as two: join them, and renumber the Douay-Rheims words' links
+      const [x, y] = from.split(' '), i = V.l.findIndex((w, k) => Array.isArray(w) && w[0] === x && V.l[k + 1] === ' ' && Array.isArray(V.l[k + 2]) && V.l[k + 2][0] === y);
+      if (i < 0) continue;
+      const n = V.l.slice(0, i).filter(Array.isArray).length, cut = V.l.splice(i + 1, 2)[1];
+      V.l[i][0] = to; if (V.l[i][2] < 0) V.l[i][2] = cut[2];
+      V.l[i][4] = [...new Set([...V.l[i][4], ...cut[4]])].sort((p, q) => p - q);
+      for (const w of V.d) if (Array.isArray(w) && w[1] > n) w[1]--;
+    }
+    const t = V.l.find(x => x[0] === (from.includes(' ') ? to : from));
     if (!t) continue;
     if (Array.isArray(name)) { t[0] = to; t[1] = name[0]; t[3] = name[1]; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`); continue; } // [form, sense] of a word that stands in another book only
     if (name) { t[0] = to; changed++; log.push(`${code} ${c}:${v}: “${from}” → “${to}”`); continue; }

@@ -3,7 +3,7 @@
  * - Data files (data/*.js): cache first. The app itself downloads all of them into DATA_CACHE in the background
  *   (see offlineSync in app/app.js). Bump DATA_CACHE here and in app.js after a large rebuild of data/; for a few files, list them in DATA_REFRESH.
  * - Fonts (fonts/*.woff2): cache first, saved when first used, or all at once with the offline copy. A changed font needs a new file name. */
-const SHELL_CACHE = 'nt-shell-53';
+const SHELL_CACHE = 'nt-shell-54';
 const DATA_CACHE = 'nt-data-4';
 const FONT_CACHE = 'nt-fonts-2';
 // Data files rebuilt since the cache was named: dropped from saved copies on update (the app then fetches them again),
@@ -35,6 +35,7 @@ const DATA_REFRESH = [
   { id: 'links-2026-12q', files: ['data/book_GEN.js', 'data/lexicon_ot.js'] },   // Genesis: every link read and corrected by hand, two misprints; names and words without a dictionary entry
   { id: 'links-2026-12r', files: ['data/book_EXO.js', 'data/lexicon_ot.js'] },   // Exodus: every link read and corrected by hand, misprints; names and words without a dictionary entry
   { id: 'links-2026-12s', files: ['data/book_LEV.js', 'data/lexicon_ot.js'] },   // Leviticus: every link read and corrected by hand, misprints; words without a dictionary entry
+  { id: 'links-2026-12t', files: ['data/book_NUM.js', 'data/book_LEV.js', 'data/lexicon_ot.js'] },   // Numbers: every link read and corrected by hand, misprints; names of people, places and clans in the dictionary
 ];
 const SHELL = ['./', 'index.html', 'app/app.js', 'app/mass.js', 'app/prayers.js', 'app/grammar.js', 'app/style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'data/lexicon.js', 'data/books_ot.js'];

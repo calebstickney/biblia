@@ -66,6 +66,10 @@ const LINKS = [
   ['LEV 10:1', 'censers', 'thuribulis', 'מחתתו'], ['LEV 11:7', 'swine', 'sus', 'החזיר'], ['LEV 13:45', 'mouth', 'os', 'שפם'], ['LEV 14:4', 'hyssop', 'hyssopum', 'ואזב'], ['LEV 16:21', 'sins', 'peccata', 'חטאתם'],
   ['LEV 18:18', 'rival', 'pellicatum', 'לצרר'], ['LEV 19:18', 'friend', 'amicum', 'לרעך'], ['LEV 19:32', 'hoary', 'cano', 'שיבה'], ['LEV 23:10', 'sheaves', 'manipulos', 'עמר'], ['LEV 23:40', 'palm', 'palmarum', 'תמרים'],
   ['LEV 24:7', 'frankincense', 'thus', 'לבנה'], ['LEV 25:10', 'remission', 'remissionem', 'דרור'], ['LEV 25:28', 'jubilee', 'jubilæum', 'היובל'], ['LEV 26:30', 'high', 'excelsa', 'במתיכם'], ['LEV 27:30', 'tithes', 'decimæ', 'מעשר'],
+  ['NUM 1:3', 'war', 'fortium', 'צבא'], ['NUM 5:14', 'jealousy', 'zelotypiæ', 'קנאה'], ['NUM 6:5', 'razor', 'novacula', 'תער'], ['NUM 7:89', 'voice', 'vocem', 'הקול'], ['NUM 10:2', 'trumpets', 'tubas', 'חצוצרת'],
+  ['NUM 11:5', 'garlic', 'allia', 'השומים'], ['NUM 11:7', 'coriander', 'coriandri', 'גד'], ['NUM 13:33', 'locusts', 'locustæ', 'כחגבים'], ['NUM 16:32', 'mouth', 'os', 'פיה'], ['NUM 17:8', 'almonds', 'amygdalas', 'שקדים'],
+  ['NUM 19:2', 'red', 'rufam', 'אדמה'], ['NUM 20:11', 'rod', 'virga', 'במטהו'], ['NUM 21:9', 'serpent', 'serpentem', 'נחש'], ['NUM 22:28', 'ass', 'asinæ', 'האתון'], ['NUM 25:7', 'dagger', 'pugione', 'רמח'],
+  ['NUM 31:22', 'tin', 'stannum', 'הבדיל'], ['NUM 33:55', 'nails', 'clavi', 'לשכים'], ['NUM 35:1', 'plains', 'campestribus', 'בערבת'], ['NUM 35:6', 'refuge', 'auxilia', 'המקלט'], ['NUM 35:19', 'kinsman', 'Propinquus', 'גאל'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
