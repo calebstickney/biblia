@@ -70,11 +70,20 @@ const LINKS = [
   ['NUM 11:5', 'garlic', 'allia', 'השומים'], ['NUM 11:7', 'coriander', 'coriandri', 'גד'], ['NUM 13:33', 'locusts', 'locustæ', 'כחגבים'], ['NUM 16:32', 'mouth', 'os', 'פיה'], ['NUM 17:8', 'almonds', 'amygdalas', 'שקדים'],
   ['NUM 19:2', 'red', 'rufam', 'אדמה'], ['NUM 20:11', 'rod', 'virga', 'במטהו'], ['NUM 21:9', 'serpent', 'serpentem', 'נחש'], ['NUM 22:28', 'ass', 'asinæ', 'האתון'], ['NUM 25:7', 'dagger', 'pugione', 'רמח'],
   ['NUM 31:22', 'tin', 'stannum', 'הבדיל'], ['NUM 33:55', 'nails', 'clavi', 'לשכים'], ['NUM 35:1', 'plains', 'campestribus', 'בערבת'], ['NUM 35:6', 'refuge', 'auxilia', 'המקלט'], ['NUM 35:19', 'kinsman', 'Propinquus', 'גאל'],
+  ['DEU 1:31', 'carried', 'portavit', 'נשאך'], ['DEU 3:5', 'gates', 'portisque', 'דלתים'], ['DEU 4:12', 'voice', 'Vocem', 'קול'], ['DEU 6:5', 'strength', 'fortitudine', 'מאדך'], ['DEU 6:7', 'children', 'filiis', 'לבניך'],
+  ['DEU 7:20', 'hornets', 'crabrones', 'הצרעה'], ['DEU 8:3', 'bread', 'pane', 'הלחם'], ['DEU 8:17', 'might', 'Fortitudo', 'כחי'], ['DEU 8:17', 'strength', 'robur', 'ועצם'], ['DEU 9:21', 'calf', 'vitulum', 'העגל'],
+  ['DEU 11:14', 'oil', 'oleum', 'ויצהרך'], ['DEU 14:13', 'vulture', 'vulturem', 'האיה'], ['DEU 19:5', 'axe', 'securis', 'בגרזן'], ['DEU 21:17', 'double', 'duplicia', 'שנים'], ['DEU 23:4', 'Beor', 'Beor', 'בעור'],
+  ['DEU 25:4', 'muzzle', 'os', 'תחסם'], ['DEU 28:49', 'eagle', 'aquilæ', 'הנשר'], ['DEU 32:10', 'apple', 'pupillam', 'כאישון'], ['DEU 32:15', 'kicked', 'recalcitravit', 'ויבעט'], ['DEU 33:27', 'arms', 'brachia', 'זרעת'],
+  ['JOS 1:8', 'mouth', 'ore', 'מפיך'], ['JOS 2:15', 'cord', 'funem', 'בחבל'], ['JOS 2:18', 'scarlet', 'coccineus', 'השני'], ['JOS 4:6', 'sign', 'signum', 'אות'], ['JOS 5:12', 'manna', 'manna', 'המן'],
+  ['JOS 6:20', 'walls', 'muri', 'החומה'], ['JOS 7:21', 'garment', 'pallium', 'אדרת'], ['JOS 8:18', 'shield', 'clypeum', 'בכידון'], ['JOS 9:4', 'bottles', 'utres', 'ונאדות'], ['JOS 10:11', 'hailstones', 'grandinis', 'הברד'],
+  ['JOS 10:13', 'enemies', 'inimicis', 'איביו'], ['JOS 13:22', 'soothsayer', 'ariolum', 'הקוסם'], ['JOS 14:8', 'heart', 'cor', 'לב'], ['JOS 14:11', 'strong', 'valens', 'חזק'], ['JOS 15:18', 'ass', 'asino', 'החמור'],
+  ['JOS 17:18', 'cut', 'succides', 'ובראתו'], ['JOS 22:22', 'knoweth', 'novit', 'ידע'], ['JOS 24:12', 'hornets', 'crabrones', 'הצרעה'], ['JOS 24:15', 'house', 'domus', 'וביתי'], ['JOS 24:32', 'bones', 'Ossa', 'עצמות'],
+  ['JOS 7:3', 'city', 'civitatem', 'העי'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
 // Vulgate words tied directly to a Septuagint word (V.lg), "-" = not tied; and whether the word card calls the link uncertain
-const DIRECT = [['JOS 7:3', 'civitatem', 'πόλιν', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['GEN 4:9', 'num', 'μὴ', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
+const DIRECT = [['JOS 7:3', 'sed', 'ἀλλʼ', false], ['JER 1:2', 'tertiodecimo', 'τρισκαιδεκάτου', false], ['PSA 107:27', 'Turbati', 'ἐταράχθησαν', false], ['RUT 1:18', 'suos', '-', false], ['GEN 4:9', 'num', 'μὴ', false], ['RUT 1:13', 'magis', 'ὑπὲρ', true]];
 const DOUBT = [['RUT 4:6', 'l', 'carere', true], ['RUT 1:1', 'l', 'fames', false], ['GEN 1:1', 'l', 'creavit', false], ['GEN 3:6', 'l', 'aspectuque', false], ['GEN 1:1', 'd', 'created', false]];
 function run(argv) {
   const dir = argv[0] || 'data', books = {}, bad = [];
