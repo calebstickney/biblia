@@ -62,6 +62,10 @@ const LINKS = [
   ['EXO 12:15', 'leaven', 'fermentum', 'שאר'], ['EXO 12:22', 'hyssop', 'hyssopi', 'אזוב'], ['EXO 15:1', 'canticle', 'carmen', 'השירה'], ['EXO 16:13', 'quails', 'coturnix', 'השלו'], ['EXO 17:5', 'Go', 'Antecede', 'עבר'],
   ['EXO 20:4', 'graven', 'sculptile', 'פסל'], ['EXO 21:6', 'ear', 'aurem', 'אזנו'], ['EXO 25:18', 'cherubims', 'cherubim', 'כרבים'], ['EXO 25:31', 'candlestick', 'candelabrum', 'מנרת'], ['EXO 28:29', 'judgment', 'judicii', 'המשפט'],
   ['EXO 29:17', 'pieces', 'frusta', 'לנתחיו'], ['EXO 30:6', 'ark', 'arcam', 'ארן'], ['EXO 30:18', 'laver', 'labrum', 'כיור'], ['EXO 33:1', 'Go', 'Vade', 'לך'], ['EXO 34:29', 'horned', 'cornuta', 'קרן'],
+  ['LEV 1:14', 'turtles', 'turturibus', 'התרים'], ['LEV 2:4', 'oven', 'clibano', 'תנור'], ['LEV 4:9', 'liver', 'jecoris', 'הכבד'], ['LEV 7:30', 'breast', 'pectusculum', 'החזה'], ['LEV 8:8', 'rational', 'rationali', 'החשן'],
+  ['LEV 10:1', 'censers', 'thuribulis', 'מחתתו'], ['LEV 11:7', 'swine', 'sus', 'החזיר'], ['LEV 13:45', 'mouth', 'os', 'שפם'], ['LEV 14:4', 'hyssop', 'hyssopum', 'ואזב'], ['LEV 16:21', 'sins', 'peccata', 'חטאתם'],
+  ['LEV 18:18', 'rival', 'pellicatum', 'לצרר'], ['LEV 19:18', 'friend', 'amicum', 'לרעך'], ['LEV 19:32', 'hoary', 'cano', 'שיבה'], ['LEV 23:10', 'sheaves', 'manipulos', 'עמר'], ['LEV 23:40', 'palm', 'palmarum', 'תמרים'],
+  ['LEV 24:7', 'frankincense', 'thus', 'לבנה'], ['LEV 25:10', 'remission', 'remissionem', 'דרור'], ['LEV 25:28', 'jubilee', 'jubilæum', 'היובל'], ['LEV 26:30', 'high', 'excelsa', 'במתיכם'], ['LEV 27:30', 'tithes', 'decimæ', 'מעשר'],
   ['MRK 14:24', 'new', 'novi', '-'], ['MRK 14:68', 'crew', 'cantavit', 'ἐφώνησεν'], ['MAT 11:23', 'wrought', 'factæ', 'ἐγενήθησαν'], ['JHN 13:14', 'one', 'alter', 'ἀλλήλων'],
   ['MAT 1:2', 'And#1', 'autem', 'δὲ'], ['MAT 1:3', 'And#1', 'autem', 'δὲ'], ['GAL 3:21', 'God#2', 'Absit', ''], ['ROM 13:9', 'shalt#5', 'concupisces', ''],
 ];
